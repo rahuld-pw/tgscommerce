@@ -1,0 +1,140 @@
+import {
+  bigint,
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import { createdAt, id, timestamps, tstz } from './_helpers';
+import { actorType, notificationChannel, notificationStatus } from './enums';
+import { profiles } from './identity';
+
+/** Inbound webhooks. Unique (source, event_id) makes processing idempotent. */
+export const webhookEvents = pgTable(
+  'webhook_events',
+  {
+    id: id(),
+    source: text('source').notNull(),
+    eventId: text('event_id').notNull(),
+    signatureValid: boolean('signature_valid').notNull(),
+    payload: jsonb('payload').notNull(),
+    receivedAt: tstz('received_at').notNull().defaultNow(),
+    processedAt: tstz('processed_at'),
+    error: text('error'),
+  },
+  (t) => [uniqueIndex('webhook_events_source_event_unique').on(t.source, t.eventId)],
+);
+
+export const notificationTemplates = pgTable(
+  'notification_templates',
+  {
+    id: id(),
+    key: text('key').notNull(),
+    channel: notificationChannel('channel').notNull(),
+    locale: text('locale').notNull().default('en'),
+    subject: text('subject'),
+    body: text('body').notNull(),
+    providerTemplateId: text('provider_template_id'),
+    active: boolean('active').notNull().default(true),
+    ...timestamps(),
+  },
+  (t) => [uniqueIndex('notification_templates_unique').on(t.key, t.channel, t.locale)],
+);
+
+/** Outbox; a job delivers queued rows. */
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: id(),
+    userId: uuid('user_id').references(() => profiles.id, { onDelete: 'set null' }),
+    channel: notificationChannel('channel').notNull(),
+    templateKey: text('template_key').notNull(),
+    payload: jsonb('payload').notNull(),
+    toAddress: text('to_address').notNull(),
+    status: notificationStatus('status').notNull().default('queued'),
+    attempts: integer('attempts').notNull().default(0),
+    providerMessageId: text('provider_message_id'),
+    error: text('error'),
+    sentAt: tstz('sent_at'),
+    ...timestamps(),
+  },
+  (t) => [
+    index('notifications_status_idx').on(t.status, t.createdAt),
+    index('notifications_user_idx').on(t.userId),
+  ],
+);
+
+/** Append-only audit trail for stock, price, status and permission changes. */
+export const auditLogs = pgTable(
+  'audit_logs',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    actorType: actorType('actor_type').notNull(),
+    actorId: uuid('actor_id'),
+    action: text('action').notNull(),
+    entityType: text('entity_type').notNull(),
+    entityId: text('entity_id'),
+    before: jsonb('before'),
+    after: jsonb('after'),
+    ip: text('ip'),
+    userAgent: text('user_agent'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('audit_logs_entity_idx').on(t.entityType, t.entityId),
+    index('audit_logs_actor_idx').on(t.actorId, t.createdAt),
+    index('audit_logs_created_idx').on(t.createdAt),
+  ],
+);
+
+/** Fixed-window rate limit counters (DB-backed, works without Redis). */
+export const rateLimits = pgTable('rate_limits', {
+  key: text('key').primaryKey(),
+  windowStart: tstz('window_start').notNull(),
+  count: integer('count').notNull().default(0),
+});
+
+/** Fake auth provider's OTP store (dev/test only; Supabase handles this in production). */
+export const devOtps = pgTable('dev_otps', {
+  phone: text('phone').primaryKey(),
+  codeHash: text('code_hash').notNull(),
+  expiresAt: tstz('expires_at').notNull(),
+  attempts: integer('attempts').notNull().default(0),
+  createdAt: createdAt(),
+});
+
+/** Fake auth provider's credential store for staff email/password (dev/test only). */
+export const devCredentials = pgTable('dev_credentials', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => profiles.id, { onDelete: 'cascade' }),
+  passwordHash: text('password_hash').notNull(),
+  ...timestamps(),
+});
+
+/**
+ * App sessions. The app issues its own signed token (web cookie / mobile bearer) whose `sid`
+ * must exist here and not be revoked, so logout and blocking take effect immediately and the
+ * auth provider can be swapped (DECISIONS D-017).
+ */
+export const authSessions = pgTable(
+  'auth_sessions',
+  {
+    id: id(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    client: text('client').notNull().default('web'),
+    userAgent: text('user_agent'),
+    ip: text('ip'),
+    expiresAt: tstz('expires_at').notNull(),
+    revokedAt: tstz('revoked_at'),
+    lastSeenAt: tstz('last_seen_at').notNull().defaultNow(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('auth_sessions_user_idx').on(t.userId)],
+);

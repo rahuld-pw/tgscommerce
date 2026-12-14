@@ -1,0 +1,5 @@
+{
+  "extends": "@gk/config/tsconfig.base.json",
+  "compilerOptions": { "lib": ["DOM", "ES2023"], "jsx": "react-jsx" },
+  "include": ["src", "test"]
+}

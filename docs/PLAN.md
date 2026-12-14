@@ -1,9 +1,10 @@
 # Gurukulam Store — Implementation Plan (Step 1, for approval)
 
-Status: **DRAFT, awaiting approval.** Nothing below is built yet.
+Status: **Approved 2026-12-14.** Phase 1 built (see CLAUDE.md for current status).
 Source of truth for requirements: `docs/SPEC.md`. Assumptions: `docs/DECISIONS.md`.
 
 Contents
+
 - A. Monorepo structure
 - B. Database schema (enums, tables, indexes, constraints)
 - C. RLS model and policies
@@ -59,6 +60,7 @@ tgscommerce/
 ```
 
 Principles
+
 - `packages/core` and `packages/db` are server-only (guarded with `import 'server-only'` style checks). The client never sees prices it can submit; it only sends ids + quantities + choices.
 - Every external service sits behind an interface with an env-selected adapter, plus a `fake` adapter for tests and local dev (no keys needed to run the app locally).
 - Portability: one `DATABASE_URL` (pooled) + `DATABASE_URL_DIRECT` (migrations). No Supabase-only features in business logic; Supabase is used for Auth + Storage via adapters only. Local dev and CI use plain Postgres 16 in Docker with a small `auth` shim (see C.1), so the same migrations run on Supabase and on a VPS Postgres.
@@ -71,35 +73,35 @@ Conventions: `uuid` PKs (`gen_random_uuid()`), `created_at/updated_at timestampt
 
 ### B.1 Enums
 
-| Enum | Values |
-|---|---|
-| `app_role` | customer, store_staff, store_manager, delivery_agent, central_admin, super_admin |
-| `location_type` | central_warehouse, school_store |
-| `service_mode` | pickup, own_delivery, courier |
-| `product_type` | standard, kit |
-| `product_status` | draft, active, archived |
-| `kit_stock_mode` | virtual, preassembled |
-| `kit_pricing_mode` | fixed, components_minus_discount |
-| `discount_type` | percent, flat |
-| `coupon_type` | percent, flat, free_shipping |
-| `scope_type` | all, category, product, sku, kit, school, grade |
-| `movement_type` | receipt, sale, reservation, release, return, adjustment, transfer_out, transfer_in, kit_assemble, kit_disassemble, damage |
-| `reservation_status` | active, committed, released, expired |
-| `transfer_status` | requested, approved, dispatched, received, cancelled |
-| `stock_count_status` | draft, submitted, approved, rejected |
-| `checkout_status` | open, payment_pending, paid, expired, failed |
-| `order_status` | placed, confirmed, partially_shipped, shipped, partially_delivered, delivered, cancelled, returned |
-| `fulfilment_mode` | pickup, own_delivery, courier |
-| `shipment_status` | awaiting_transfer, confirmed, packing, ready_for_pickup, ready_to_ship, awb_assigned, picked_up_by_courier, in_transit, out_for_delivery, delivered, delivery_failed, rescheduled, rejected_at_door, ndr, rto_initiated, rto_delivered, expired, cancelled |
-| `payment_status` | created, authorized, captured, failed, refunded, partially_refunded |
-| `refund_status` | pending, processing, processed, failed |
-| `return_status` | requested, approved, rejected, picked_up, received, refunded |
-| `return_source` | customer, open_box, cancellation, pickup_expiry |
-| `code_kind` | pickup_code, delivery_otp |
-| `notification_channel` | sms, whatsapp, email, push |
-| `notification_status` | queued, sent, failed, skipped |
-| `shipping_provider` | shiprocket, delhivery, manual |
-| `actor_type` | user, system, provider_webhook, job |
+| Enum                   | Values                                                                                                                                                                                                                                                     |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app_role`             | customer, store_staff, store_manager, delivery_agent, central_admin, super_admin                                                                                                                                                                           |
+| `location_type`        | central_warehouse, school_store                                                                                                                                                                                                                            |
+| `service_mode`         | pickup, own_delivery, courier                                                                                                                                                                                                                              |
+| `product_type`         | standard, kit                                                                                                                                                                                                                                              |
+| `product_status`       | draft, active, archived                                                                                                                                                                                                                                    |
+| `kit_stock_mode`       | virtual, preassembled                                                                                                                                                                                                                                      |
+| `kit_pricing_mode`     | fixed, components_minus_discount                                                                                                                                                                                                                           |
+| `discount_type`        | percent, flat                                                                                                                                                                                                                                              |
+| `coupon_type`          | percent, flat, free_shipping                                                                                                                                                                                                                               |
+| `scope_type`           | all, category, product, sku, kit, school, grade                                                                                                                                                                                                            |
+| `movement_type`        | receipt, sale, reservation, release, return, adjustment, transfer_out, transfer_in, kit_assemble, kit_disassemble, damage                                                                                                                                  |
+| `reservation_status`   | active, committed, released, expired                                                                                                                                                                                                                       |
+| `transfer_status`      | requested, approved, dispatched, received, cancelled                                                                                                                                                                                                       |
+| `stock_count_status`   | draft, submitted, approved, rejected                                                                                                                                                                                                                       |
+| `checkout_status`      | open, payment_pending, paid, expired, failed                                                                                                                                                                                                               |
+| `order_status`         | placed, confirmed, partially_shipped, shipped, partially_delivered, delivered, cancelled, returned                                                                                                                                                         |
+| `fulfilment_mode`      | pickup, own_delivery, courier                                                                                                                                                                                                                              |
+| `shipment_status`      | awaiting_transfer, confirmed, packing, ready_for_pickup, ready_to_ship, awb_assigned, picked_up_by_courier, in_transit, out_for_delivery, delivered, delivery_failed, rescheduled, rejected_at_door, ndr, rto_initiated, rto_delivered, expired, cancelled |
+| `payment_status`       | created, authorized, captured, failed, refunded, partially_refunded                                                                                                                                                                                        |
+| `refund_status`        | pending, processing, processed, failed                                                                                                                                                                                                                     |
+| `return_status`        | requested, approved, rejected, picked_up, received, refunded                                                                                                                                                                                               |
+| `return_source`        | customer, open_box, cancellation, pickup_expiry                                                                                                                                                                                                            |
+| `code_kind`            | pickup_code, delivery_otp                                                                                                                                                                                                                                  |
+| `notification_channel` | sms, whatsapp, email, push                                                                                                                                                                                                                                 |
+| `notification_status`  | queued, sent, failed, skipped                                                                                                                                                                                                                              |
+| `shipping_provider`    | shiprocket, delhivery, manual                                                                                                                                                                                                                              |
+| `actor_type`           | user, system, provider_webhook, job                                                                                                                                                                                                                        |
 
 ### B.2 Identity and people
 
@@ -250,6 +252,7 @@ pg-boss creates its own `pgboss` schema.
 ## C. RLS model and policies
 
 ### C.1 How RLS applies when the server uses Drizzle
+
 - Two DB roles used by the app: `app_user` path and `service` path.
   - **User path** (default): `withUserContext(user, fn)` opens a transaction and runs `set local role authenticated; select set_config('request.jwt.claims', '{"sub": "...", ...}', true)`. All storefront/staff reads and writes go through this, so RLS is defence-in-depth behind the server-side checks.
   - **Service path**: webhooks, jobs, and the internals of privileged domain operations (e.g. committing stock) run as the owner role with `bypassrls`, always after an explicit server-side authorisation check, and always writing audit rows.
@@ -263,25 +266,25 @@ pg-boss creates its own `pgboss` schema.
 
 ### C.2 Policies (every table has RLS enabled; default deny)
 
-| Table group | customer | store_staff / manager | delivery_agent | central_admin | super_admin |
-|---|---|---|---|---|---|
-| pincodes, categories, active products/skus/kits/images, schools, active locations (public fields), active offers | read (anon too) | read | read | all | all |
-| profiles, addresses, student_profiles, push_tokens, carts, cart_items | own rows (`user_id = uid`) | own | own | read all | all |
-| user_roles | read own | read own | read own | read all; write non-admin roles | all |
-| inventory_levels | none (availability via server function) | read/write where `location_id = any(staff_locations)`; adjustments manager only | read own locations | all | all |
-| inventory_movements | none | read own locations; insert via service only | none | read all | read all |
-| stock_transfers(+items) | none | read where from/to in staff_locations; insert request (manager) | none | all | all |
-| stock_counts(+items) | none | own locations; approve = manager | none | all | all |
-| purchase_receipts(+items) | none | own locations | none | all | all |
-| orders, order_items, payments, refunds, returns | own (`user_id = uid`) | orders having a shipment at their location (read) | orders of shipments assigned to them (read, limited columns via view) | all | all |
-| shipments, shipment_items, shipment_events | own order's | `location_id in staff_locations` (read/update via service) | `agent_id = uid` | all | all |
-| verification_codes, verification_attempts | none (code shown from separate secure fetch) | none direct (verify via service RPC) | none direct | read | read |
-| delivery_proofs | own order's (read) | own locations | own (insert) | all | all |
-| offer_*, coupons, coupon_scopes, shipping_fee_rules | none (resolved server-side) | none | none | all | all |
-| coupon_redemptions | own (read) | none | none | all | all |
-| invoices | own order's | own locations | none | all | all |
-| notifications, notification_templates | own notifications (read) | none | none | all | all |
-| audit_logs, webhook_events, rate_limits, settings | none | none | none | read | all |
+| Table group                                                                                                                                               | customer                                     | store_staff / manager                                                           | delivery_agent                                                        | central_admin                   | super_admin |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------- | ----------- |
+| pincodes, categories, active products/skus/kits/images, schools, active locations, service areas, active offer campaigns/tiers/scopes, shipping fee rules | read (anon too)                              | read                                                                            | read                                                                  | all                             | all         |
+| profiles, addresses, student_profiles, push_tokens, carts, cart_items                                                                                     | own rows (`user_id = uid`)                   | own                                                                             | own                                                                   | read all                        | all         |
+| user_roles                                                                                                                                                | read own                                     | read own                                                                        | read own                                                              | read all; write non-admin roles | all         |
+| inventory_levels                                                                                                                                          | none (availability via server function)      | read/write where `location_id = any(staff_locations)`; adjustments manager only | read own locations                                                    | all                             | all         |
+| inventory_movements                                                                                                                                       | none                                         | read own locations; insert via service only                                     | none                                                                  | read all                        | read all    |
+| stock_transfers(+items)                                                                                                                                   | none                                         | read where from/to in staff_locations; insert request (manager)                 | none                                                                  | all                             | all         |
+| stock_counts(+items)                                                                                                                                      | none                                         | own locations; approve = manager                                                | none                                                                  | all                             | all         |
+| purchase_receipts(+items)                                                                                                                                 | none                                         | own locations                                                                   | none                                                                  | all                             | all         |
+| orders, order_items, payments, refunds, returns                                                                                                           | own (`user_id = uid`)                        | orders having a shipment at their location (read)                               | orders of shipments assigned to them (read, limited columns via view) | all                             | all         |
+| shipments, shipment_items, shipment_events                                                                                                                | own order's                                  | `location_id in staff_locations` (read/update via service)                      | `agent_id = uid`                                                      | all                             | all         |
+| verification_codes, verification_attempts                                                                                                                 | none (code shown from separate secure fetch) | none direct (verify via service RPC)                                            | none direct                                                           | read                            | read        |
+| delivery_proofs                                                                                                                                           | own order's (read)                           | own locations                                                                   | own (insert)                                                          | all                             | all         |
+| coupons, coupon_scopes (offers and fee rules are public, see above)                                                                                       | none (resolved server-side)                  | none                                                                            | none                                                                  | all                             | all         |
+| coupon_redemptions                                                                                                                                        | own (read)                                   | none                                                                            | none                                                                  | all                             | all         |
+| invoices                                                                                                                                                  | own order's                                  | own locations                                                                   | none                                                                  | all                             | all         |
+| notifications, notification_templates                                                                                                                     | own notifications (read)                     | none                                                                            | none                                                                  | all                             | all         |
+| audit_logs, webhook_events, rate_limits, settings                                                                                                         | none                                         | none                                                                            | none                                                                  | read                            | all         |
 
 Store users never see other stores' data; tested per role in Phase 10 (and a smoke subset from Phase 1).
 
@@ -292,16 +295,19 @@ Store users never see other stores' data; tested per role in Phase 10 (and a smo
 Implemented in `packages/core/src/state/` as typed transition tables. A single `transition(shipment, to, actor, meta)` function validates `from → to` against the table, checks the actor's permission for that edge, runs side-effects in the same DB transaction (stock, codes, notifications outbox), uses optimistic locking on `version`, and writes `shipment_events`. Illegal transitions throw `InvalidTransitionError`.
 
 ### D.1 Shipment — pickup
+
 ```
 awaiting_transfer ─(transfer received)→ confirmed
 confirmed ─(staff)→ packing ─(staff)→ ready_for_pickup ─(verify code + confirm handover)→ delivered
 confirmed|packing|ready_for_pickup ─(admin/customer before packing; system)→ cancelled
 ready_for_pickup ─(job: pickup_expires_at passed)→ expired      [refund per policy]
 ```
+
 `picked_up` in the spec == `delivered` here (one terminal "done" state for order derivation; event meta records `handover=pickup`).
 Side-effects: `confirmed` generates the pickup code (hash + hint) and sends it; `ready_for_pickup` notifies; `delivered` commits stock (on_hand −, reserved −) and records staff id; `cancelled`/`expired` release stock + refund.
 
 ### D.2 Shipment — own delivery
+
 ```
 awaiting_transfer → confirmed → packing → out_for_delivery ─(OTP ok [+ open-box all ok])→ delivered
 out_for_delivery ─(open-box: some rejected, OTP ok)→ delivered   [auto return for rejected items + partial refund]
@@ -311,9 +317,11 @@ delivery_failed ─(admin)→ cancelled
 confirmed|packing → cancelled
 out_for_delivery ─(admin fallback: reason + photo)→ delivered (audit-logged)
 ```
+
 Stock: committed at `packing → out_for_delivery` (goods leave the store); `rejected_at_door` and open-box rejects return stock as `return` (resellable) or `damage`.
 
 ### D.3 Shipment — courier
+
 ```
 awaiting_transfer → confirmed → packing → ready_to_ship → awb_assigned → picked_up_by_courier
   → in_transit → out_for_delivery → delivered
@@ -321,19 +329,23 @@ in_transit|out_for_delivery → ndr ─(reattempt)→ out_for_delivery | ─(giv
 any courier state after picked_up → rto_initiated → rto_delivered   [stock back at origin; refund per policy]
 confirmed|packing|ready_to_ship|awb_assigned → cancelled             [provider cancel if AWB]
 ```
+
 Provider statuses map into these via per-provider tables in `packages/shipping`. Webhook/poll updates that would move backwards are recorded in `shipment_tracking_events` but do not transition.
 Stock committed at `picked_up_by_courier`.
 
 ### D.4 Order status (derived, never set by hand except cancel)
+
 Recomputed after every shipment transition, in the same transaction:
+
 - all shipments `cancelled`/`expired` → `cancelled`
 - all non-cancelled shipments `delivered` → `delivered`; if all accepted items later fully returned → `returned`
 - some `delivered` → `partially_delivered`
 - all non-cancelled in a "shipped" state (out_for_delivery, picked_up_by_courier, in_transit, ndr, ready_for_pickup*) → `shipped`; some → `partially_shipped`
 - else any `packing` or later → `confirmed`; otherwise `placed`
-(*ready_for_pickup counts as "shipped" for customer display; documented in DECISIONS.)
+  (*ready_for_pickup counts as "shipped" for customer display; documented in DECISIONS.)
 
 ### D.5 Other machines
+
 - **Checkout session**: `open → payment_pending → paid | expired | failed`. `paid` happens exactly once (webhook or verified callback, whichever first, idempotent on `provider_payment_id`).
 - **Reservation**: `active → committed | released | expired`.
 - **Transfer**: `requested → approved → dispatched → received`, `requested|approved → cancelled`. Dispatch: source `on_hand −` (transfer_out), dest `in_transit_in +`. Receive: dest `on_hand +` (transfer_in) by received qty; discrepancy note required if `qty_received ≠ qty_dispatched`.
@@ -346,34 +358,41 @@ Recomputed after every shipment transition, in the same transaction:
 ## E. Core algorithms
 
 ### E.1 `resolveAvailability(items[], pincode)` (packages/core)
+
 Input: `[{skuId, qty, deselectedComponentIds?}]`, pincode. Output per item:
 `{ serviceable, pickupLocations: [{locationId, name, readyBy}], deliveryOptions: [{locationId, mode: own_delivery|courier, etaMinDays, etaMaxDays, feeHint}], best: {...} }`
+
 1. Resolve pincode → city (pincodes table). Unknown pincode → not serviceable.
 2. Candidate locations = service areas matching pincode/city/state/all_india (one query, cached 5 min).
 3. Stock per (sku, candidate location): available = on_hand − reserved; virtual kits = min over **selected** components of ⌊available/qty⌋; pre-assembled kits = own row.
 4. pickup = school stores in user's city with `pickup_enabled` and stock ≥ qty.
 5. delivery: user-city store with own_delivery (fastest), else other stores/central via courier; rank by (ETA, then cost), keep top option per mode.
 6. Cache per (pincode, sku) 60 s in an in-process LRU + `inventory_version` key; invalidated on stock change by bumping a version (no Redis needed; Redis adapter optional later).
-Same function powers listing filters (batched for a page of SKUs), PDP, cart revalidation, and checkout.
+   Same function powers listing filters (batched for a page of SKUs), PDP, cart revalidation, and checkout.
 
 ### E.2 Allocation (checkout)
+
 - Pickup lines: fixed to the chosen store.
 - Delivery lines, ship-together **off**: per line choose best location (own delivery > nearest courier) with a greedy pass that prefers fewer shipments when ETA ties. Split a line across locations only if no single location has full qty.
 - Ship-together **on**: (1) any single location able to fulfil all delivery lines → one shipment; (2) else choose consolidation location = location covering the most value that can deliver to the pincode, plan `stock_transfers(reason=consolidation)` for the rest, shipment starts `awaiting_transfer`, ETA = transfer ETA + delivery ETA.
 - Output stored in `checkout_sessions.allocation_plan`; admin may override before `packing`.
 
 ### E.3 Pricing order (packages/pricing, pure)
+
 `MRP → selling price → best time-based offer per line (or combined if all matched offers are combinable) → coupon (respecting stackability, scope, min order on post-offer subtotal, cap) → shipping fee (per shipment rules; free_shipping coupon zeroes it) → GST breakup per line (inclusive: taxable = round(gross × 10000 / (10000 + rate_bp)), tax = gross − taxable; CGST/SGST split when seller state = place-of-supply state else IGST; shipping taxed at the highest line rate, documented) → integer paise rounding`.
 Order-level discounts are apportioned to lines pro-rata by line value with largest-remainder rounding so lines sum exactly. Inputs include `now` explicitly (no hidden clock), evaluated in Asia/Kolkata.
 
 ### E.4 Reservation and anti-oversell
+
 Reserve on checkout payment start, in one transaction:
+
 ```sql
 UPDATE inventory_levels
    SET reserved = reserved + $qty, version = version + 1
  WHERE sku_id = $sku AND location_id = $loc AND on_hand - reserved >= $qty
 RETURNING ...;   -- 0 rows → out of stock, whole transaction rolls back
 ```
+
 Rows touched in a deterministic order (sku_id, location_id) to avoid deadlocks; plus ledger insert. Virtual kits reserve components. Expiry job (every minute, `FOR UPDATE SKIP LOCKED`) releases `active` reservations past `expires_at` unless the session is paid. A Vitest integration test fires N parallel checkouts against real Postgres for stock < N and asserts exactly `stock` succeed and the ledger reconciles.
 
 ---
@@ -383,6 +402,7 @@ Rows touched in a deterministic order (sku_id, location_id) to avoid deadlocks; 
 Every phase ends with: `pnpm typecheck && pnpm lint && pnpm test`, seed refresh, update CLAUDE.md/DECISIONS.md, a manual QA checklist, and a commit to the working branch.
 
 ### Phase 1 — Foundation
+
 1. Turborepo + pnpm workspace, `packages/config` (strict tsconfig, ESLint flat, Prettier), Conventional Commits (commitlint + lefthook).
 2. `packages/logger`, env handling with Zod-validated `env.ts` per app; `.env.example` with comments.
 3. `packages/db`: full Drizzle schema (section B, all tables now so later phases don't reshape), drizzle-kit migrations, hand-written SQL migrations for auth shim, helper functions, RLS policies, ledger immutability triggers, generated columns, exclusion constraints.
@@ -395,6 +415,7 @@ Every phase ends with: `pnpm typecheck && pnpm lint && pnpm test`, seed refresh,
 10. GitHub Actions CI: install, lint, typecheck, test (with Postgres), build.
 
 ### Phase 2 — Catalog and locations
+
 1. Admin CRUD: categories, products, SKUs, images (storage adapter), schools, kits (components, optional flags, pricing mode).
 2. CSV import/export (products, SKUs, kits, prices) with dry-run + row-level error report.
 3. Pincode loader (full dataset), locations + service areas admin (incl. radius → pincode materialisation).
@@ -404,6 +425,7 @@ Every phase ends with: `pnpm typecheck && pnpm lint && pnpm test`, seed refresh,
 7. REST v1 catalog endpoints + OpenAPI + generated `api-client`.
 
 ### Phase 3 — Inventory
+
 1. Inventory service: receive, adjust (manager), damage, ledger writes, rebuild-from-ledger + reconciliation test.
 2. Transfers (request/approve/dispatch/receive, discrepancies, in-transit).
 3. Stock counts (cycle count screens, variance approval).
@@ -412,6 +434,7 @@ Every phase ends with: `pnpm typecheck && pnpm lint && pnpm test`, seed refresh,
 6. Low-stock alerts + reorder report; admin/store inventory screens and movements ledger view.
 
 ### Phase 4 — Pricing
+
 1. `packages/pricing` pure engine; offers with tiered campaigns; best-single vs combinable rule (configurable).
 2. Coupons: validation with typed error codes/messages, scopes, limits, first-order, school/segment, stackability.
 3. Shipping fee rules; GST breakup (CGST/SGST vs IGST), rounding, apportioning.
@@ -419,6 +442,7 @@ Every phase ends with: `pnpm typecheck && pnpm lint && pnpm test`, seed refresh,
 5. Admin: offer campaign tier builder + calendar preview; coupon CRUD; PDP strike-through + countdown label.
 
 ### Phase 5 — Cart and checkout
+
 1. Cart (guest + user, merge on login), per-line fulfilment choice, revalidation on location change.
 2. Checkout: address/pickup window, ship-together toggle + allocator, price summary, coupon.
 3. Razorpay adapter (orders API, checkout, signature verify, webhooks with idempotency), COD behind flag.
@@ -426,6 +450,7 @@ Every phase ends with: `pnpm typecheck && pnpm lint && pnpm test`, seed refresh,
 5. Order success page with pickup code + QR, My orders, order detail.
 
 ### Phase 6 — Fulfilment, own stores
+
 1. Store panel: order queue, packing, ready-for-pickup, verify pickup (rate-limited, 5 tries → 15-min lock), handover.
 2. Delivery agent flow (mobile-web): today's drops, map/call links, delivery OTP (generate, resend throttle, verify), GPS + photo POD, admin fallback with reason/photo.
 3. Open-box checklist with per-item accept/reject, auto-return, partial refund; `rejected_at_door`.
@@ -433,6 +458,7 @@ Every phase ends with: `pnpm typecheck && pnpm lint && pnpm test`, seed refresh,
 5. Agent assignment UI; admin allocation override before packing.
 
 ### Phase 7 — Couriers
+
 1. `ShippingProvider` interface + Manual provider.
 2. Shiprocket adapter (serviceability, rates, create, label, pickup, track, cancel, webhook) + status map.
 3. Delhivery adapter + status map.
@@ -440,6 +466,7 @@ Every phase ends with: `pnpm typecheck && pnpm lint && pnpm test`, seed refresh,
 5. Customer tracking timeline; admin NDR/RTO queue; label printing; AWB creation.
 
 ### Phase 8 — Mobile app
+
 1. Expo customer app on `api-client`: all customer flows, location permission, secure storage.
 2. Expo Notifications + deep links to orders.
 3. Store mode (queue, packing, verify pickup keypad + QR scanner, stock lookup, cycle count).
@@ -447,11 +474,13 @@ Every phase ends with: `pnpm typecheck && pnpm lint && pnpm test`, seed refresh,
 5. EAS build profiles (development, preview, production), `API_BASE_URL` per profile, OTA updates.
 
 ### Phase 9 — Notifications and reports
+
 1. Templated SMS/WhatsApp (MSG91, DLT template ids), email (Resend/SMTP), push; outbox sender job with retries; consent checks.
 2. Reports: sales (day/location/category/school), offer & coupon performance, stock valuation, dead stock, fulfilment SLA; all CSV export.
 3. Audit log viewer; dashboard widgets.
 
 ### Phase 10 — Hardening and deployment
+
 1. Rate limiting on OTP/coupon/code endpoints (DB-backed), security review (OWASP ASVS checklist), RLS test matrix per role/table.
 2. Performance: index review with `EXPLAIN`, availability caching, image CDN; Lighthouse budget for listing on 4G.
 3. Sentry, backups, Vercel deploy (staging + prod Supabase), Vercel Cron.

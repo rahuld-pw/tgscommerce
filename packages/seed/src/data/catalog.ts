@@ -1,0 +1,379 @@
+/**
+ * Demo catalogue: ~50 SKUs across books, stationery, uniforms and accessories, plus 3 kits.
+ * GST rates and HSN codes are ILLUSTRATIVE (DECISIONS D-018) — have them verified before go-live.
+ * Prices are GST-inclusive rupees here and converted to paise by the seeder.
+ */
+export interface SeedCategory {
+  key: string;
+  name: string;
+  slug: string;
+  parent?: string;
+  sort: number;
+}
+
+export const categories: SeedCategory[] = [
+  { key: 'books', name: 'Books', slug: 'books', sort: 1 },
+  { key: 'textbooks', name: 'Textbooks', slug: 'textbooks', parent: 'books', sort: 1 },
+  { key: 'reference', name: 'Reference & Atlases', slug: 'reference', parent: 'books', sort: 2 },
+  { key: 'stationery', name: 'Stationery', slug: 'stationery', sort: 2 },
+  { key: 'notebooks', name: 'Notebooks', slug: 'notebooks', parent: 'stationery', sort: 1 },
+  { key: 'writing', name: 'Writing & Drawing', slug: 'writing', parent: 'stationery', sort: 2 },
+  { key: 'uniforms', name: 'Dress / Uniforms', slug: 'uniforms', sort: 3 },
+  { key: 'kits', name: 'Educational Kits', slug: 'kits', sort: 4 },
+  { key: 'accessories', name: 'Bags & Accessories', slug: 'accessories', sort: 5 },
+];
+
+export interface SeedSku {
+  key: string;
+  title: string;
+  options?: Record<string, string>;
+  mrp: number;
+  price: number;
+  weightG: number;
+}
+
+export interface SeedProduct {
+  key: string;
+  name: string;
+  category: string;
+  hsn: string;
+  gstBp: number;
+  description: string;
+  brand?: string;
+  subject?: string;
+  board?: string;
+  language?: string;
+  grades?: number[];
+  allSchools?: boolean;
+  openBoxDefault?: boolean;
+  skus: SeedSku[];
+}
+
+const book = (grade: number, subject: string, mrp: number, weightG = 350): SeedProduct => ({
+  key: `book-${subject.toLowerCase()}-${grade}`,
+  name: `${subject} Textbook – Class ${grade} (CBSE)`,
+  category: 'textbooks',
+  hsn: '4901',
+  gstBp: 0,
+  description: `Prescribed ${subject} textbook for Class ${grade}, CBSE curriculum, current academic year.`,
+  brand: 'Gurukulam Press',
+  subject,
+  board: 'CBSE',
+  language: subject === 'Hindi' ? 'Hindi' : 'English',
+  grades: [grade],
+  allSchools: true,
+  skus: [
+    { key: `book-${subject.toLowerCase()}-${grade}`, title: 'Paperback', mrp, price: mrp, weightG },
+  ],
+});
+
+const sizes = (
+  prefix: string,
+  list: (string | number)[],
+  mrp: (s: string | number) => number,
+  weight: number,
+): SeedSku[] =>
+  list.map((s) => ({
+    key: `${prefix}-${s}`,
+    title: `Size ${s}`,
+    options: { size: String(s) },
+    mrp: mrp(s),
+    price: mrp(s),
+    weightG: weight,
+  }));
+
+export const products: SeedProduct[] = [
+  // 12 textbooks
+  ...[1, 5, 8].flatMap((g) => [
+    book(g, 'Mathematics', 180 + g * 10),
+    book(g, 'English', 160 + g * 10),
+    book(g, 'Science', 170 + g * 12),
+    book(g, 'Hindi', 120 + g * 8, 250),
+  ]),
+  {
+    key: 'atlas',
+    name: 'School Atlas (Physical & Political)',
+    category: 'reference',
+    hsn: '4905',
+    gstBp: 0,
+    description: 'Full-colour atlas for Classes 3–10.',
+    brand: 'Gurukulam Press',
+    grades: [5, 8],
+    skus: [{ key: 'atlas', title: 'Paperback', mrp: 299, price: 279, weightG: 400 }],
+  },
+  // Notebooks: 3 products × 2 sizes = 6
+  ...(['Ruled', 'Unruled', 'Square-ruled'] as const).map<SeedProduct>((kind) => ({
+    key: `notebook-${kind.toLowerCase()}`,
+    name: `${kind} Notebook`,
+    category: 'notebooks',
+    hsn: '4820',
+    gstBp: 0,
+    description: `${kind} notebook, 70 GSM paper, laminated cover.`,
+    brand: 'Gurukulam',
+    skus: [
+      {
+        key: `notebook-${kind.toLowerCase()}-172`,
+        title: '172 pages',
+        options: { pages: '172' },
+        mrp: 60,
+        price: 55,
+        weightG: 300,
+      },
+      {
+        key: `notebook-${kind.toLowerCase()}-96`,
+        title: '96 pages',
+        options: { pages: '96' },
+        mrp: 40,
+        price: 38,
+        weightG: 170,
+      },
+    ],
+  })),
+  // Writing & drawing: 9
+  {
+    key: 'pencils-hb',
+    name: 'HB Pencils (pack of 10)',
+    category: 'writing',
+    hsn: '9609',
+    gstBp: 0,
+    description: 'Dark, smooth HB pencils.',
+    skus: [{ key: 'pencils-hb', title: 'Pack of 10', mrp: 50, price: 45, weightG: 80 }],
+  },
+  {
+    key: 'eraser',
+    name: 'Dust-free Eraser (pack of 5)',
+    category: 'writing',
+    hsn: '4016',
+    gstBp: 0,
+    description: 'Non-toxic erasers.',
+    skus: [{ key: 'eraser', title: 'Pack of 5', mrp: 25, price: 25, weightG: 50 }],
+  },
+  {
+    key: 'sharpener',
+    name: 'Pencil Sharpener (pack of 5)',
+    category: 'writing',
+    hsn: '8214',
+    gstBp: 0,
+    description: 'Steel blade sharpeners.',
+    skus: [{ key: 'sharpener', title: 'Pack of 5', mrp: 30, price: 28, weightG: 40 }],
+  },
+  {
+    key: 'pens-blue',
+    name: 'Blue Ball Pens (pack of 5)',
+    category: 'writing',
+    hsn: '9608',
+    gstBp: 1800,
+    description: 'Smooth-writing ball pens.',
+    skus: [{ key: 'pens-blue', title: 'Pack of 5', mrp: 50, price: 45, weightG: 60 }],
+  },
+  {
+    key: 'geometry-box',
+    name: 'Geometry Box',
+    category: 'writing',
+    hsn: '9017',
+    gstBp: 500,
+    description: 'Compass, divider, protractor, set squares, scale.',
+    skus: [{ key: 'geometry-box', title: 'Standard', mrp: 150, price: 135, weightG: 200 }],
+  },
+  {
+    key: 'crayons-24',
+    name: 'Wax Crayons (24 shades)',
+    category: 'writing',
+    hsn: '9609',
+    gstBp: 0,
+    description: 'Bright, non-toxic wax crayons.',
+    grades: [1],
+    skus: [{ key: 'crayons-24', title: '24 shades', mrp: 90, price: 85, weightG: 180 }],
+  },
+  {
+    key: 'watercolours',
+    name: 'Water Colour Cakes (12 shades)',
+    category: 'writing',
+    hsn: '3213',
+    gstBp: 500,
+    description: 'With brush.',
+    skus: [{ key: 'watercolours', title: '12 shades', mrp: 120, price: 110, weightG: 120 }],
+  },
+  {
+    key: 'ruler-30',
+    name: 'Ruler 30 cm',
+    category: 'writing',
+    hsn: '9017',
+    gstBp: 500,
+    description: 'Clear plastic ruler.',
+    skus: [{ key: 'ruler-30', title: '30 cm', mrp: 20, price: 20, weightG: 30 }],
+  },
+  {
+    key: 'pencil-box',
+    name: 'Pencil Box',
+    category: 'writing',
+    hsn: '3926',
+    gstBp: 1800,
+    description: 'Double-compartment pencil box.',
+    skus: [{ key: 'pencil-box', title: 'Blue', mrp: 199, price: 179, weightG: 150 }],
+  },
+  // Uniforms: 7 + 5 + 4 + 1 + 2 = 19
+  {
+    key: 'uniform-shirt',
+    name: 'Gurukulam Uniform Shirt – White',
+    category: 'uniforms',
+    hsn: '6205',
+    gstBp: 500,
+    description: 'Half-sleeve white shirt with embroidered school crest. Poly-cotton.',
+    brand: 'Gurukulam',
+    allSchools: true,
+    openBoxDefault: true,
+    skus: sizes('shirt', [22, 24, 26, 28, 30, 32, 34], (s) => 350 + (Number(s) - 22) * 10, 180),
+  },
+  {
+    key: 'uniform-trousers',
+    name: 'Gurukulam Uniform Trousers – Navy',
+    category: 'uniforms',
+    hsn: '6203',
+    gstBp: 500,
+    description: 'Navy blue trousers with elastic waist.',
+    brand: 'Gurukulam',
+    allSchools: true,
+    openBoxDefault: true,
+    skus: sizes('trousers', [24, 26, 28, 30, 32], (s) => 450 + (Number(s) - 24) * 15, 300),
+  },
+  {
+    key: 'uniform-skirt',
+    name: 'Gurukulam Uniform Skirt – Navy',
+    category: 'uniforms',
+    hsn: '6204',
+    gstBp: 500,
+    description: 'Navy blue pleated skirt.',
+    brand: 'Gurukulam',
+    allSchools: true,
+    openBoxDefault: true,
+    skus: sizes('skirt', [22, 24, 26, 28], (s) => 420 + (Number(s) - 22) * 15, 250),
+  },
+  {
+    key: 'uniform-tie',
+    name: 'School Tie',
+    category: 'uniforms',
+    hsn: '6215',
+    gstBp: 500,
+    description: 'Striped school tie.',
+    allSchools: true,
+    skus: [{ key: 'tie', title: 'Standard', mrp: 120, price: 120, weightG: 50 }],
+  },
+  {
+    key: 'uniform-belt',
+    name: 'School Belt',
+    category: 'uniforms',
+    hsn: '6217',
+    gstBp: 500,
+    description: 'Elastic belt with school buckle.',
+    allSchools: true,
+    skus: [
+      { key: 'belt-s', title: 'Small', options: { size: 'S' }, mrp: 150, price: 150, weightG: 80 },
+      { key: 'belt-m', title: 'Medium', options: { size: 'M' }, mrp: 150, price: 150, weightG: 90 },
+    ],
+  },
+  // Accessories: 3
+  {
+    key: 'school-bag',
+    name: 'School Backpack',
+    category: 'accessories',
+    hsn: '4202',
+    gstBp: 1800,
+    description: 'Ergonomic backpack with padded straps, 25 L.',
+    skus: [
+      {
+        key: 'bag-blue',
+        title: 'Blue',
+        options: { colour: 'blue' },
+        mrp: 1299,
+        price: 1099,
+        weightG: 700,
+      },
+      {
+        key: 'bag-red',
+        title: 'Red',
+        options: { colour: 'red' },
+        mrp: 1299,
+        price: 1099,
+        weightG: 700,
+      },
+    ],
+  },
+  {
+    key: 'water-bottle',
+    name: 'Steel Water Bottle 750 ml',
+    category: 'accessories',
+    hsn: '7323',
+    gstBp: 1200,
+    description: 'Insulated stainless-steel bottle.',
+    skus: [{ key: 'bottle', title: '750 ml', mrp: 499, price: 449, weightG: 350 }],
+  },
+];
+
+export interface SeedKit {
+  key: string;
+  name: string;
+  school: string;
+  grade: number;
+  stockMode: 'virtual' | 'preassembled';
+  pricing:
+    { mode: 'fixed'; price: number } | { mode: 'components_minus_discount'; percentBp: number };
+  components: { sku: string; qty: number; optional?: boolean }[];
+}
+
+export const kits: SeedKit[] = [
+  {
+    key: 'kit-blr-north-1',
+    name: 'Class 1 CBSE Kit – Gurukulam Bengaluru North',
+    school: 'school-blr-north',
+    grade: 1,
+    stockMode: 'virtual',
+    pricing: { mode: 'fixed', price: 1150 },
+    components: [
+      { sku: 'book-mathematics-1', qty: 1 },
+      { sku: 'book-english-1', qty: 1 },
+      { sku: 'book-science-1', qty: 1 },
+      { sku: 'book-hindi-1', qty: 1 },
+      { sku: 'notebook-unruled-96', qty: 4 },
+      { sku: 'crayons-24', qty: 1 },
+      { sku: 'pencils-hb', qty: 1 },
+      { sku: 'eraser', qty: 1, optional: true },
+    ],
+  },
+  {
+    key: 'kit-blr-south-5',
+    name: 'Class 5 CBSE Kit – Gurukulam Bengaluru South',
+    school: 'school-blr-south',
+    grade: 5,
+    stockMode: 'virtual',
+    pricing: { mode: 'components_minus_discount', percentBp: 500 },
+    components: [
+      { sku: 'book-mathematics-5', qty: 1 },
+      { sku: 'book-english-5', qty: 1 },
+      { sku: 'book-science-5', qty: 1 },
+      { sku: 'book-hindi-5', qty: 1 },
+      { sku: 'notebook-ruled-172', qty: 6 },
+      { sku: 'geometry-box', qty: 1 },
+      { sku: 'pens-blue', qty: 1 },
+      { sku: 'atlas', qty: 1, optional: true },
+    ],
+  },
+  {
+    key: 'kit-mys-8',
+    name: 'Class 8 CBSE Kit – Gurukulam Mysuru',
+    school: 'school-mys',
+    grade: 8,
+    stockMode: 'preassembled',
+    pricing: { mode: 'fixed', price: 1650 },
+    components: [
+      { sku: 'book-mathematics-8', qty: 1 },
+      { sku: 'book-english-8', qty: 1 },
+      { sku: 'book-science-8', qty: 1 },
+      { sku: 'book-hindi-8', qty: 1 },
+      { sku: 'notebook-ruled-172', qty: 8 },
+      { sku: 'notebook-square-ruled-172', qty: 2 },
+      { sku: 'geometry-box', qty: 1 },
+      { sku: 'atlas', qty: 1 },
+    ],
+  },
+];

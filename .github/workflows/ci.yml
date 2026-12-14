@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+  NEXT_TELEMETRY_DISABLED: '1'
+  # Test-only values; real secrets never live in CI for this workflow.
+  DATABASE_URL: postgres://gk:gk@localhost:5432/gurukulam
+  TEST_DATABASE_URL: postgres://gk:gk@localhost:5432/gurukulam_test
+  AUTH_PROVIDER: fake
+  FAKE_OTP_CODE: '123456'
+  SESSION_SECRET: ci-session-secret-0123456789abcdef0123456789
+  CODE_PEPPER: ci-code-pepper-0123456789abcdef0123456789ab
+  CRON_SECRET: ci-cron-secret-0123456789
+  SEED_STAFF_PASSWORD: Gurukulam@2026
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: gk
+          POSTGRES_PASSWORD: gk
+          POSTGRES_DB: gurukulam
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U gk" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Conventional Commits
+        if: github.event_name == 'pull_request'
+        run: node scripts/check-commits.mjs origin/${{ github.base_ref }}..HEAD
+
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm lint
+
+      - name: Migrate and seed
+        run: pnpm db:migrate && pnpm db:seed
+
+      - run: pnpm test
+
+      - name: Build web
+        run: pnpm --filter @gk/web build
+
+      - name: E2E (Playwright)
+        run: |
+          pnpm --filter @gk/web exec playwright install --with-deps chromium
+          pnpm --filter @gk/web e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          retention-days: 7

@@ -1,0 +1,13 @@
+# Local development database (plain Postgres 16, same as CI and VPS option C).
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: gk
+      POSTGRES_PASSWORD: gk
+      POSTGRES_DB: gurukulam
+    ports: ['5432:5432']
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:

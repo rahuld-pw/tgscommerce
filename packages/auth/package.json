@@ -1,0 +1,30 @@
+{
+  "name": "@gk/auth",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./roles": "./src/roles.ts",
+    "./session-cookie": "./src/session-cookie.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "lint": "eslint .",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@gk/db": "workspace:*",
+    "@gk/logger": "workspace:*",
+    "@gk/validators": "workspace:*",
+    "@supabase/supabase-js": "2.120.0",
+    "jose": "6.3.1"
+  },
+  "devDependencies": {
+    "@gk/config": "workspace:*",
+    "@types/node": "26.6.12",
+    "eslint": "10.17.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

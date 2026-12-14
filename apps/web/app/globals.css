@@ -1,0 +1,35 @@
+@import 'tailwindcss';
+
+/* Shared UI primitives live in packages/ui; let Tailwind scan them. */
+@source '../../../packages/ui/src';
+
+/*
+ * Theme tokens. Must stay in sync with packages/ui-tokens (checked by test/tokens.test.ts).
+ * Tailwind 4 turns --color-* into utilities: bg-brand-600, text-ink-700, …
+ */
+@theme {
+  --color-brand-50: #fff7ed;
+  --color-brand-100: #ffedd5;
+  --color-brand-500: #ea7a12;
+  --color-brand-600: #c96208;
+  --color-brand-700: #9f4b09;
+  --color-ink-900: #1c1917;
+  --color-ink-700: #44403c;
+  --color-ink-500: #78716c;
+  --color-ink-300: #d6d3d1;
+  --color-ink-100: #f5f5f4;
+  --color-surface: #ffffff;
+  --color-success: #15803d;
+  --color-warning: #b45309;
+  --color-danger: #b91c1c;
+  --color-info: #1d4ed8;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --font-sans: 'Noto Sans', system-ui, sans-serif;
+}
+
+html {
+  color: var(--color-ink-900);
+  background: var(--color-ink-100);
+}

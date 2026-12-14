@@ -1,0 +1,689 @@
+import { createHash } from 'node:crypto';
+import type { AuthProvider } from '@gk/auth';
+import { type Database, eq, schema, sql } from '@gk/db';
+import { logger } from '@gk/logger';
+import type { AppRole } from '@gk/validators';
+import { categories, kits, products } from './data/catalog';
+import { locations, pickupHours, pincodes } from './data/geography';
+import { sid } from './ids';
+
+const rupees = (r: number) => Math.round(r * 100);
+
+/** IST midnight of a calendar date, as a UTC instant. */
+export const istMidnight = (date: string) => new Date(`${date}T00:00:00+05:30`);
+
+/** Deterministic pseudo-random int in [min, max] for a name. */
+function stableInt(name: string, min: number, max: number): number {
+  const n = createHash('md5').update(name).digest().readUInt32BE(0);
+  return min + (n % (max - min + 1));
+}
+
+export interface SeedOptions {
+  db: Database;
+  auth: AuthProvider;
+  staffPassword: string;
+  log?: boolean;
+}
+
+export interface SeedSummary {
+  locations: number;
+  skus: number;
+  kits: number;
+  users: Record<string, string>;
+}
+
+export async function seed({
+  db,
+  auth,
+  staffPassword,
+  log = true,
+}: SeedOptions): Promise<SeedSummary> {
+  const say = (msg: string) => log && logger.info(msg);
+
+  // ---------- Geography ----------
+  await db.insert(schema.pincodes).values(pincodes).onConflictDoNothing();
+  say(`pincodes: ${pincodes.length}`);
+
+  for (const loc of locations) {
+    const pc = pincodes.find((p) => p.pincode === loc.pincode)!;
+    const values = {
+      id: sid(loc.key),
+      type: loc.type,
+      code: loc.code,
+      name: loc.name,
+      addressLine: loc.addressLine,
+      city: loc.city,
+      state: loc.state,
+      pincode: loc.pincode,
+      lat: pc.lat,
+      lng: pc.lng,
+      gstin: loc.gstin,
+      legalName: 'Gurukulam Educational Supplies Pvt Ltd',
+      pickupEnabled: loc.pickupEnabled,
+      pickupHours: loc.pickupEnabled ? pickupHours : {},
+      localDeliveryEnabled: loc.localDeliveryEnabled,
+    };
+    await db
+      .insert(schema.locations)
+      .values(values)
+      .onConflictDoUpdate({ target: schema.locations.id, set: values });
+
+    const areas: (typeof schema.locationServiceAreas.$inferInsert)[] = [];
+    if (loc.type === 'central_warehouse') {
+      areas.push({
+        id: sid(`${loc.key}:courier:india`),
+        locationId: values.id,
+        mode: 'courier',
+        allIndia: true,
+        etaMinDays: 3,
+        etaMaxDays: 6,
+      });
+      areas.push({
+        id: sid(`${loc.key}:courier:state`),
+        locationId: values.id,
+        mode: 'courier',
+        state: loc.state,
+        etaMinDays: 2,
+        etaMaxDays: 4,
+      });
+    } else {
+      areas.push({
+        id: sid(`${loc.key}:pickup`),
+        locationId: values.id,
+        mode: 'pickup',
+        city: loc.city,
+        etaMinDays: 0,
+        etaMaxDays: 1,
+      });
+      for (const pin of loc.ownDeliveryPincodes) {
+        areas.push({
+          id: sid(`${loc.key}:own:${pin}`),
+          locationId: values.id,
+          mode: 'own_delivery',
+          pincode: pin,
+          etaMinDays: 1,
+          etaMaxDays: 2,
+        });
+      }
+      areas.push({
+        id: sid(`${loc.key}:courier:state`),
+        locationId: values.id,
+        mode: 'courier',
+        state: loc.state,
+        etaMinDays: 2,
+        etaMaxDays: 4,
+      });
+    }
+    for (const a of areas) {
+      await db
+        .insert(schema.locationServiceAreas)
+        .values(a)
+        .onConflictDoUpdate({ target: schema.locationServiceAreas.id, set: a });
+    }
+
+    if (loc.school) {
+      const school = {
+        id: sid(loc.school.key),
+        name: loc.school.name,
+        slug: loc.school.slug,
+        locationId: values.id,
+        city: loc.city,
+        board: loc.school.board,
+      };
+      await db
+        .insert(schema.schools)
+        .values(school)
+        .onConflictDoUpdate({ target: schema.schools.id, set: school });
+    }
+  }
+  say(`locations: ${locations.length}`);
+
+  // ---------- Catalogue ----------
+  const catPath = (key: string): string => {
+    const c = categories.find((x) => x.key === key)!;
+    return c.parent ? `${catPath(c.parent)}/${c.slug}` : c.slug;
+  };
+  for (const c of categories) {
+    const values = {
+      id: sid(`cat:${c.key}`),
+      name: c.name,
+      slug: c.slug,
+      parentId: c.parent ? sid(`cat:${c.parent}`) : null,
+      path: catPath(c.key),
+      sort: c.sort,
+    };
+    await db
+      .insert(schema.categories)
+      .values(values)
+      .onConflictDoUpdate({ target: schema.categories.id, set: values });
+  }
+
+  const schoolIds = locations.filter((l) => l.school).map((l) => sid(l.school!.key));
+  const skuIdByKey = new Map<string, string>();
+  const skuPriceByKey = new Map<string, number>();
+  const skuGstByKey = new Map<string, number>();
+  let skuCount = 0;
+
+  for (const p of products) {
+    const productId = sid(`product:${p.key}`);
+    const values = {
+      id: productId,
+      type: 'standard' as const,
+      status: 'active' as const,
+      name: p.name,
+      slug: p.key,
+      description: p.description,
+      categoryId: sid(`cat:${p.category}`),
+      brand: p.brand ?? null,
+      subject: p.subject ?? null,
+      board: p.board ?? null,
+      language: p.language ?? null,
+      hsnCode: p.hsn,
+      gstRateBp: p.gstBp,
+      openBoxDefault: p.openBoxDefault ?? false,
+    };
+    await db
+      .insert(schema.products)
+      .values(values)
+      .onConflictDoUpdate({ target: schema.products.id, set: values });
+    for (const g of p.grades ?? []) {
+      await db.insert(schema.productGrades).values({ productId, grade: g }).onConflictDoNothing();
+    }
+    if (p.allSchools) {
+      for (const schoolId of schoolIds)
+        await db
+          .insert(schema.productSchools)
+          .values({ productId, schoolId })
+          .onConflictDoNothing();
+    }
+    for (const [i, s] of p.skus.entries()) {
+      const skuId = sid(`sku:${s.key}`);
+      const skuValues = {
+        id: skuId,
+        productId,
+        skuCode: s.key.toUpperCase(),
+        title: s.title,
+        options: s.options ?? {},
+        mrpPaise: rupees(s.mrp),
+        pricePaise: rupees(s.price),
+        weightG: s.weightG,
+        sort: i,
+      };
+      await db
+        .insert(schema.skus)
+        .values(skuValues)
+        .onConflictDoUpdate({ target: schema.skus.id, set: skuValues });
+      skuIdByKey.set(s.key, skuId);
+      skuPriceByKey.set(s.key, rupees(s.price));
+      skuGstByKey.set(s.key, p.gstBp);
+      skuCount++;
+    }
+  }
+
+  for (const k of kits) {
+    const productId = sid(`product:${k.key}`);
+    const skuId = sid(`sku:${k.key}`);
+    // Mixed supply: taxed at the highest component rate (DECISIONS D-019).
+    const gst = Math.max(...k.components.map((c) => skuGstByKey.get(c.sku)!));
+    const componentsTotal = k.components.reduce(
+      (sum, c) => sum + skuPriceByKey.get(c.sku)! * c.qty,
+      0,
+    );
+    const price =
+      k.pricing.mode === 'fixed'
+        ? rupees(k.pricing.price)
+        : Math.round((componentsTotal * (10000 - k.pricing.percentBp)) / 10000);
+    const product = {
+      id: productId,
+      type: 'kit' as const,
+      status: 'active' as const,
+      name: k.name,
+      slug: k.key,
+      description: `Everything a Class ${k.grade} student needs for the year, curated with the school.`,
+      categoryId: sid('cat:kits'),
+      brand: 'Gurukulam',
+      board: 'CBSE',
+      hsnCode: '4901',
+      gstRateBp: gst,
+      openBoxDefault: true,
+    };
+    await db
+      .insert(schema.products)
+      .values(product)
+      .onConflictDoUpdate({ target: schema.products.id, set: product });
+    await db
+      .insert(schema.productGrades)
+      .values({ productId, grade: k.grade })
+      .onConflictDoNothing();
+    await db
+      .insert(schema.productSchools)
+      .values({ productId, schoolId: sid(k.school) })
+      .onConflictDoNothing();
+    const sku = {
+      id: skuId,
+      productId,
+      skuCode: k.key.toUpperCase(),
+      title: 'Complete kit',
+      mrpPaise: componentsTotal,
+      pricePaise: Math.min(price, componentsTotal),
+      weightG: 0,
+    };
+    await db
+      .insert(schema.skus)
+      .values(sku)
+      .onConflictDoUpdate({ target: schema.skus.id, set: sku });
+    const kit = {
+      skuId,
+      stockMode: k.stockMode,
+      pricingMode: k.pricing.mode,
+      kitDiscountType: k.pricing.mode === 'components_minus_discount' ? ('percent' as const) : null,
+      kitDiscountValue: k.pricing.mode === 'components_minus_discount' ? k.pricing.percentBp : null,
+      schoolId: sid(k.school),
+      grade: k.grade,
+      academicYear: '2027-28',
+    };
+    await db
+      .insert(schema.kits)
+      .values(kit)
+      .onConflictDoUpdate({ target: schema.kits.skuId, set: kit });
+    for (const [i, c] of k.components.entries()) {
+      const comp = {
+        id: sid(`kitc:${k.key}:${c.sku}`),
+        kitSkuId: skuId,
+        componentSkuId: skuIdByKey.get(c.sku)!,
+        quantity: c.qty,
+        optional: c.optional ?? false,
+        sort: i,
+      };
+      await db
+        .insert(schema.kitComponents)
+        .values(comp)
+        .onConflictDoUpdate({ target: schema.kitComponents.id, set: comp });
+    }
+    skuIdByKey.set(k.key, skuId);
+  }
+  say(`skus: ${skuCount} + kits: ${kits.length}`);
+
+  // ---------- Users and roles ----------
+  const users: Record<string, string> = {};
+  async function ensureUser(
+    key: string,
+    input: { email?: string; phone?: string; fullName: string },
+    roles: { role: AppRole; locationKey?: string }[],
+  ) {
+    const identity = await auth.createUser({
+      email: input.email,
+      phone: input.phone,
+      password: input.email ? staffPassword : undefined,
+    });
+    await db
+      .insert(schema.profiles)
+      .values({
+        id: identity.userId,
+        email: input.email ?? null,
+        phone: input.phone ?? null,
+        fullName: input.fullName,
+      })
+      .onConflictDoUpdate({ target: schema.profiles.id, set: { fullName: input.fullName } });
+    for (const r of roles) {
+      await db
+        .insert(schema.userRoles)
+        .values({
+          userId: identity.userId,
+          role: r.role,
+          locationId: r.locationKey ? sid(r.locationKey) : null,
+        })
+        .onConflictDoNothing();
+    }
+    users[key] = input.email ?? input.phone!;
+    return identity.userId;
+  }
+
+  await ensureUser('super_admin', { email: 'admin@gurukulam.test', fullName: 'Super Admin' }, [
+    { role: 'super_admin' },
+  ]);
+  await ensureUser(
+    'central_admin',
+    { email: 'catalog@gurukulam.test', fullName: 'Central Admin' },
+    [{ role: 'central_admin' }],
+  );
+  for (const loc of locations.filter((l) => l.type === 'school_store')) {
+    const slug = loc.code.toLowerCase();
+    await ensureUser(
+      `manager:${loc.code}`,
+      { email: `manager.${slug}@gurukulam.test`, fullName: `Manager ${loc.city}` },
+      [{ role: 'store_manager', locationKey: loc.key }],
+    );
+    await ensureUser(
+      `staff:${loc.code}`,
+      { email: `staff.${slug}@gurukulam.test`, fullName: `Staff ${loc.city}` },
+      [{ role: 'store_staff', locationKey: loc.key }],
+    );
+    await ensureUser(
+      `agent:${loc.code}`,
+      { email: `agent.${slug}@gurukulam.test`, fullName: `Agent ${loc.city}` },
+      [{ role: 'delivery_agent', locationKey: loc.key }],
+    );
+  }
+  const customerId = await ensureUser(
+    'customer',
+    { phone: '+919900000001', fullName: 'Asha Rao' },
+    [],
+  );
+  const addressId = sid('address:customer:home');
+  await db
+    .insert(schema.addresses)
+    .values({
+      id: addressId,
+      userId: customerId,
+      label: 'Home',
+      name: 'Asha Rao',
+      phone: '+919900000001',
+      line1: '12, 4th Cross, RMV 2nd Stage',
+      city: 'Bengaluru',
+      state: 'Karnataka',
+      pincode: '560094',
+      isDefault: true,
+    })
+    .onConflictDoNothing();
+  await db
+    .update(schema.profiles)
+    .set({ defaultAddressId: addressId })
+    .where(eq(schema.profiles.id, customerId));
+  await db
+    .insert(schema.studentProfiles)
+    .values({
+      id: sid('student:customer:1'),
+      userId: customerId,
+      name: 'Arjun Rao',
+      schoolId: sid('school-blr-north'),
+      grade: 1,
+      board: 'CBSE',
+    })
+    .onConflictDoNothing();
+  say(`users: ${Object.keys(users).length}`);
+
+  // ---------- Inventory (only on first run; the ledger is append-only) ----------
+  const adminId = (await db.query.profiles.findFirst({
+    where: eq(schema.profiles.email, 'admin@gurukulam.test'),
+  }))!.id;
+  for (const loc of locations) {
+    const locationId = sid(loc.key);
+    const receiptId = sid(`receipt:opening:${loc.key}`);
+    const exists = await db.query.purchaseReceipts.findFirst({
+      where: eq(schema.purchaseReceipts.id, receiptId),
+    });
+    if (exists) continue;
+    await db.transaction(async (tx) => {
+      await tx.insert(schema.purchaseReceipts).values({
+        id: receiptId,
+        locationId,
+        supplierName: 'Opening stock',
+        invoiceNo: `OPEN-${loc.code}`,
+        receivedBy: adminId,
+        notes: 'Seed opening balance',
+      });
+      for (const p of products) {
+        for (const s of p.skus) {
+          const skuId = skuIdByKey.get(s.key)!;
+          let qty =
+            loc.type === 'central_warehouse'
+              ? stableInt(`${loc.key}:${s.key}`, 150, 300)
+              : stableInt(`${loc.key}:${s.key}`, 0, 40);
+          // Deliberate gaps so availability badges differ between stores.
+          if (loc.key === 'store-blr-north' && s.key === 'atlas') qty = 0;
+          if (loc.key === 'store-mys' && s.key.startsWith('bag-')) qty = 0;
+          if (qty === 0) continue;
+          await tx.insert(schema.purchaseReceiptItems).values({
+            receiptId,
+            skuId,
+            quantity: qty,
+            unitCostPaise: Math.round(skuPriceByKey.get(s.key)! * 0.7),
+          });
+          await tx
+            .insert(schema.inventoryLevels)
+            .values({
+              skuId,
+              locationId,
+              onHand: qty,
+              reorderLevel: loc.type === 'central_warehouse' ? 50 : 5,
+            })
+            .onConflictDoUpdate({
+              target: [schema.inventoryLevels.skuId, schema.inventoryLevels.locationId],
+              set: {
+                onHand: sql`${schema.inventoryLevels.onHand} + ${qty}`,
+                version: sql`${schema.inventoryLevels.version} + 1`,
+              },
+            });
+          await tx.insert(schema.inventoryMovements).values({
+            skuId,
+            locationId,
+            type: 'receipt',
+            qtyOnHandDelta: qty,
+            refType: 'receipt',
+            refId: receiptId,
+            actorType: 'system',
+            reason: 'opening stock',
+          });
+        }
+      }
+    });
+  }
+
+  // Pre-assemble 10 Class 8 kits at Mysuru (consumes component stock).
+  const mysId = sid('store-mys');
+  const kitSkuId = sid('sku:kit-mys-8');
+  const assemblyId = sid('assembly:kit-mys-8:opening');
+  const assembled = await db.query.kitAssemblies.findFirst({
+    where: eq(schema.kitAssemblies.id, assemblyId),
+  });
+  if (!assembled) {
+    const kitDef = kits.find((k) => k.key === 'kit-mys-8')!;
+    await db.transaction(async (tx) => {
+      const want = 10;
+      let n = want;
+      for (const c of kitDef.components) {
+        const lvl = await tx.query.inventoryLevels.findFirst({
+          where: (l, { and, eq: e }) =>
+            and(e(l.skuId, skuIdByKey.get(c.sku)!), e(l.locationId, mysId)),
+        });
+        n = Math.min(n, Math.floor((lvl?.onHand ?? 0) / c.qty));
+      }
+      if (n <= 0) return;
+      await tx
+        .insert(schema.kitAssemblies)
+        .values({ id: assemblyId, kitSkuId, locationId: mysId, quantity: n, actorId: adminId });
+      for (const c of kitDef.components) {
+        const skuId = skuIdByKey.get(c.sku)!;
+        const qty = c.qty * n;
+        await tx
+          .update(schema.inventoryLevels)
+          .set({
+            onHand: sql`${schema.inventoryLevels.onHand} - ${qty}`,
+            version: sql`${schema.inventoryLevels.version} + 1`,
+          })
+          .where(
+            sql`${schema.inventoryLevels.skuId} = ${skuId} and ${schema.inventoryLevels.locationId} = ${mysId}`,
+          );
+        await tx.insert(schema.inventoryMovements).values({
+          skuId,
+          locationId: mysId,
+          type: 'kit_assemble',
+          qtyOnHandDelta: -qty,
+          refType: 'kit_assembly',
+          refId: assemblyId,
+          actorType: 'system',
+        });
+      }
+      await tx
+        .insert(schema.inventoryLevels)
+        .values({ skuId: kitSkuId, locationId: mysId, onHand: n, reorderLevel: 2 })
+        .onConflictDoNothing();
+      await tx.insert(schema.inventoryMovements).values({
+        skuId: kitSkuId,
+        locationId: mysId,
+        type: 'kit_assemble',
+        qtyOnHandDelta: n,
+        refType: 'kit_assembly',
+        refId: assemblyId,
+        actorType: 'system',
+      });
+    });
+  }
+  say('inventory seeded');
+
+  // ---------- Pricing configuration ----------
+  const feeRules: (typeof schema.shippingFeeRules.$inferInsert)[] = [
+    { id: sid('fee:pickup'), mode: 'pickup', feePaise: 0 },
+    { id: sid('fee:own'), mode: 'own_delivery', feePaise: 4000, freeAbovePaise: 49900 },
+    {
+      id: sid('fee:courier'),
+      mode: 'courier',
+      weightFromG: 0,
+      feePaise: 6000,
+      stepG: 500,
+      stepFeePaise: 3000,
+      freeAbovePaise: 99900,
+    },
+  ];
+  for (const r of feeRules)
+    await db
+      .insert(schema.shippingFeeRules)
+      .values(r)
+      .onConflictDoUpdate({ target: schema.shippingFeeRules.id, set: r });
+
+  const earlyBird = sid('offer:early-bird-2027');
+  await db
+    .insert(schema.offerCampaigns)
+    .values({
+      id: earlyBird,
+      name: 'Early-bird session sale 2027',
+      description: 'Jan 20% → Feb 15% → Mar 10% → none from April',
+      priority: 10,
+      stackableWithCoupons: false,
+    })
+    .onConflictDoNothing();
+  const tiers = [
+    { start: '2027-01-01', end: '2027-02-01', bp: 2000, label: '20% off till 31 Jan' },
+    { start: '2027-02-01', end: '2027-03-01', bp: 1500, label: '15% off till 28 Feb' },
+    { start: '2027-03-01', end: '2027-04-01', bp: 1000, label: '10% off till 31 Mar' },
+  ];
+  for (const t of tiers) {
+    await db
+      .insert(schema.offerTiers)
+      .values({
+        id: sid(`tier:early-bird:${t.start}`),
+        campaignId: earlyBird,
+        startsAt: istMidnight(t.start),
+        endsAt: istMidnight(t.end),
+        discountType: 'percent',
+        value: t.bp,
+        label: t.label,
+      })
+      .onConflictDoNothing();
+  }
+  for (const cat of ['textbooks', 'kits']) {
+    await db
+      .insert(schema.offerScopes)
+      .values({
+        id: sid(`scope:early-bird:${cat}`),
+        campaignId: earlyBird,
+        scope: 'category',
+        refId: sid(`cat:${cat}`),
+      })
+      .onConflictDoNothing();
+  }
+  const winter = sid('offer:winter-stationery-2026');
+  await db
+    .insert(schema.offerCampaigns)
+    .values({ id: winter, name: 'Winter stationery sale', priority: 5, stackableWithCoupons: true })
+    .onConflictDoNothing();
+  await db
+    .insert(schema.offerTiers)
+    .values({
+      id: sid('tier:winter:1'),
+      campaignId: winter,
+      startsAt: istMidnight('2026-12-01'),
+      endsAt: istMidnight('2027-01-01'),
+      discountType: 'percent',
+      value: 1000,
+      maxDiscountPaise: 10000,
+      label: '10% off till 31 Dec',
+    })
+    .onConflictDoNothing();
+  await db
+    .insert(schema.offerScopes)
+    .values({
+      id: sid('scope:winter:stationery'),
+      campaignId: winter,
+      scope: 'category',
+      refId: sid('cat:stationery'),
+    })
+    .onConflictDoNothing();
+
+  await db
+    .insert(schema.coupons)
+    .values({
+      id: sid('coupon:welcome50'),
+      code: 'WELCOME50',
+      description: '₹50 off your first order above ₹500',
+      type: 'flat',
+      value: 5000,
+      minOrderPaise: 50000,
+      startsAt: istMidnight('2026-01-01'),
+      firstOrderOnly: true,
+      perUserLimit: 1,
+    })
+    .onConflictDoNothing();
+  await db
+    .insert(schema.coupons)
+    .values({
+      id: sid('coupon:school10'),
+      code: 'GURUKULAM10',
+      description: '10% off for Gurukulam families (max ₹200)',
+      type: 'percent',
+      value: 1000,
+      maxDiscountPaise: 20000,
+      minOrderPaise: 0,
+      startsAt: istMidnight('2026-01-01'),
+      allowedSchoolIds: schoolIds,
+      perUserLimit: 3,
+      stackableWithOffers: false,
+    })
+    .onConflictDoNothing();
+  await db
+    .insert(schema.coupons)
+    .values({
+      id: sid('coupon:freeship'),
+      code: 'FREESHIP',
+      description: 'Free delivery',
+      type: 'free_shipping',
+      value: 0,
+      minOrderPaise: 30000,
+      startsAt: istMidnight('2026-01-01'),
+    })
+    .onConflictDoNothing();
+
+  // ---------- Settings / feature flags ----------
+  const settings: [string, unknown, string][] = [
+    ['reservation_ttl_minutes', 15, 'Minutes a payment-pending reservation holds stock'],
+    ['cod_enabled', false, 'Cash on delivery (DECISIONS #1)'],
+    ['cod_max_order_paise', 300000, 'Max order value for COD'],
+    ['pickup_expiry_days', 7, 'Days before an uncollected pickup expires (DECISIONS #2)'],
+    ['pickup_reminder_days', [3, 6], 'Days after ready_for_pickup to send reminders'],
+    ['offer_resolution', 'best_single', 'best_single | combine (DECISIONS D-011)'],
+    ['coupons_per_order', 1, 'Maximum coupons per order'],
+    ['code_max_attempts', 5, 'Pickup/OTP verification attempts before lock'],
+    ['code_lock_minutes', 15, 'Lock duration after too many attempts'],
+    ['delivery_otp_ttl_minutes', 240, 'Delivery OTP validity'],
+  ];
+  for (const [key, value, description] of settings) {
+    await db
+      .insert(schema.settings)
+      .values({ key, value: value as never, description })
+      .onConflictDoNothing();
+  }
+  say('pricing + settings seeded');
+
+  return { locations: locations.length, skus: skuCount, kits: kits.length, users };
+}

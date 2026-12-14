@@ -1,0 +1,28 @@
+{
+  "name": "gurukulam-store",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:up": "docker compose -f docker-compose.dev.yml up -d postgres",
+    "db:generate": "pnpm --filter @gk/db db:generate",
+    "db:migrate": "pnpm --filter @gk/db db:migrate",
+    "db:seed": "pnpm --filter @gk/seed seed",
+    "db:reset": "pnpm --filter @gk/db db:reset && pnpm --filter @gk/seed seed"
+  },
+  "devDependencies": {
+    "prettier": "3.10.3",
+    "turbo": "2.11.14",
+    "typescript": "6.0.3"
+  }
+}

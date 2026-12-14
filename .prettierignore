@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+packages/db/migrations/meta
+.next
+dist
+coverage
+docs/SPEC.md
+apps/web/next-env.d.ts
+.expo

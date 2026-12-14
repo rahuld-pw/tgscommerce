@@ -1,0 +1,30 @@
+{
+  "name": "@gk/seed",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "lint": "eslint .",
+    "test": "vitest run --passWithNoTests",
+    "seed": "tsx src/run.ts"
+  },
+  "dependencies": {
+    "@gk/auth": "workspace:*",
+    "@gk/db": "workspace:*",
+    "@gk/logger": "workspace:*",
+    "@gk/validators": "workspace:*"
+  },
+  "devDependencies": {
+    "@gk/config": "workspace:*",
+    "@types/node": "26.6.12",
+    "eslint": "10.17.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2",
+    "tsx": "4.23.16",
+    "dotenv": "18.0.10"
+  }
+}

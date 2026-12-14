@@ -4,22 +4,42 @@ Education e-commerce (books, stationery, uniforms, kits) for web + Android + iOS
 Requirements: `docs/SPEC.md`. Plan, schema, state machines: `docs/PLAN.md`. Assumptions: `docs/DECISIONS.md`.
 
 ## Current status
-- Step 1 (plan) written; **awaiting approval**. No code yet.
+
+- Plan approved 2026-12-14. **Phase 1 (Foundation) done.** Next: Phase 2 (Catalog and locations).
 - Build one phase at a time (SPEC §11). Each phase ends with typecheck + lint + tests, seed refresh, and a manual QA checklist.
+- Open item: real launch cities (seed uses placeholders, DECISIONS D-012).
 
 ## Stack
+
 Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 58 + Expo Router + NativeWind · Tailwind 4 + shadcn/ui · PostgreSQL (Supabase) · Drizzle ORM + drizzle-kit (SQL migrations checked in) · Supabase Auth behind `packages/auth` · Zod · pg-boss · Razorpay · Shiprocket/Delhivery · MSG91 / Resend · Vitest + Playwright · Sentry + pino. Node 22, pnpm 10.
 
 ## Layout
+
 `apps/web` (storefront, `/admin`, `/store`, `/agent`, REST `/api/v1/*`), `apps/mobile`, `apps/worker`.
 `packages/`: config, db, core, pricing, validators, api-client, auth, storage, payments, shipping, notifications, geo, jobs, i18n, ui-tokens, ui, logger. See `docs/PLAN.md` §A.
 
-## Commands (available after Phase 1)
-- `pnpm i` · `pnpm dev` · `pnpm build`
-- `pnpm typecheck` · `pnpm lint` · `pnpm test`
-- `pnpm db:up` (local Postgres in Docker) · `pnpm db:generate` · `pnpm db:migrate` · `pnpm db:seed`
+## Commands
+
+- `pnpm i` · `pnpm dev` · `pnpm build` · `pnpm format`
+- `pnpm typecheck` · `pnpm lint` · `pnpm test` (integration tests need Postgres; see `TEST_DATABASE_URL`)
+- `pnpm db:up` (local Postgres in Docker) · `pnpm db:generate` (after schema edits) · `pnpm db:migrate` · `pnpm db:seed` · `pnpm db:reset` (local only)
+- `pnpm --filter @gk/web e2e` (Playwright; builds must exist: `pnpm --filter @gk/web build`)
+- `pnpm --filter @gk/worker dev` (pg-boss scheduler) · `pnpm --filter @gk/mobile dev` (Expo)
+- Set `TURBO_TELEMETRY_DISABLED=1 NEXT_TELEMETRY_DISABLED=1` in sandboxes without outbound access.
+
+## How things are wired (Phase 1)
+
+- One `.env` at the repo root (see `.env.example`); Next.js, scripts and the worker all load it; real env vars win.
+- Schema: `packages/db/src/schema/*` → `pnpm db:generate` → SQL in `packages/db/migrations`. Hand-written SQL (extensions, auth shim, RLS, triggers) lives in custom migrations (`drizzle-kit generate --custom`). Never edit an applied migration; add a new one.
+- Every new table needs RLS enabled + policies in a migration, and a row in `docs/PLAN.md` §C.
+- DB access: `withUserContext(db, {userId}, fn)` for user actions (RLS applies), `withAnonContext` for public reads, `withServiceTx` only after an explicit server-side permission check + `writeAudit`.
+- Auth: `apps/web/server/auth.ts` → `currentUser()`, `requireUser()`, `requirePanel()`; API routes use `requireApiUser()` and `handleApiError()`. `proxy.ts` only checks a cookie exists for `/admin`, `/store`, `/agent`.
+- Seed data: `packages/seed` (deterministic ids via `sid()`, idempotent). Staff password: `SEED_STAFF_PASSWORD`; demo customer `+919900000001`, OTP = `FAKE_OTP_CODE`.
+- Jobs: add a `JobDefinition` to `packages/jobs/src/registry.ts` (cron in IST, handler idempotent).
+- Next.js 16: middleware is `proxy.ts`; route types via `next typegen`; read `node_modules/next/dist/docs` before using unfamiliar APIs.
 
 ## Non-negotiable domain rules
+
 1. **Server owns money, stock, discounts, status.** Clients send ids, quantities, and choices only. Never trust client prices, discounts, or availability.
 2. All such changes run **inside a DB transaction**; stock uses conditional `UPDATE … WHERE on_hand - reserved >= qty` (or `FOR UPDATE`), rows locked in `(sku_id, location_id)` order.
 3. Money is **integer paise**; GST rates in basis points; prices are GST-inclusive.
@@ -36,6 +56,7 @@ Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 5
 14. All user-facing strings in `packages/i18n` (English first).
 
 ## Conventions
+
 - Strict TypeScript, no `any` without a comment. ESLint + Prettier. Conventional Commits.
 - External services behind interfaces with real + `fake` adapters (fake used in dev/CI when keys are absent).
 - Shared Zod schemas in `packages/validators`; REST handlers validate input with them; OpenAPI generated from them.

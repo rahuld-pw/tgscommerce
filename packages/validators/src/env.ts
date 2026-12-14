@@ -1,0 +1,84 @@
+import { z } from 'zod';
+
+const bool = z
+  .enum(['true', 'false', '1', '0'])
+  .optional()
+  .transform((v) => v === 'true' || v === '1');
+
+/**
+ * Server-side environment. Parsed once at startup; a missing or malformed variable fails fast
+ * with a list of every problem. See .env.example for documentation of each variable.
+ */
+export const serverEnvSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    APP_URL: z.url().default('http://localhost:3000'),
+    DATABASE_URL: z.string().min(1),
+    DATABASE_URL_DIRECT: z.string().optional(),
+    DATABASE_POOL_MAX: z.coerce.number().int().positive().default(10),
+    AUTH_PROVIDER: z.enum(['supabase', 'fake']).default('fake'),
+    SUPABASE_URL: z.url().optional(),
+    SUPABASE_ANON_KEY: z.string().optional(),
+    SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
+    SUPABASE_JWT_SECRET: z.string().optional(),
+    SESSION_SECRET: z.string().min(32),
+    CODE_PEPPER: z.string().min(32),
+    CRON_SECRET: z.string().min(16),
+    LOG_LEVEL: z.string().optional(),
+    FAKE_AUTH_ALLOW_IN_PRODUCTION: bool,
+    FAKE_OTP_CODE: z
+      .string()
+      .regex(/^\d{6}$/)
+      .optional(),
+  })
+  .superRefine((env, ctx) => {
+    if (env.AUTH_PROVIDER === 'supabase') {
+      for (const key of [
+        'SUPABASE_URL',
+        'SUPABASE_ANON_KEY',
+        'SUPABASE_SERVICE_ROLE_KEY',
+      ] as const) {
+        if (!env[key])
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: 'required when AUTH_PROVIDER=supabase',
+          });
+      }
+    }
+    if (env.FAKE_OTP_CODE && env.NODE_ENV === 'production' && !env.FAKE_AUTH_ALLOW_IN_PRODUCTION) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['FAKE_OTP_CODE'],
+        message: 'must not be set in production',
+      });
+    }
+    if (
+      env.NODE_ENV === 'production' &&
+      env.AUTH_PROVIDER === 'fake' &&
+      !env.FAKE_AUTH_ALLOW_IN_PRODUCTION
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['AUTH_PROVIDER'],
+        message: 'fake auth is not allowed in production',
+      });
+    }
+  });
+
+export type ServerEnv = z.infer<typeof serverEnvSchema>;
+
+export function parseServerEnv(
+  source: Record<string, string | undefined> = process.env,
+): ServerEnv {
+  // Treat empty strings (e.g. `SUPABASE_URL=` in .env) as unset.
+  const cleaned = Object.fromEntries(
+    Object.entries(source).filter(([, v]) => v !== undefined && v !== ''),
+  );
+  const result = serverEnvSchema.safeParse(cleaned);
+  if (!result.success) {
+    const lines = result.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`);
+    throw new Error(`Invalid environment:\n${lines.join('\n')}`);
+  }
+  return result.data;
+}

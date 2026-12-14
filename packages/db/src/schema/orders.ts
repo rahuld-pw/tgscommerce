@@ -1,0 +1,435 @@
+import { sql } from 'drizzle-orm';
+import {
+  bigint,
+  boolean,
+  check,
+  date,
+  doublePrecision,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import { createdAt, id, pincodeType, timestamps, tstz } from './_helpers';
+import {
+  actorType,
+  checkoutStatus,
+  codeKind,
+  fulfilmentMode,
+  itemCondition,
+  openBoxResult,
+  orderStatus,
+  paymentMode,
+  paymentStatus,
+  refundStatus,
+  returnSource,
+  returnStatus,
+  shipmentStatus,
+  shippingProvider,
+} from './enums';
+import { carts } from './cart';
+import { skus } from './catalog';
+import { coupons } from './pricing';
+import { profiles } from './identity';
+import { locations } from './locations';
+import { stockTransfers } from './inventory';
+
+/** Server-side checkout intent. The order is created only after verified payment (DECISIONS D-001). */
+export const checkoutSessions = pgTable(
+  'checkout_sessions',
+  {
+    id: id(),
+    cartId: uuid('cart_id')
+      .notNull()
+      .references(() => carts.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => profiles.id),
+    status: checkoutStatus('status').notNull().default('open'),
+    pricingSnapshot: jsonb('pricing_snapshot').notNull(),
+    allocationPlan: jsonb('allocation_plan').notNull(),
+    addressSnapshot: jsonb('address_snapshot'),
+    totalPaise: integer('total_paise').notNull(),
+    providerOrderId: text('provider_order_id').unique(),
+    paymentMode: paymentMode('payment_mode').notNull().default('prepaid'),
+    expiresAt: tstz('expires_at').notNull(),
+    idempotencyKey: text('idempotency_key').notNull().unique(),
+    ...timestamps(),
+  },
+  (t) => [
+    index('checkout_sessions_user_idx').on(t.userId),
+    index('checkout_sessions_status_idx').on(t.status, t.expiresAt),
+  ],
+);
+
+export const orders = pgTable(
+  'orders',
+  {
+    id: id(),
+    orderNo: text('order_no').notNull().unique(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => profiles.id),
+    checkoutSessionId: uuid('checkout_session_id')
+      .notNull()
+      .unique()
+      .references(() => checkoutSessions.id),
+    status: orderStatus('status').notNull().default('placed'),
+    pincode: pincodeType('pincode'),
+    shipTogether: boolean('ship_together').notNull().default(false),
+    addressSnapshot: jsonb('address_snapshot'),
+    subtotalMrpPaise: integer('subtotal_mrp_paise').notNull(),
+    subtotalPaise: integer('subtotal_paise').notNull(),
+    offerDiscountPaise: integer('offer_discount_paise').notNull().default(0),
+    couponDiscountPaise: integer('coupon_discount_paise').notNull().default(0),
+    shippingPaise: integer('shipping_paise').notNull().default(0),
+    taxPaise: integer('tax_paise').notNull().default(0),
+    totalPaise: integer('total_paise').notNull(),
+    couponId: uuid('coupon_id').references(() => coupons.id),
+    paymentMode: paymentMode('payment_mode').notNull().default('prepaid'),
+    placedAt: tstz('placed_at').notNull().defaultNow(),
+    cancelledAt: tstz('cancelled_at'),
+    cancelReason: text('cancel_reason'),
+    ...timestamps(),
+  },
+  (t) => [
+    index('orders_user_placed_idx').on(t.userId, t.placedAt.desc()),
+    index('orders_status_idx').on(t.status, t.placedAt),
+  ],
+);
+
+export const orderItems = pgTable(
+  'order_items',
+  {
+    id: id(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    skuId: uuid('sku_id')
+      .notNull()
+      .references(() => skus.id),
+    productName: text('product_name').notNull(),
+    skuTitle: text('sku_title').notNull(),
+    isKit: boolean('is_kit').notNull().default(false),
+    kitComponentsSnapshot: jsonb('kit_components_snapshot'),
+    quantity: integer('quantity').notNull(),
+    mrpPaise: integer('mrp_paise').notNull(),
+    unitPricePaise: integer('unit_price_paise').notNull(),
+    offerTierId: uuid('offer_tier_id'),
+    offerDiscountPaise: integer('offer_discount_paise').notNull().default(0),
+    couponDiscountPaise: integer('coupon_discount_paise').notNull().default(0),
+    shippingAllocPaise: integer('shipping_alloc_paise').notNull().default(0),
+    lineTotalPaise: integer('line_total_paise').notNull(),
+    taxablePaise: integer('taxable_paise').notNull(),
+    gstRateBp: integer('gst_rate_bp').notNull(),
+    cgstPaise: integer('cgst_paise').notNull().default(0),
+    sgstPaise: integer('sgst_paise').notNull().default(0),
+    igstPaise: integer('igst_paise').notNull().default(0),
+    hsnCode: text('hsn_code').notNull(),
+    fulfilmentMode: fulfilmentMode('fulfilment_mode').notNull(),
+    priceSnapshot: jsonb('price_snapshot').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('order_items_order_idx').on(t.orderId),
+    check('order_items_qty', sql`${t.quantity} > 0`),
+  ],
+);
+
+export const shipments = pgTable(
+  'shipments',
+  {
+    id: id(),
+    shipmentNo: text('shipment_no').notNull().unique(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    locationId: uuid('location_id')
+      .notNull()
+      .references(() => locations.id),
+    mode: fulfilmentMode('mode').notNull(),
+    status: shipmentStatus('status').notNull().default('confirmed'),
+    consolidationTransferId: uuid('consolidation_transfer_id').references(() => stockTransfers.id),
+    openBox: boolean('open_box').notNull().default(false),
+    etaMinDate: date('eta_min_date'),
+    etaMaxDate: date('eta_max_date'),
+    agentId: uuid('agent_id').references(() => profiles.id),
+    pickupWindow: jsonb('pickup_window'),
+    pickupExpiresAt: tstz('pickup_expires_at'),
+    provider: shippingProvider('provider'),
+    providerShipmentId: text('provider_shipment_id'),
+    awb: text('awb'),
+    trackingUrl: text('tracking_url'),
+    labelKey: text('label_key'),
+    packedAt: tstz('packed_at'),
+    shippedAt: tstz('shipped_at'),
+    deliveredAt: tstz('delivered_at'),
+    deliveredBy: uuid('delivered_by').references(() => profiles.id),
+    lastTrackingSyncAt: tstz('last_tracking_sync_at'),
+    version: bigint('version', { mode: 'number' }).notNull().default(0),
+    ...timestamps(),
+  },
+  (t) => [
+    index('shipments_location_status_idx').on(t.locationId, t.status),
+    index('shipments_order_idx').on(t.orderId),
+    index('shipments_agent_status_idx').on(t.agentId, t.status),
+    index('shipments_awb_idx').on(t.provider, t.awb),
+    index('shipments_active_courier_idx')
+      .on(t.status)
+      .where(
+        sql`${t.status} in ('picked_up_by_courier','in_transit','out_for_delivery','ndr','rto_initiated')`,
+      ),
+  ],
+);
+
+export const shipmentItems = pgTable(
+  'shipment_items',
+  {
+    id: id(),
+    shipmentId: uuid('shipment_id')
+      .notNull()
+      .references(() => shipments.id, { onDelete: 'cascade' }),
+    orderItemId: uuid('order_item_id')
+      .notNull()
+      .references(() => orderItems.id),
+    /** For kits: one row per component, to drive picking and stock. */
+    componentSkuId: uuid('component_sku_id').references(() => skus.id),
+    quantity: integer('quantity').notNull(),
+    openBoxResult: openBoxResult('open_box_result').notNull().default('pending'),
+    rejectReason: text('reject_reason'),
+    rejectPhotoKey: text('reject_photo_key'),
+  },
+  (t) => [
+    index('shipment_items_shipment_idx').on(t.shipmentId),
+    check('shipment_items_qty', sql`${t.quantity} > 0`),
+  ],
+);
+
+/** Append-only record of every shipment transition. */
+export const shipmentEvents = pgTable(
+  'shipment_events',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    shipmentId: uuid('shipment_id')
+      .notNull()
+      .references(() => shipments.id, { onDelete: 'cascade' }),
+    fromStatus: shipmentStatus('from_status'),
+    toStatus: shipmentStatus('to_status').notNull(),
+    actorType: actorType('actor_type').notNull(),
+    actorId: uuid('actor_id'),
+    reason: text('reason'),
+    meta: jsonb('meta').notNull().default({}),
+    createdAt: createdAt(),
+  },
+  (t) => [index('shipment_events_shipment_idx').on(t.shipmentId, t.id)],
+);
+
+export const shipmentTrackingEvents = pgTable(
+  'shipment_tracking_events',
+  {
+    id: id(),
+    shipmentId: uuid('shipment_id')
+      .notNull()
+      .references(() => shipments.id, { onDelete: 'cascade' }),
+    provider: shippingProvider('provider').notNull(),
+    providerStatus: text('provider_status').notNull(),
+    mappedStatus: shipmentStatus('mapped_status'),
+    locationText: text('location_text'),
+    eventAt: tstz('event_at').notNull(),
+    raw: jsonb('raw').notNull(),
+    dedupeKey: text('dedupe_key').notNull().unique(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('shipment_tracking_events_shipment_idx').on(t.shipmentId, t.eventAt)],
+);
+
+/** Pickup codes and delivery OTPs. Only an HMAC of the code is stored (DECISIONS D-008). */
+export const verificationCodes = pgTable(
+  'verification_codes',
+  {
+    id: id(),
+    shipmentId: uuid('shipment_id')
+      .notNull()
+      .references(() => shipments.id, { onDelete: 'cascade' }),
+    kind: codeKind('kind').notNull(),
+    codeHash: text('code_hash').notNull(),
+    hint: text('hint').notNull(),
+    expiresAt: tstz('expires_at'),
+    attempts: integer('attempts').notNull().default(0),
+    lockedUntil: tstz('locked_until'),
+    consumedAt: tstz('consumed_at'),
+    consumedBy: uuid('consumed_by').references(() => profiles.id),
+    sendCount: integer('send_count').notNull().default(0),
+    lastSentAt: tstz('last_sent_at'),
+    ...timestamps(),
+  },
+  (t) => [
+    uniqueIndex('verification_codes_one_live')
+      .on(t.shipmentId, t.kind)
+      .where(sql`${t.consumedAt} is null`),
+  ],
+);
+
+export const verificationAttempts = pgTable(
+  'verification_attempts',
+  {
+    id: id(),
+    verificationCodeId: uuid('verification_code_id')
+      .notNull()
+      .references(() => verificationCodes.id, { onDelete: 'cascade' }),
+    actorId: uuid('actor_id'),
+    success: boolean('success').notNull(),
+    ip: text('ip'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('verification_attempts_code_idx').on(t.verificationCodeId)],
+);
+
+export const deliveryProofs = pgTable(
+  'delivery_proofs',
+  {
+    id: id(),
+    shipmentId: uuid('shipment_id')
+      .notNull()
+      .references(() => shipments.id, { onDelete: 'cascade' }),
+    agentId: uuid('agent_id').references(() => profiles.id),
+    lat: doublePrecision('lat'),
+    lng: doublePrecision('lng'),
+    photoKeys: text('photo_keys')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    otpVerified: boolean('otp_verified').notNull().default(false),
+    fallbackReason: text('fallback_reason'),
+    fallbackAuthorizedBy: uuid('fallback_authorized_by').references(() => profiles.id),
+    createdAt: createdAt(),
+  },
+  (t) => [index('delivery_proofs_shipment_idx').on(t.shipmentId)],
+);
+
+export const payments = pgTable(
+  'payments',
+  {
+    id: id(),
+    checkoutSessionId: uuid('checkout_session_id')
+      .notNull()
+      .references(() => checkoutSessions.id),
+    orderId: uuid('order_id').references(() => orders.id),
+    provider: text('provider').notNull().default('razorpay'),
+    providerOrderId: text('provider_order_id').notNull(),
+    providerPaymentId: text('provider_payment_id').unique(),
+    status: paymentStatus('status').notNull().default('created'),
+    amountPaise: integer('amount_paise').notNull(),
+    method: text('method'),
+    capturedAt: tstz('captured_at'),
+    raw: jsonb('raw'),
+    ...timestamps(),
+  },
+  (t) => [
+    index('payments_checkout_idx').on(t.checkoutSessionId),
+    index('payments_order_idx').on(t.orderId),
+  ],
+);
+
+export const returns = pgTable(
+  'returns',
+  {
+    id: id(),
+    returnNo: text('return_no').notNull().unique(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id),
+    shipmentId: uuid('shipment_id').references(() => shipments.id),
+    source: returnSource('source').notNull(),
+    status: returnStatus('status').notNull().default('requested'),
+    reason: text('reason'),
+    requestedBy: uuid('requested_by').references(() => profiles.id),
+    approvedBy: uuid('approved_by').references(() => profiles.id),
+    ...timestamps(),
+  },
+  (t) => [index('returns_order_idx').on(t.orderId), index('returns_status_idx').on(t.status)],
+);
+
+export const returnItems = pgTable(
+  'return_items',
+  {
+    id: id(),
+    returnId: uuid('return_id')
+      .notNull()
+      .references(() => returns.id, { onDelete: 'cascade' }),
+    orderItemId: uuid('order_item_id')
+      .notNull()
+      .references(() => orderItems.id),
+    quantity: integer('quantity').notNull(),
+    condition: itemCondition('condition'),
+    photoKeys: text('photo_keys')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+  },
+  (t) => [
+    index('return_items_return_idx').on(t.returnId),
+    check('return_items_qty', sql`${t.quantity} > 0`),
+  ],
+);
+
+export const refunds = pgTable(
+  'refunds',
+  {
+    id: id(),
+    paymentId: uuid('payment_id')
+      .notNull()
+      .references(() => payments.id),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id),
+    returnId: uuid('return_id').references(() => returns.id),
+    amountPaise: integer('amount_paise').notNull(),
+    status: refundStatus('status').notNull().default('pending'),
+    providerRefundId: text('provider_refund_id').unique(),
+    reason: text('reason').notNull(),
+    idempotencyKey: text('idempotency_key').notNull().unique(),
+    createdBy: uuid('created_by').references(() => profiles.id),
+    ...timestamps(),
+  },
+  (t) => [
+    index('refunds_order_idx').on(t.orderId),
+    check('refunds_amount', sql`${t.amountPaise} > 0`),
+  ],
+);
+
+export const invoices = pgTable('invoices', {
+  id: id(),
+  invoiceNo: text('invoice_no').notNull().unique(),
+  shipmentId: uuid('shipment_id')
+    .notNull()
+    .unique()
+    .references(() => shipments.id),
+  sellerLocationId: uuid('seller_location_id')
+    .notNull()
+    .references(() => locations.id),
+  sellerGstin: text('seller_gstin'),
+  buyerSnapshot: jsonb('buyer_snapshot').notNull(),
+  placeOfSupplyState: text('place_of_supply_state').notNull(),
+  totals: jsonb('totals').notNull(),
+  pdfKey: text('pdf_key'),
+  issuedAt: tstz('issued_at').notNull().defaultNow(),
+  createdAt: createdAt(),
+});
+
+/** Per seller location per Indian financial year (e.g. fy = '26-27'). */
+export const invoiceSequences = pgTable(
+  'invoice_sequences',
+  {
+    locationId: uuid('location_id')
+      .notNull()
+      .references(() => locations.id),
+    fy: text('fy').notNull(),
+    lastNo: integer('last_no').notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.locationId, t.fy] })],
+);
