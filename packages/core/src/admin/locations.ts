@@ -1,0 +1,194 @@
+import { schema, sql } from '@gk/db';
+import {
+  type LocationUpdate,
+  locationUpdateSchema,
+  type RadiusInput,
+  radiusInputSchema,
+  type ServiceAreaInput,
+  serviceAreaInputSchema,
+} from '@gk/validators';
+import { invalidateServiceable } from '../availability';
+import { invalid, notFound } from '../errors';
+import { invalidateServiceContexts } from '../locations/context';
+import { type AdminContext, adminTx } from './tx';
+
+function invalidateLocations() {
+  invalidateServiceContexts();
+  invalidateServiceable();
+}
+
+export async function updateLocation(ctx: AdminContext, locationId: string, raw: LocationUpdate) {
+  const patch = locationUpdateSchema.parse(raw);
+  const set: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(patch))
+    if (v !== undefined) set[k] = k === 'localDeliveryRadiusKm' && v != null ? String(v) : v;
+  const row = await adminTx(ctx, 'locations.write', async (tx, audit) => {
+    const [before] = await tx
+      .select()
+      .from(schema.locations)
+      .where(sql`${schema.locations.id} = ${locationId}`)
+      .for('update');
+    if (!before) throw notFound('location');
+    if (set.pickupEnabled === true && before.type !== 'school_store')
+      throw invalid('only school stores offer pickup');
+    const [after] = await tx
+      .update(schema.locations)
+      .set({ ...set, updatedAt: new Date() })
+      .where(sql`${schema.locations.id} = ${locationId}`)
+      .returning();
+    await audit({
+      action: 'location.update',
+      entityType: 'location',
+      entityId: locationId,
+      before,
+      after,
+    });
+    return after!;
+  });
+  invalidateLocations();
+  return row;
+}
+
+/** Create or edit a manual service-area row. Radius rows are managed by materialiseRadius. */
+export async function upsertServiceArea(ctx: AdminContext, raw: ServiceAreaInput) {
+  const input = serviceAreaInputSchema.parse(raw);
+  const t = input.target;
+  const values = {
+    locationId: input.locationId,
+    mode: input.mode,
+    pincode: t.kind === 'pincode' ? t.pincode : null,
+    city: t.kind === 'city' ? t.city : null,
+    state: t.kind === 'state' ? t.state : null,
+    allIndia: t.kind === 'all_india',
+    etaMinDays: input.etaMinDays,
+    etaMaxDays: input.etaMaxDays,
+    active: input.active,
+    source: 'manual' as const,
+  };
+  const row = await adminTx(ctx, 'locations.write', async (tx, audit) => {
+    const [loc] = await tx
+      .select()
+      .from(schema.locations)
+      .where(sql`${schema.locations.id} = ${input.locationId}`);
+    if (!loc) throw notFound('location');
+    if (input.mode === 'pickup' && loc.type !== 'school_store')
+      throw invalid('only school stores offer pickup');
+    if (!input.id) {
+      const [r] = await tx.insert(schema.locationServiceAreas).values(values).returning();
+      await audit({
+        action: 'service_area.create',
+        entityType: 'location_service_area',
+        entityId: r!.id,
+        after: r,
+      });
+      return r!;
+    }
+    const [before] = await tx
+      .select()
+      .from(schema.locationServiceAreas)
+      .where(sql`${schema.locationServiceAreas.id} = ${input.id}`)
+      .for('update');
+    if (!before) throw notFound('service area');
+    if (before.source !== 'manual')
+      throw invalid('radius-generated rows are regenerated, not edited');
+    const [r] = await tx
+      .update(schema.locationServiceAreas)
+      .set({ ...values, updatedAt: new Date() })
+      .where(sql`${schema.locationServiceAreas.id} = ${input.id}`)
+      .returning();
+    await audit({
+      action: 'service_area.update',
+      entityType: 'location_service_area',
+      entityId: input.id,
+      before,
+      after: r,
+    });
+    return r!;
+  });
+  invalidateLocations();
+  return row;
+}
+
+export async function deleteServiceArea(ctx: AdminContext, id: string) {
+  await adminTx(ctx, 'locations.write', async (tx, audit) => {
+    const [before] = await tx
+      .delete(schema.locationServiceAreas)
+      .where(sql`${schema.locationServiceAreas.id} = ${id}`)
+      .returning();
+    if (!before) throw notFound('service area');
+    await audit({
+      action: 'service_area.delete',
+      entityType: 'location_service_area',
+      entityId: id,
+      before,
+    });
+  });
+  invalidateLocations();
+}
+
+/**
+ * Own-delivery radius → pincode rows (SPEC §4: "radius OR pincode list"). Replaces this
+ * location's `radius` rows with one own_delivery row per known pincode whose centroid lies within
+ * `radiusKm` of the location. Pincodes already covered by a manual own_delivery row are skipped,
+ * so manual ETAs win. Requires location coordinates and pincode coordinates.
+ */
+export async function materialiseRadius(ctx: AdminContext, raw: RadiusInput) {
+  const input = radiusInputSchema.parse(raw);
+  const result = await adminTx(ctx, 'locations.write', async (tx, audit) => {
+    const [loc] = await tx
+      .select()
+      .from(schema.locations)
+      .where(sql`${schema.locations.id} = ${input.locationId}`)
+      .for('update');
+    if (!loc) throw notFound('location');
+    if (loc.lat == null || loc.lng == null) throw invalid('set the location coordinates first');
+
+    const removed = await tx
+      .delete(schema.locationServiceAreas)
+      .where(
+        sql`${schema.locationServiceAreas.locationId} = ${loc.id} and ${schema.locationServiceAreas.source} = 'radius'`,
+      )
+      .returning({ pincode: schema.locationServiceAreas.pincode });
+
+    const dLat = input.radiusKm / 111; // degrees of latitude per km ≈ 1/111
+    const dLng = input.radiusKm / (111 * Math.cos((loc.lat * Math.PI) / 180));
+    const inserted = (await tx.execute(sql`
+      insert into location_service_areas (location_id, mode, pincode, eta_min_days, eta_max_days, source)
+      select ${loc.id}, 'own_delivery', p.pincode, ${input.etaMinDays}, ${input.etaMaxDays}, 'radius'
+      from pincodes p
+      where p.lat is not null and p.lng is not null
+        and p.lat between ${loc.lat - dLat} and ${loc.lat + dLat}
+        and p.lng between ${loc.lng - dLng} and ${loc.lng + dLng}
+        and 6371.0088 * 2 * asin(sqrt(
+          power(sin(radians(p.lat - ${loc.lat}) / 2), 2) +
+          cos(radians(${loc.lat})) * cos(radians(p.lat)) * power(sin(radians(p.lng - ${loc.lng}) / 2), 2)
+        )) <= ${input.radiusKm}
+        and not exists (select 1 from location_service_areas m
+          where m.location_id = ${loc.id} and m.mode = 'own_delivery' and m.source = 'manual' and m.pincode = p.pincode)
+      returning pincode`)) as unknown as { pincode: string }[];
+
+    await tx
+      .update(schema.locations)
+      .set({ localDeliveryRadiusKm: String(input.radiusKm), updatedAt: new Date() })
+      .where(sql`${schema.locations.id} = ${loc.id}`);
+    const pincodes = inserted.map((r) => r.pincode).sort();
+    await audit({
+      action: 'service_area.radius',
+      entityType: 'location',
+      entityId: loc.id,
+      before: {
+        radiusKm: loc.localDeliveryRadiusKm,
+        pincodes: removed.map((r) => r.pincode).sort(),
+      },
+      after: {
+        radiusKm: input.radiusKm,
+        etaMinDays: input.etaMinDays,
+        etaMaxDays: input.etaMaxDays,
+        pincodes,
+      },
+    });
+    return { pincodes };
+  });
+  invalidateLocations();
+  return result;
+}

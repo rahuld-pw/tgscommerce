@@ -1,0 +1,524 @@
+import { type Executor, schema, sql } from '@gk/db';
+import { uuidArray } from '../sql';
+import { priceKit } from '@gk/pricing';
+import {
+  type AvailabilityBadge,
+  type AvailabilityResult,
+  badgeFor,
+  resolveAvailability,
+  serviceableSkus,
+} from '../availability';
+import { notFound } from '../errors';
+import { postgresSearch, type SearchProvider } from './search';
+
+// ---------------------------------------------------------------- categories
+
+export interface CategoryNode {
+  id: string;
+  name: string;
+  slug: string;
+  path: string;
+  parentId: string | null;
+  children: CategoryNode[];
+}
+
+export async function listCategoryTree(db: Executor): Promise<CategoryNode[]> {
+  const rows = await db
+    .select({
+      id: schema.categories.id,
+      name: schema.categories.name,
+      slug: schema.categories.slug,
+      path: schema.categories.path,
+      parentId: schema.categories.parentId,
+    })
+    .from(schema.categories)
+    .where(sql`${schema.categories.active}`)
+    .orderBy(schema.categories.sort, schema.categories.name);
+  const nodes = new Map(rows.map((r) => [r.id, { ...r, children: [] as CategoryNode[] }]));
+  const roots: CategoryNode[] = [];
+  for (const n of nodes.values()) {
+    const parent = n.parentId ? nodes.get(n.parentId) : undefined;
+    if (parent) parent.children.push(n);
+    else roots.push(n);
+  }
+  return roots;
+}
+
+export async function getCategoryBySlug(db: Executor, slug: string) {
+  const rows = await db
+    .select()
+    .from(schema.categories)
+    .where(sql`${schema.categories.slug} = ${slug} and ${schema.categories.active}`)
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+// ---------------------------------------------------------------- listing
+
+export type SortKey = 'relevance' | 'price_asc' | 'price_desc' | 'name' | 'newest';
+
+export interface ListFilters {
+  q?: string;
+  categorySlug?: string;
+  schoolSlug?: string;
+  grade?: number;
+  minPricePaise?: number;
+  maxPricePaise?: number;
+  mode?: 'pickup' | 'delivery';
+  type?: 'standard' | 'kit';
+  sort?: SortKey;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface ProductCard {
+  id: string;
+  slug: string;
+  name: string;
+  type: 'standard' | 'kit';
+  categoryName: string;
+  imageKey: string | null;
+  /** Cheapest (serviceable, when a pincode is set) SKU's prices. */
+  pricePaise: number;
+  mrpPaise: number;
+  variantCount: number;
+  badge: AvailabilityBadge | null;
+}
+
+export interface ListResult {
+  items: ProductCard[];
+  total: number;
+  page: number;
+  pageSize: number;
+  /** True when results were limited to what can reach the pincode. */
+  locationFiltered: boolean;
+}
+
+interface ListOptions {
+  pincode?: string | null;
+  search?: SearchProvider;
+  now?: Date;
+}
+
+/**
+ * Catalogue listing and search. With a pincode, only products with at least one SKU that can be
+ * picked up or delivered there are returned (SPEC §4), and each card gets an availability badge.
+ */
+export async function listProducts(
+  db: Executor,
+  filters: ListFilters,
+  opts: ListOptions = {},
+): Promise<ListResult> {
+  const page = Math.max(1, Math.floor(filters.page ?? 1));
+  const pageSize = Math.min(60, Math.max(1, Math.floor(filters.pageSize ?? 24)));
+  const conditions = [sql`p.status = 'active'`];
+
+  let rankedIds: string[] | null = null;
+  if (filters.q?.trim()) {
+    const hits = await (opts.search ?? postgresSearch).search(db, filters.q);
+    rankedIds = hits.map((h) => h.productId);
+    if (rankedIds.length === 0)
+      return { items: [], total: 0, page, pageSize, locationFiltered: !!opts.pincode };
+    conditions.push(sql`p.id = any(${uuidArray(rankedIds)})`);
+  }
+  if (filters.categorySlug) {
+    conditions.push(sql`exists (select 1 from categories c, categories root
+      where c.id = p.category_id and root.slug = ${filters.categorySlug}
+        and (c.path = root.path or c.path like root.path || '/%'))`);
+  }
+  if (filters.schoolSlug) {
+    conditions.push(sql`exists (select 1 from product_schools ps join schools s on s.id = ps.school_id
+      where ps.product_id = p.id and s.slug = ${filters.schoolSlug})`);
+  }
+  if (filters.grade !== undefined) {
+    conditions.push(
+      sql`exists (select 1 from product_grades pg where pg.product_id = p.id and pg.grade = ${filters.grade})`,
+    );
+  }
+  if (filters.type) conditions.push(sql`p.type = ${filters.type}`);
+
+  // Which SKUs count: all active ones, or only those serviceable at the pincode (and mode).
+  let skuFilter = sql`s.active`;
+  const locationFiltered = !!opts.pincode;
+  if (opts.pincode) {
+    const serviceable = await serviceableSkus(db, opts.pincode, { now: opts.now });
+    const ids = [...serviceable.entries()]
+      .filter(([, m]) =>
+        filters.mode === 'pickup' ? m.pickup : filters.mode === 'delivery' ? m.delivery : true,
+      )
+      .map(([id]) => id);
+    if (ids.length === 0) return { items: [], total: 0, page, pageSize, locationFiltered };
+    skuFilter = sql`s.active and s.id = any(${uuidArray(ids)})`;
+  }
+
+  const priceConds = [sql`true`];
+  if (filters.minPricePaise !== undefined)
+    priceConds.push(sql`m.price_paise >= ${filters.minPricePaise}`);
+  if (filters.maxPricePaise !== undefined)
+    priceConds.push(sql`m.price_paise <= ${filters.maxPricePaise}`);
+
+  const sort = filters.sort ?? (rankedIds ? 'relevance' : 'name');
+  const orderBy =
+    sort === 'relevance' && rankedIds
+      ? sql`array_position(${uuidArray(rankedIds)}, p.id)`
+      : sort === 'price_asc'
+        ? sql`m.price_paise asc, p.name asc`
+        : sort === 'price_desc'
+          ? sql`m.price_paise desc, p.name asc`
+          : sort === 'newest'
+            ? sql`p.created_at desc`
+            : sql`p.name asc`;
+
+  const where = sql.join(conditions, sql` and `);
+  const base = sql`
+    with m as (
+      select s.product_id, min(s.price_paise)::int as price_paise,
+        (array_agg(s.mrp_paise order by s.price_paise, s.sort))[1]::int as mrp_paise,
+        count(*)::int as variant_count, array_agg(s.id::text order by s.price_paise, s.sort) as sku_ids
+      from skus s where ${skuFilter} group by s.product_id
+    )
+    select p.id, p.slug, p.name, p.type, p.created_at, c.name as category_name,
+      (select storage_key from product_images i where i.product_id = p.id order by i.sort limit 1) as image_key,
+      m.price_paise, m.mrp_paise, m.variant_count, m.sku_ids
+    from products p
+    join m on m.product_id = p.id
+    join categories c on c.id = p.category_id
+    where ${where} and ${sql.join(priceConds, sql` and `)}`;
+  type Row = {
+    id: string;
+    slug: string;
+    name: string;
+    type: 'standard' | 'kit';
+    category_name: string;
+    image_key: string | null;
+    price_paise: number;
+    mrp_paise: number;
+    variant_count: number;
+    sku_ids: string[];
+  };
+  const [rows, countRows] = await Promise.all([
+    db.execute(
+      sql`${base} order by ${orderBy} limit ${pageSize} offset ${(page - 1) * pageSize}`,
+    ) as unknown as Promise<Row[]>,
+    db.execute(sql`select count(*)::int as total from (${base}) x`) as unknown as Promise<
+      { total: number }[]
+    >,
+  ]);
+  const total = countRows[0]?.total ?? 0;
+
+  // Badges for this page only (cached availability).
+  let badges = new Map<string, AvailabilityBadge | null>();
+  if (opts.pincode && rows.length) {
+    const allSkuIds = rows.flatMap((r) => r.sku_ids);
+    const availability = await resolveAvailability(
+      db,
+      allSkuIds.map((skuId) => ({ skuId })),
+      opts.pincode,
+      { now: opts.now },
+    );
+    const bySku = new Map(availability.items.map((i) => [i.skuId, i]));
+    badges = new Map(
+      rows.map((r) => [r.id, badgeFor(r.sku_ids.map((id) => bySku.get(id)!).filter(Boolean))]),
+    );
+  }
+
+  return {
+    items: rows.map((r) => ({
+      id: r.id,
+      slug: r.slug,
+      name: r.name,
+      type: r.type,
+      categoryName: r.category_name,
+      imageKey: r.image_key,
+      pricePaise: r.price_paise,
+      mrpPaise: r.mrp_paise,
+      variantCount: r.variant_count,
+      badge: badges.get(r.id) ?? null,
+    })),
+    total,
+    page,
+    pageSize,
+    locationFiltered,
+  };
+}
+
+// ---------------------------------------------------------------- product detail
+
+export interface SkuView {
+  id: string;
+  skuCode: string;
+  title: string;
+  options: Record<string, string>;
+  pricePaise: number;
+  mrpPaise: number;
+}
+
+export interface ProductDetail {
+  id: string;
+  slug: string;
+  name: string;
+  type: 'standard' | 'kit';
+  description: string;
+  brand: string | null;
+  board: string | null;
+  subject: string | null;
+  language: string | null;
+  category: { id: string; name: string; slug: string };
+  images: { key: string; alt: string }[];
+  skus: SkuView[];
+  grades: number[];
+  schools: { id: string; name: string; slug: string }[];
+  /** Option axes for the variant picker, e.g. { size: ['22','24'] }. */
+  optionAxes: Record<string, string[]>;
+}
+
+export async function getProductDetail(db: Executor, slug: string): Promise<ProductDetail> {
+  const [p] = await db
+    .select({
+      product: schema.products,
+      category: {
+        id: schema.categories.id,
+        name: schema.categories.name,
+        slug: schema.categories.slug,
+      },
+    })
+    .from(schema.products)
+    .innerJoin(schema.categories, sql`${schema.categories.id} = ${schema.products.categoryId}`)
+    .where(sql`${schema.products.slug} = ${slug} and ${schema.products.status} = 'active'`)
+    .limit(1);
+  if (!p) throw notFound('product');
+  const pid = p.product.id;
+  const [skus, images, grades, schools] = await Promise.all([
+    db
+      .select()
+      .from(schema.skus)
+      .where(sql`${schema.skus.productId} = ${pid} and ${schema.skus.active}`)
+      .orderBy(schema.skus.sort, schema.skus.title),
+    db
+      .select()
+      .from(schema.productImages)
+      .where(sql`${schema.productImages.productId} = ${pid}`)
+      .orderBy(schema.productImages.sort),
+    db
+      .select({ grade: schema.productGrades.grade })
+      .from(schema.productGrades)
+      .where(sql`${schema.productGrades.productId} = ${pid}`)
+      .orderBy(schema.productGrades.grade),
+    db
+      .select({ id: schema.schools.id, name: schema.schools.name, slug: schema.schools.slug })
+      .from(schema.productSchools)
+      .innerJoin(schema.schools, sql`${schema.schools.id} = ${schema.productSchools.schoolId}`)
+      .where(sql`${schema.productSchools.productId} = ${pid} and ${schema.schools.active}`)
+      .orderBy(schema.schools.name),
+  ]);
+  if (skus.length === 0) throw notFound('product');
+
+  const optionAxes: Record<string, string[]> = {};
+  for (const s of skus) {
+    for (const [k, v] of Object.entries(s.options)) {
+      const list = (optionAxes[k] ??= []);
+      if (!list.includes(v)) list.push(v);
+    }
+  }
+  return {
+    id: pid,
+    slug: p.product.slug,
+    name: p.product.name,
+    type: p.product.type,
+    description: p.product.description,
+    brand: p.product.brand,
+    board: p.product.board,
+    subject: p.product.subject,
+    language: p.product.language,
+    category: p.category,
+    images: images.map((i) => ({ key: i.storageKey, alt: i.alt || p.product.name })),
+    skus: skus.map((s) => ({
+      id: s.id,
+      skuCode: s.skuCode,
+      title: s.title,
+      options: s.options,
+      pricePaise: s.pricePaise,
+      mrpPaise: s.mrpPaise,
+    })),
+    grades: grades.map((g) => g.grade),
+    schools,
+    optionAxes,
+  };
+}
+
+// ---------------------------------------------------------------- kits
+
+export interface KitComponentView {
+  componentSkuId: string;
+  productSlug: string;
+  productName: string;
+  skuTitle: string;
+  quantity: number;
+  optional: boolean;
+  unitPricePaise: number;
+  unitMrpPaise: number;
+}
+
+export interface KitDetail extends ProductDetail {
+  kit: {
+    skuId: string;
+    stockMode: 'virtual' | 'preassembled';
+    pricingMode: 'fixed' | 'components_minus_discount';
+    school: { id: string; name: string; slug: string } | null;
+    grade: number | null;
+    academicYear: string | null;
+    components: KitComponentView[];
+  };
+}
+
+export async function getKitDetail(db: Executor, slug: string): Promise<KitDetail> {
+  const product = await getProductDetail(db, slug);
+  if (product.type !== 'kit') throw notFound('kit');
+  const skuId = product.skus[0]!.id;
+  const [kit] = await db
+    .select({
+      kit: schema.kits,
+      school: { id: schema.schools.id, name: schema.schools.name, slug: schema.schools.slug },
+    })
+    .from(schema.kits)
+    .leftJoin(schema.schools, sql`${schema.schools.id} = ${schema.kits.schoolId}`)
+    .where(sql`${schema.kits.skuId} = ${skuId}`)
+    .limit(1);
+  if (!kit) throw notFound('kit');
+  const components = await db
+    .select({
+      componentSkuId: schema.kitComponents.componentSkuId,
+      productSlug: schema.products.slug,
+      productName: schema.products.name,
+      skuTitle: schema.skus.title,
+      quantity: schema.kitComponents.quantity,
+      optional: schema.kitComponents.optional,
+      unitPricePaise: schema.skus.pricePaise,
+      unitMrpPaise: schema.skus.mrpPaise,
+    })
+    .from(schema.kitComponents)
+    .innerJoin(schema.skus, sql`${schema.skus.id} = ${schema.kitComponents.componentSkuId}`)
+    .innerJoin(schema.products, sql`${schema.products.id} = ${schema.skus.productId}`)
+    .where(sql`${schema.kitComponents.kitSkuId} = ${skuId}`)
+    .orderBy(schema.kitComponents.sort);
+  return {
+    ...product,
+    kit: {
+      skuId,
+      stockMode: kit.kit.stockMode,
+      pricingMode: kit.kit.pricingMode,
+      school: kit.school?.id ? kit.school : null,
+      grade: kit.kit.grade,
+      academicYear: kit.kit.academicYear,
+      components,
+    },
+  };
+}
+
+export interface KitQuote {
+  pricePaise: number;
+  mrpPaise: number;
+  deselectionCreditPaise: number;
+  selectedComponentIds: string[];
+  availability: AvailabilityResult | null;
+}
+
+/** Server-side kit price (and availability) for a chosen set of optional components. */
+export async function quoteKit(
+  db: Executor,
+  slug: string,
+  deselectedComponentIds: string[],
+  opts: { pincode?: string | null; now?: Date } = {},
+): Promise<KitQuote> {
+  const kit = await getKitDetail(db, slug);
+  const [kitRow] = await db
+    .select()
+    .from(schema.kits)
+    .where(sql`${schema.kits.skuId} = ${kit.kit.skuId}`)
+    .limit(1);
+  const price = priceKit({
+    pricingMode: kit.kit.pricingMode,
+    fixedPricePaise: kit.skus[0]!.pricePaise,
+    discount: kitRow?.kitDiscountType
+      ? { type: kitRow.kitDiscountType, value: kitRow.kitDiscountValue! }
+      : null,
+    components: kit.kit.components,
+    deselectedComponentIds,
+  });
+  const availability = opts.pincode
+    ? await resolveAvailability(
+        db,
+        [{ skuId: kit.kit.skuId, deselectedComponentIds }],
+        opts.pincode,
+        { now: opts.now },
+      )
+    : null;
+  return { ...price, availability };
+}
+
+// ---------------------------------------------------------------- schools
+
+export interface SchoolSummary {
+  id: string;
+  name: string;
+  slug: string;
+  city: string;
+  board: string | null;
+}
+
+export async function listSchools(db: Executor): Promise<SchoolSummary[]> {
+  return db
+    .select({
+      id: schema.schools.id,
+      name: schema.schools.name,
+      slug: schema.schools.slug,
+      city: schema.schools.city,
+      board: schema.schools.board,
+    })
+    .from(schema.schools)
+    .where(sql`${schema.schools.active}`)
+    .orderBy(schema.schools.city, schema.schools.name);
+}
+
+export interface SchoolPage {
+  school: SchoolSummary;
+  grades: number[];
+  grade: number | null;
+  kits: ProductCard[];
+  booklist: ProductCard[];
+}
+
+/** Shop by school and class: the recommended kit(s) and the booklist for a grade (SPEC §5). */
+export async function getSchoolPage(
+  db: Executor,
+  slug: string,
+  grade: number | null,
+  opts: ListOptions = {},
+): Promise<SchoolPage> {
+  const [school] = await db
+    .select({
+      id: schema.schools.id,
+      name: schema.schools.name,
+      slug: schema.schools.slug,
+      city: schema.schools.city,
+      board: schema.schools.board,
+    })
+    .from(schema.schools)
+    .where(sql`${schema.schools.slug} = ${slug} and ${schema.schools.active}`)
+    .limit(1);
+  if (!school) throw notFound('school');
+  const gradeRows = (await db.execute<{ grade: number }>(sql`
+    select distinct pg.grade from product_grades pg
+    join product_schools ps on ps.product_id = pg.product_id and ps.school_id = ${school.id}
+    join products p on p.id = pg.product_id and p.status = 'active'
+    order by pg.grade`)) as unknown as { grade: number }[];
+  const grades = gradeRows.map((r) => r.grade);
+  if (grade === null) return { school, grades, grade: null, kits: [], booklist: [] };
+
+  // Without a location, show everything for the school; with one, only what can reach it.
+  const [kits, booklist] = await Promise.all([
+    listProducts(db, { schoolSlug: slug, grade, type: 'kit', pageSize: 60 }, opts),
+    listProducts(db, { schoolSlug: slug, grade, type: 'standard', pageSize: 60 }, opts),
+  ]);
+  return { school, grades, grade, kits: kits.items, booklist: booklist.items };
+}

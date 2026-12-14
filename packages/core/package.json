@@ -1,0 +1,36 @@
+{
+  "name": "@gk/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "lint": "eslint .",
+    "test": "vitest run --passWithNoTests",
+    "pincodes:import": "tsx scripts/import-pincodes.ts"
+  },
+  "dependencies": {
+    "@gk/auth": "workspace:*",
+    "@gk/db": "workspace:*",
+    "@gk/geo": "workspace:*",
+    "@gk/logger": "workspace:*",
+    "@gk/pricing": "workspace:*",
+    "@gk/validators": "workspace:*",
+    "papaparse": "5.7.2",
+    "zod": "4.6.7",
+    "@gk/storage": "workspace:*"
+  },
+  "devDependencies": {
+    "@gk/config": "workspace:*",
+    "@types/node": "26.6.12",
+    "eslint": "10.17.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2",
+    "@gk/seed": "workspace:*",
+    "@types/papaparse": "5.5.3",
+    "tsx": "4.23.16"
+  }
+}

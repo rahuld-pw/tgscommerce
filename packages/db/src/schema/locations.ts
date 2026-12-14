@@ -83,6 +83,8 @@ export const locationServiceAreas = pgTable(
     etaMinDays: smallint('eta_min_days').notNull().default(0),
     etaMaxDays: smallint('eta_max_days').notNull().default(0),
     active: boolean('active').notNull().default(true),
+    /** `manual` rows are edited by admins; `radius` rows are regenerated from local_delivery_radius_km. */
+    source: text('source').notNull().default('manual'),
     ...timestamps(),
   },
   (t) => [
@@ -94,6 +96,7 @@ export const locationServiceAreas = pgTable(
       sql`(${t.pincode} is not null)::int + (${t.city} is not null)::int + (${t.state} is not null)::int + (${t.allIndia})::int = 1`,
     ),
     check('lsa_eta', sql`${t.etaMinDays} >= 0 and ${t.etaMaxDays} >= ${t.etaMinDays}`),
+    check('lsa_source', sql`${t.source} in ('manual', 'radius')`),
   ],
 );
 

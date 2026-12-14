@@ -1,0 +1,2 @@
+ALTER TABLE "location_service_areas" ADD COLUMN "source" text DEFAULT 'manual' NOT NULL;--> statement-breakpoint
+ALTER TABLE "location_service_areas" ADD CONSTRAINT "lsa_source" CHECK ("location_service_areas"."source" in ('manual', 'radius'));
