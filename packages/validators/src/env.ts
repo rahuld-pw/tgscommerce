@@ -32,6 +32,10 @@ export const serverEnvSchema = z
     STORAGE_PROVIDER: z.enum(['local', 'supabase']).default('local'),
     STORAGE_LOCAL_DIR: z.string().default('.storage'),
     STORAGE_BUCKET: z.string().default('catalog'),
+    PAYMENTS_PROVIDER: z.enum(['razorpay', 'fake']).default('fake'),
+    RAZORPAY_KEY_ID: z.string().optional(),
+    RAZORPAY_KEY_SECRET: z.string().optional(),
+    RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
     FAKE_OTP_CODE: z
       .string()
       .regex(/^\d{6}$/)
@@ -67,6 +71,31 @@ export const serverEnvSchema = z
         path: ['STORAGE_PROVIDER'],
         message: 'supabase storage needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY',
       });
+    if (env.PAYMENTS_PROVIDER === 'razorpay') {
+      for (const key of [
+        'RAZORPAY_KEY_ID',
+        'RAZORPAY_KEY_SECRET',
+        'RAZORPAY_WEBHOOK_SECRET',
+      ] as const) {
+        if (!env[key])
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: 'required when PAYMENTS_PROVIDER=razorpay',
+          });
+      }
+    }
+    if (
+      env.NODE_ENV === 'production' &&
+      env.PAYMENTS_PROVIDER === 'fake' &&
+      !env.FAKE_AUTH_ALLOW_IN_PRODUCTION
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['PAYMENTS_PROVIDER'],
+        message: 'fake payments are not allowed in production',
+      });
+    }
     if (env.FAKE_OTP_CODE && env.NODE_ENV === 'production' && !env.FAKE_AUTH_ALLOW_IN_PRODUCTION) {
       ctx.addIssue({
         code: 'custom',

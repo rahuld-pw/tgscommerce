@@ -1,0 +1,66 @@
+import { z } from 'zod';
+import { phoneSchema, pincodeSchema, uuidSchema } from './common';
+
+const text = (max: number) => z.string().trim().min(1).max(max);
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .nullable()
+    .transform((v) => (v ? v : null));
+
+export const addressInputSchema = z.object({
+  label: optionalText(40),
+  name: text(100),
+  phone: phoneSchema,
+  line1: text(200),
+  line2: optionalText(200),
+  landmark: optionalText(120),
+  city: text(80),
+  state: text(80),
+  pincode: pincodeSchema,
+  isDefault: z.boolean().optional(),
+});
+export type AddressInput = z.input<typeof addressInputSchema>;
+
+const fulfilment = z.enum(['pickup', 'delivery']);
+
+export const cartAddInputSchema = z.object({
+  skuId: uuidSchema,
+  quantity: z.number().int().min(1).max(99).default(1),
+  fulfilment: fulfilment.default('delivery'),
+  pickupLocationId: uuidSchema.nullable().optional(),
+  deselectedComponentIds: z.array(uuidSchema).max(50).default([]),
+  openBox: z.boolean().nullable().optional(),
+  seenPricePaise: z.number().int().positive().nullable().optional(),
+});
+
+export const cartItemPatchSchema = z
+  .object({
+    quantity: z.number().int().min(1).max(99).optional(),
+    fulfilment: fulfilment.optional(),
+    pickupLocationId: uuidSchema.nullable().optional(),
+    openBox: z.boolean().nullable().optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, { message: 'nothing to change' });
+
+export const cartOptionsSchema = z.object({
+  pincode: pincodeSchema.nullable().optional(),
+  shipTogether: z.boolean().optional(),
+  couponCode: z.string().trim().max(32).nullable().optional(),
+});
+
+export const checkoutStartSchema = z.object({
+  addressId: uuidSchema.nullable().optional(),
+  paymentMode: z.enum(['prepaid', 'cod']).default('prepaid'),
+  idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{8,80}$/),
+  expectedTotalPaise: z.number().int().nonnegative().nullable().optional(),
+});
+
+export const checkoutVerifySchema = z.object({
+  providerOrderId: z.string().min(1).max(100),
+  providerPaymentId: z.string().min(1).max(100),
+  signature: z.string().regex(/^[0-9a-f]{64}$/i),
+});

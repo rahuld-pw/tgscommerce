@@ -9,6 +9,7 @@ import {
   sessionToken,
   setSessionCookie,
 } from '@/server/auth';
+import { mergeCartAfterLogin } from '@/server/cart';
 import { t } from '@/lib/i18n';
 
 export interface ActionState {
@@ -63,6 +64,7 @@ export async function verifyOtpAction(prev: ActionState, form: FormData): Promis
       client: 'web',
     });
     await setSessionCookie(session.token, session.expiresAt);
+    await mergeCartAfterLogin(session.user.userId);
     target = safeNext(form.get('next'));
   } catch (err) {
     return { ...prev, step: 'otp', error: messageFor(err) };

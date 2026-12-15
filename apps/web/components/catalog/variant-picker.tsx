@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import type { ItemAvailability, SkuView } from '@gk/core';
-import { Button } from '@gk/ui';
 import { t } from '@/lib/i18n';
+import { AddToCart } from '@/components/cart/add-to-cart';
 import { FulfilmentOptions } from './fulfilment-options';
 import { Price } from './price';
 
@@ -79,12 +79,13 @@ export function VariantPicker({ skus, optionAxes, availability, pincode, initial
         </h2>
         <FulfilmentOptions item={sku ? availability[sku.id] : undefined} pincode={pincode} />
       </section>
-      <div>
-        <Button size="lg" className="w-full sm:w-auto" disabled>
-          {t.catalog.addToCart}
-        </Button>
-        <p className="mt-1 text-xs text-ink-500">{t.catalog.cartSoon}</p>
-      </div>
+      <AddToCart
+        key={sku?.id ?? 'none'}
+        skuId={sku?.id ?? null}
+        availability={sku ? availability[sku.id] : undefined}
+        pincode={pincode}
+        seenPricePaise={sku ? (sku.offer?.pricePaise ?? sku.pricePaise) : null}
+      />
     </div>
   );
 }

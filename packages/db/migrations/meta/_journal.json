@@ -50,6 +50,20 @@
       "when": 1797310120478,
       "tag": "0006_transfer_numbers",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797325909402,
+      "tag": "0007_pickup_code_cipher",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797325909974,
+      "tag": "0008_order_numbers",
+      "breakpoints": true
     }
   ]
 }

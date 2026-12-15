@@ -1,0 +1,190 @@
+import type { Metadata, Route } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import QRCode from 'qrcode';
+import { DomainError, getMyOrder, type OrderDetail } from '@gk/core';
+import { Badge, Card } from '@gk/ui';
+import { formatInr, shortDate } from '@/lib/catalog-format';
+import { format, t } from '@/lib/i18n';
+import { etaRange, pickupQrPayload, placedText } from '@/lib/order-format';
+import { requireUser } from '@/server/auth';
+import { db } from '@/server/db';
+import { env } from '@/server/env';
+
+export const metadata: Metadata = { title: 'Order', robots: { index: false } };
+export const dynamic = 'force-dynamic';
+
+export default async function OrderPage({ params, searchParams }: PageProps<'/orders/[orderNo]'>) {
+  const { orderNo } = await params;
+  const sp = await searchParams;
+  const user = await requireUser(`/orders/${orderNo}`);
+  let order: OrderDetail;
+  try {
+    order = await getMyOrder(db(), user.userId, orderNo, env().CODE_PEPPER);
+  } catch (e) {
+    if (e instanceof DomainError && e.code === 'not_found') notFound();
+    throw e;
+  }
+  const qr = new Map<string, string>();
+  for (const s of order.shipmentDetails)
+    if (s.pickupCode)
+      qr.set(
+        s.id,
+        await QRCode.toString(pickupQrPayload(s.shipmentNo, s.pickupCode), {
+          type: 'svg',
+          margin: 1,
+          width: 160,
+        }),
+      );
+  const itemById = new Map(order.items.map((i) => [i.id, i]));
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-4">
+      {sp.placed && (
+        <p
+          role="status"
+          className="rounded-md bg-success/10 p-3 font-medium text-success"
+          data-testid="order-placed"
+        >
+          {t.orders.placed}
+        </p>
+      )}
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 className="text-2xl font-semibold" data-testid="order-no">
+          {format(t.orders.orderNo, { no: order.orderNo })}
+        </h1>
+        <Badge tone="info">{t.orders.status[order.status]}</Badge>
+      </div>
+      <p className="text-sm text-ink-500">
+        {format(t.orders.placedOn, { date: placedText(order.placedAt) })}
+      </p>
+
+      {order.shipmentDetails.map((s) => (
+        <Card key={s.id} className="space-y-3" data-testid="shipment">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-semibold">{format(t.orders.shipment, { no: s.shipmentNo })}</h2>
+            <Badge>{t.orders.shipmentStatus[s.status]}</Badge>
+          </div>
+          <p className="text-sm text-ink-700">
+            {s.mode === 'pickup'
+              ? format(t.cart.pickupAt, { name: s.location.schoolName ?? s.location.name })
+              : `${s.mode === 'own_delivery' ? t.catalog.ownDelivery : t.catalog.courier} · ${format(t.orders.eta, { eta: etaRange(s.etaMinDate, s.etaMaxDate) })}`}
+          </p>
+          {s.mode === 'pickup' && s.pickupWindow && (
+            <p className="text-sm text-ink-700">
+              {format(t.orders.pickupWindow, {
+                from: shortDate(s.pickupWindow.readyDate),
+                until: shortDate(s.pickupWindow.collectBy),
+              })}
+              <span className="block text-ink-500">
+                {format(t.orders.storeHours, { address: s.location.address })}
+              </span>
+            </p>
+          )}
+          {s.pickupCode && (
+            <div className="flex flex-wrap items-center gap-4 rounded-md border border-brand-600 bg-brand-50 p-3">
+              <div
+                className="h-40 w-40 bg-white"
+                aria-label={t.orders.pickupCode}
+                role="img"
+                dangerouslySetInnerHTML={{ __html: qr.get(s.id) ?? '' }}
+              />
+              <div className="space-y-1">
+                <p className="text-sm font-medium">{t.orders.pickupCode}</p>
+                <p className="font-mono text-3xl tracking-widest" data-testid="pickup-code">
+                  {s.pickupCode}
+                </p>
+                <p className="max-w-xs text-xs text-ink-700">
+                  {format(t.orders.pickupCodeHint, {
+                    name: s.location.schoolName ?? s.location.name,
+                  })}
+                </p>
+              </div>
+            </div>
+          )}
+          {!s.pickupCode && s.pickupHint && s.mode === 'pickup' && (
+            <p className="text-sm text-ink-500">
+              {format(t.orders.pickupHintOnly, { hint: s.pickupHint })}
+            </p>
+          )}
+          <ul className="divide-y divide-ink-100 text-sm">
+            {s.items.map((si) => {
+              const it = itemById.get(si.orderItemId);
+              if (!it) return null;
+              return (
+                <li key={si.orderItemId} className="flex justify-between gap-2 py-2">
+                  <span>
+                    {it.productName}
+                    {it.skuTitle && it.skuTitle !== 'Standard' ? ` (${it.skuTitle})` : ''} ×{' '}
+                    {si.quantity}
+                    {it.isKit && it.components.length > 0 && (
+                      <span className="block text-xs text-ink-500">
+                        {t.orders.kitIncludes}:{' '}
+                        {it.components
+                          .filter((c) => c.selected)
+                          .map((c) => `${c.title} × ${c.quantity}`)
+                          .join(', ')}
+                      </span>
+                    )}
+                  </span>
+                  <span>{formatInr(it.lineTotalPaise)}</span>
+                </li>
+              );
+            })}
+          </ul>
+          {s.invoiceNo && (
+            <a
+              href={`/api/v1/orders/${order.orderNo}/shipments/${s.id}/invoice`}
+              className="inline-block text-sm text-brand-700 underline"
+              data-testid="invoice-link"
+            >
+              {format(t.orders.invoice, { no: s.invoiceNo })}
+            </a>
+          )}
+        </Card>
+      ))}
+
+      <Card className="space-y-2 text-sm">
+        <h2 className="font-semibold">{t.orders.priceDetails}</h2>
+        <dl className="space-y-1">
+          <div className="flex justify-between">
+            <dt>{t.cart.itemsTotal}</dt>
+            <dd>{formatInr(order.subtotalPaise)}</dd>
+          </div>
+          {order.offerDiscountPaise > 0 && (
+            <div className="flex justify-between text-success">
+              <dt>{t.cart.offers}</dt>
+              <dd>− {formatInr(order.offerDiscountPaise)}</dd>
+            </div>
+          )}
+          {order.couponDiscountPaise > 0 && (
+            <div className="flex justify-between text-success">
+              <dt>{t.cart.couponDiscount}</dt>
+              <dd>− {formatInr(order.couponDiscountPaise)}</dd>
+            </div>
+          )}
+          <div className="flex justify-between">
+            <dt>{t.cart.deliveryFee}</dt>
+            <dd>{order.shippingPaise ? formatInr(order.shippingPaise) : t.cart.free}</dd>
+          </div>
+          <div className="flex justify-between border-t border-ink-300 pt-1 font-semibold">
+            <dt>{t.cart.total}</dt>
+            <dd data-testid="order-total">{formatInr(order.totalPaise)}</dd>
+          </div>
+        </dl>
+        <p className="text-ink-500">
+          {t.orders.payment}: {t.orders.paymentModes[order.paymentMode]}
+        </p>
+        {order.address && (
+          <p className="text-ink-700">
+            <span className="font-medium">{t.orders.deliverTo}:</span> {order.address.name},{' '}
+            {order.address.line1}, {order.address.city} {order.address.pincode}
+          </p>
+        )}
+      </Card>
+      <Link href={'/account/orders' as Route} className="text-sm text-brand-700 underline">
+        {t.orders.title}
+      </Link>
+    </div>
+  );
+}

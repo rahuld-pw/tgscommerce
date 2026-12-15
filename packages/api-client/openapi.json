@@ -821,6 +821,619 @@
           }
         }
       }
+    },
+    "/cart": {
+      "get": {
+        "summary": "The cart re-priced and re-checked now (per-line problems, shipments, quote). Guests send X-Cart-Token",
+        "tags": ["cart"],
+        "parameters": [
+          {
+            "name": "pincode",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^[1-9]\\d{5}$" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CartResponse" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Set pincode, ship-together or coupon code (coupon checks are rate limited)",
+        "tags": ["cart"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pincode": {
+                    "nullable": true,
+                    "type": "string",
+                    "pattern": "^[1-9]\\d{5}$"
+                  },
+                  "shipTogether": { "type": "boolean" },
+                  "couponCode": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 32
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CartResponse" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cart/items": {
+      "post": {
+        "summary": "Add a line (identical lines add up, max 99); returns the cart",
+        "tags": ["cart"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "skuId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "quantity": {
+                    "default": 1,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 99
+                  },
+                  "fulfilment": {
+                    "default": "delivery",
+                    "type": "string",
+                    "enum": ["pickup", "delivery"]
+                  },
+                  "pickupLocationId": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "deselectedComponentIds": {
+                    "default": [],
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "openBox": { "nullable": true, "type": "boolean" },
+                  "seenPricePaise": {
+                    "nullable": true,
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  }
+                },
+                "required": ["skuId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CartResponse" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cart/items/{itemId}": {
+      "patch": {
+        "summary": "Change quantity, fulfilment, pickup store or open-box",
+        "tags": ["cart"],
+        "parameters": [
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 99
+                  },
+                  "fulfilment": {
+                    "type": "string",
+                    "enum": ["pickup", "delivery"]
+                  },
+                  "pickupLocationId": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "openBox": { "nullable": true, "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CartResponse" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove a line",
+        "tags": ["cart"],
+        "parameters": [
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CartResponse" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/addresses": {
+      "get": {
+        "summary": "Saved addresses",
+        "tags": ["account"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AddressList" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Add an address",
+        "tags": ["account"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "phone": { "type": "string" },
+                  "line1": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "line2": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "landmark": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "city": { "type": "string", "minLength": 1, "maxLength": 80 },
+                  "state": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "pincode": { "type": "string", "pattern": "^[1-9]\\d{5}$" },
+                  "isDefault": { "type": "boolean" }
+                },
+                "required": [
+                  "name",
+                  "phone",
+                  "line1",
+                  "city",
+                  "state",
+                  "pincode"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Address" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/checkout": {
+      "post": {
+        "summary": "Start checkout: prices, allocates and reserves the cart, then opens a payment order (or places a COD order). Idempotent per idempotencyKey",
+        "tags": ["checkout"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "addressId": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "paymentMode": {
+                    "default": "prepaid",
+                    "type": "string",
+                    "enum": ["prepaid", "cod"]
+                  },
+                  "idempotencyKey": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{8,80}$"
+                  },
+                  "expectedTotalPaise": {
+                    "nullable": true,
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": ["idempotencyKey"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CheckoutState" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/checkout/{sessionId}": {
+      "get": {
+        "summary": "Checkout state",
+        "tags": ["checkout"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CheckoutState" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/checkout/{sessionId}/verify": {
+      "post": {
+        "summary": "Verify the payment gateway callback signature; places the order exactly once",
+        "tags": ["checkout"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "providerOrderId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "providerPaymentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "signature": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+                },
+                "required": [
+                  "providerOrderId",
+                  "providerPaymentId",
+                  "signature"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PaymentResult" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/checkout/{sessionId}/cancel": {
+      "post": {
+        "summary": "Abandon a checkout and release the held stock",
+        "tags": ["checkout"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "204": { "description": "No content" },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders": {
+      "get": {
+        "summary": "My orders, newest first",
+        "tags": ["orders"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OrderList" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{orderNo}": {
+      "get": {
+        "summary": "One of my orders, with shipments and pickup codes",
+        "tags": ["orders"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "orderNo",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OrderDetailResponse" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{orderNo}/shipments/{shipmentId}/invoice": {
+      "get": {
+        "summary": "GST tax invoice for one shipment (application/pdf)",
+        "tags": ["orders"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "orderNo",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "shipmentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "No content" },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1619,6 +2232,649 @@
         "type": "object",
         "properties": { "quote": { "$ref": "#/components/schemas/CartQuote" } },
         "required": ["quote"],
+        "additionalProperties": false
+      },
+      "CartLine": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "skuId": { "type": "string" },
+          "skuCode": { "type": "string" },
+          "productName": { "type": "string" },
+          "productSlug": { "type": "string" },
+          "title": { "type": "string" },
+          "imageUrl": { "nullable": true, "type": "string" },
+          "isKit": { "type": "boolean" },
+          "quantity": { "type": "integer" },
+          "fulfilment": { "type": "string", "enum": ["pickup", "delivery"] },
+          "pickupLocationId": { "nullable": true, "type": "string" },
+          "deselectedComponentIds": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "openBox": { "nullable": true, "type": "boolean" },
+          "unitPricePaise": { "nullable": true, "type": "integer" },
+          "unitMrpPaise": { "nullable": true, "type": "integer" },
+          "offerLabel": { "nullable": true, "type": "string" },
+          "priceChange": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "fromPaise": { "type": "integer" },
+              "toPaise": { "type": "integer" }
+            },
+            "required": ["fromPaise", "toPaise"],
+            "additionalProperties": false
+          },
+          "problem": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "inactive",
+              "choose_location",
+              "unknown_pincode",
+              "pickup_unavailable",
+              "not_deliverable",
+              "out_of_stock",
+              "invalid_configuration"
+            ]
+          },
+          "problemMessage": { "nullable": true, "type": "string" },
+          "maxQuantity": { "nullable": true, "type": "integer" },
+          "pickupOptions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "locationId": { "type": "string" },
+                "name": { "type": "string" },
+                "readyDate": { "type": "string" }
+              },
+              "required": ["locationId", "name", "readyDate"],
+              "additionalProperties": false
+            }
+          },
+          "delivery": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "mode": { "type": "string", "enum": ["own_delivery", "courier"] },
+              "etaMinDays": { "type": "integer" },
+              "etaMaxDays": { "type": "integer" }
+            },
+            "required": ["mode", "etaMinDays", "etaMaxDays"],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "skuId",
+          "skuCode",
+          "productName",
+          "productSlug",
+          "title",
+          "imageUrl",
+          "isKit",
+          "quantity",
+          "fulfilment",
+          "pickupLocationId",
+          "deselectedComponentIds",
+          "openBox",
+          "unitPricePaise",
+          "unitMrpPaise",
+          "offerLabel",
+          "priceChange",
+          "problem",
+          "problemMessage",
+          "maxQuantity",
+          "pickupOptions",
+          "delivery"
+        ],
+        "additionalProperties": false
+      },
+      "PlannedShipment": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string" },
+          "mode": {
+            "type": "string",
+            "enum": ["pickup", "own_delivery", "courier"]
+          },
+          "locationId": { "type": "string" },
+          "locationName": { "type": "string" },
+          "etaMinDays": { "type": "integer" },
+          "etaMaxDays": { "type": "integer" },
+          "awaitingTransfer": { "type": "boolean" },
+          "openBox": { "type": "boolean" },
+          "readyDate": { "nullable": true, "type": "string" }
+        },
+        "required": [
+          "key",
+          "mode",
+          "locationId",
+          "locationName",
+          "etaMinDays",
+          "etaMaxDays",
+          "awaitingTransfer",
+          "openBox",
+          "readyDate"
+        ],
+        "additionalProperties": false
+      },
+      "Cart": {
+        "type": "object",
+        "properties": {
+          "id": { "nullable": true, "type": "string" },
+          "pincode": { "nullable": true, "type": "string" },
+          "city": { "nullable": true, "type": "string" },
+          "shipTogether": { "type": "boolean" },
+          "couponCode": { "nullable": true, "type": "string" },
+          "lines": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/CartLine" }
+          },
+          "itemCount": { "type": "integer" },
+          "shipments": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PlannedShipment" }
+          },
+          "quote": {
+            "nullable": true,
+            "allOf": [{ "$ref": "#/components/schemas/CartQuote" }]
+          },
+          "ready": { "type": "boolean" }
+        },
+        "required": [
+          "id",
+          "pincode",
+          "city",
+          "shipTogether",
+          "couponCode",
+          "lines",
+          "itemCount",
+          "shipments",
+          "quote",
+          "ready"
+        ],
+        "additionalProperties": false
+      },
+      "CartResponse": {
+        "type": "object",
+        "properties": {
+          "cart": { "$ref": "#/components/schemas/Cart" },
+          "cartToken": { "nullable": true, "type": "string" }
+        },
+        "required": ["cart", "cartToken"],
+        "additionalProperties": false
+      },
+      "CheckoutState": {
+        "type": "object",
+        "properties": {
+          "sessionId": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["open", "payment_pending", "paid", "expired", "failed"]
+          },
+          "totalPaise": { "type": "integer" },
+          "expiresAt": { "type": "string" },
+          "paymentMode": { "type": "string", "enum": ["prepaid", "cod"] },
+          "payment": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "provider": { "type": "string" },
+              "keyId": { "type": "string" },
+              "providerOrderId": { "type": "string" },
+              "amountPaise": { "type": "integer" }
+            },
+            "required": ["provider", "keyId", "providerOrderId", "amountPaise"],
+            "additionalProperties": false
+          },
+          "orderId": { "nullable": true, "type": "string" },
+          "orderNo": { "nullable": true, "type": "string" }
+        },
+        "required": [
+          "sessionId",
+          "status",
+          "totalPaise",
+          "expiresAt",
+          "paymentMode",
+          "payment",
+          "orderId",
+          "orderNo"
+        ],
+        "additionalProperties": false
+      },
+      "PaymentResult": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": ["placed", "already_paid", "refunded"]
+          },
+          "sessionId": { "type": "string" },
+          "orderId": { "nullable": true, "type": "string" },
+          "orderNo": { "nullable": true, "type": "string" }
+        },
+        "required": ["outcome", "sessionId", "orderId", "orderNo"],
+        "additionalProperties": false
+      },
+      "OrderSummary": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "orderNo": { "type": "string" },
+          "placedAt": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": [
+              "placed",
+              "confirmed",
+              "partially_shipped",
+              "shipped",
+              "partially_delivered",
+              "delivered",
+              "cancelled",
+              "returned"
+            ]
+          },
+          "totalPaise": { "type": "integer" },
+          "itemCount": { "type": "integer" },
+          "shipments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "type": "string",
+                  "enum": ["pickup", "own_delivery", "courier"]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "awaiting_transfer",
+                    "confirmed",
+                    "packing",
+                    "ready_for_pickup",
+                    "ready_to_ship",
+                    "awb_assigned",
+                    "picked_up_by_courier",
+                    "in_transit",
+                    "out_for_delivery",
+                    "delivered",
+                    "delivery_failed",
+                    "rescheduled",
+                    "rejected_at_door",
+                    "ndr",
+                    "rto_initiated",
+                    "rto_delivered",
+                    "expired",
+                    "cancelled"
+                  ]
+                }
+              },
+              "required": ["mode", "status"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "orderNo",
+          "placedAt",
+          "status",
+          "totalPaise",
+          "itemCount",
+          "shipments"
+        ],
+        "additionalProperties": false
+      },
+      "OrderList": {
+        "type": "object",
+        "properties": {
+          "orders": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/OrderSummary" }
+          }
+        },
+        "required": ["orders"],
+        "additionalProperties": false
+      },
+      "OrderDetail": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "orderNo": { "type": "string" },
+          "placedAt": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": [
+              "placed",
+              "confirmed",
+              "partially_shipped",
+              "shipped",
+              "partially_delivered",
+              "delivered",
+              "cancelled",
+              "returned"
+            ]
+          },
+          "totalPaise": { "type": "integer" },
+          "itemCount": { "type": "integer" },
+          "shipments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "type": "string",
+                  "enum": ["pickup", "own_delivery", "courier"]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "awaiting_transfer",
+                    "confirmed",
+                    "packing",
+                    "ready_for_pickup",
+                    "ready_to_ship",
+                    "awb_assigned",
+                    "picked_up_by_courier",
+                    "in_transit",
+                    "out_for_delivery",
+                    "delivered",
+                    "delivery_failed",
+                    "rescheduled",
+                    "rejected_at_door",
+                    "ndr",
+                    "rto_initiated",
+                    "rto_delivered",
+                    "expired",
+                    "cancelled"
+                  ]
+                }
+              },
+              "required": ["mode", "status"],
+              "additionalProperties": false
+            }
+          },
+          "subtotalMrpPaise": { "type": "integer" },
+          "subtotalPaise": { "type": "integer" },
+          "offerDiscountPaise": { "type": "integer" },
+          "couponDiscountPaise": { "type": "integer" },
+          "shippingPaise": { "type": "integer" },
+          "taxPaise": { "type": "integer" },
+          "paymentMode": { "type": "string", "enum": ["prepaid", "cod"] },
+          "paymentStatus": { "nullable": true, "type": "string" },
+          "couponCode": { "nullable": true, "type": "string" },
+          "address": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "phone": { "type": "string" },
+              "line1": { "type": "string" },
+              "line2": { "nullable": true, "type": "string" },
+              "landmark": { "nullable": true, "type": "string" },
+              "city": { "type": "string" },
+              "state": { "type": "string" },
+              "pincode": { "type": "string" }
+            },
+            "required": [
+              "name",
+              "phone",
+              "line1",
+              "line2",
+              "landmark",
+              "city",
+              "state",
+              "pincode"
+            ],
+            "additionalProperties": false
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "skuId": { "type": "string" },
+                "productName": { "type": "string" },
+                "skuTitle": { "type": "string" },
+                "isKit": { "type": "boolean" },
+                "components": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "title": { "type": "string" },
+                      "quantity": { "type": "integer" },
+                      "selected": { "type": "boolean" }
+                    },
+                    "required": ["title", "quantity", "selected"],
+                    "additionalProperties": false
+                  }
+                },
+                "quantity": { "type": "integer" },
+                "unitPricePaise": { "type": "integer" },
+                "mrpPaise": { "type": "integer" },
+                "offerDiscountPaise": { "type": "integer" },
+                "couponDiscountPaise": { "type": "integer" },
+                "lineTotalPaise": { "type": "integer" }
+              },
+              "required": [
+                "id",
+                "skuId",
+                "productName",
+                "skuTitle",
+                "isKit",
+                "components",
+                "quantity",
+                "unitPricePaise",
+                "mrpPaise",
+                "offerDiscountPaise",
+                "couponDiscountPaise",
+                "lineTotalPaise"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "shipmentDetails": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "shipmentNo": { "type": "string" },
+                "mode": {
+                  "type": "string",
+                  "enum": ["pickup", "own_delivery", "courier"]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "awaiting_transfer",
+                    "confirmed",
+                    "packing",
+                    "ready_for_pickup",
+                    "ready_to_ship",
+                    "awb_assigned",
+                    "picked_up_by_courier",
+                    "in_transit",
+                    "out_for_delivery",
+                    "delivered",
+                    "delivery_failed",
+                    "rescheduled",
+                    "rejected_at_door",
+                    "ndr",
+                    "rto_initiated",
+                    "rto_delivered",
+                    "expired",
+                    "cancelled"
+                  ]
+                },
+                "location": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string" },
+                    "schoolName": { "nullable": true, "type": "string" },
+                    "address": { "type": "string" },
+                    "phone": { "nullable": true, "type": "string" }
+                  },
+                  "required": ["name", "schoolName", "address", "phone"],
+                  "additionalProperties": false
+                },
+                "etaMinDate": { "nullable": true, "type": "string" },
+                "etaMaxDate": { "nullable": true, "type": "string" },
+                "pickupWindow": {
+                  "nullable": true,
+                  "type": "object",
+                  "properties": {
+                    "readyDate": { "type": "string" },
+                    "collectBy": { "type": "string" }
+                  },
+                  "required": ["readyDate", "collectBy"],
+                  "additionalProperties": false
+                },
+                "pickupCode": { "nullable": true, "type": "string" },
+                "pickupHint": { "nullable": true, "type": "string" },
+                "invoiceNo": { "nullable": true, "type": "string" },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "orderItemId": { "type": "string" },
+                      "quantity": { "type": "integer" }
+                    },
+                    "required": ["orderItemId", "quantity"],
+                    "additionalProperties": false
+                  }
+                },
+                "events": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "awaiting_transfer",
+                          "confirmed",
+                          "packing",
+                          "ready_for_pickup",
+                          "ready_to_ship",
+                          "awb_assigned",
+                          "picked_up_by_courier",
+                          "in_transit",
+                          "out_for_delivery",
+                          "delivered",
+                          "delivery_failed",
+                          "rescheduled",
+                          "rejected_at_door",
+                          "ndr",
+                          "rto_initiated",
+                          "rto_delivered",
+                          "expired",
+                          "cancelled"
+                        ]
+                      },
+                      "at": { "type": "string" }
+                    },
+                    "required": ["status", "at"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "shipmentNo",
+                "mode",
+                "status",
+                "location",
+                "etaMinDate",
+                "etaMaxDate",
+                "pickupWindow",
+                "pickupCode",
+                "pickupHint",
+                "invoiceNo",
+                "items",
+                "events"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "orderNo",
+          "placedAt",
+          "status",
+          "totalPaise",
+          "itemCount",
+          "shipments",
+          "subtotalMrpPaise",
+          "subtotalPaise",
+          "offerDiscountPaise",
+          "couponDiscountPaise",
+          "shippingPaise",
+          "taxPaise",
+          "paymentMode",
+          "paymentStatus",
+          "couponCode",
+          "address",
+          "items",
+          "shipmentDetails"
+        ],
+        "additionalProperties": false
+      },
+      "OrderDetailResponse": {
+        "type": "object",
+        "properties": {
+          "order": { "$ref": "#/components/schemas/OrderDetail" }
+        },
+        "required": ["order"],
+        "additionalProperties": false
+      },
+      "Address": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "label": { "nullable": true, "type": "string" },
+          "name": { "type": "string" },
+          "phone": { "type": "string" },
+          "line1": { "type": "string" },
+          "line2": { "nullable": true, "type": "string" },
+          "landmark": { "nullable": true, "type": "string" },
+          "city": { "type": "string" },
+          "state": { "type": "string" },
+          "pincode": { "type": "string" },
+          "isDefault": { "type": "boolean" }
+        },
+        "required": [
+          "id",
+          "label",
+          "name",
+          "phone",
+          "line1",
+          "line2",
+          "landmark",
+          "city",
+          "state",
+          "pincode",
+          "isDefault"
+        ],
+        "additionalProperties": false
+      },
+      "AddressList": {
+        "type": "object",
+        "properties": {
+          "addresses": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Address" }
+          }
+        },
+        "required": ["addresses"],
         "additionalProperties": false
       }
     },

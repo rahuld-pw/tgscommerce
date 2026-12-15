@@ -3,11 +3,16 @@ import { panelAccess } from '@gk/auth/roles';
 import { currentUser } from '@/server/auth';
 import { t } from '@/lib/i18n';
 import { logoutAction } from '@/app/actions/auth';
+import { cartCount } from '@gk/core';
+import { cartOwner } from '@/server/cart';
+import { db } from '@/server/db';
 import { LocationChip } from './location-chip';
 
 export async function SiteHeader() {
   const user = await currentUser();
   const access = panelAccess(user);
+  const owner = await cartOwner();
+  const count = owner ? await cartCount(db(), owner) : 0;
   return (
     <header className="border-b border-ink-300 bg-white">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
@@ -57,8 +62,22 @@ export async function SiteHeader() {
               {t.nav.agent}
             </Link>
           )}
+          <Link href="/cart" className="hover:underline" data-testid="cart-link">
+            {t.nav.cart}
+            {count > 0 && (
+              <span
+                className="ml-1 rounded-full bg-brand-600 px-1.5 text-xs text-white"
+                data-testid="cart-count"
+              >
+                {count}
+              </span>
+            )}
+          </Link>
           {user ? (
             <>
+              <Link href="/account/orders" className="hover:underline">
+                {t.nav.orders}
+              </Link>
               <Link href="/account" className="hover:underline">
                 {t.nav.account}
               </Link>

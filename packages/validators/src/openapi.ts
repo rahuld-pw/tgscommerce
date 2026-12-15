@@ -229,6 +229,124 @@ const paths: Record<string, Record<string, Op>> = {
       response: v.cartQuoteResponseSchema,
     },
   },
+  '/cart': {
+    get: {
+      summary:
+        'The cart re-priced and re-checked now (per-line problems, shipments, quote). Guests send X-Cart-Token',
+      tags: ['cart'],
+      query: pincodeQuery,
+      response: v.cartResponseSchema,
+    },
+    patch: {
+      summary: 'Set pincode, ship-together or coupon code (coupon checks are rate limited)',
+      tags: ['cart'],
+      body: v.cartOptionsSchema,
+      response: v.cartResponseSchema,
+    },
+  },
+  '/cart/items': {
+    post: {
+      summary: 'Add a line (identical lines add up, max 99); returns the cart',
+      tags: ['cart'],
+      body: v.cartAddInputSchema,
+      response: v.cartResponseSchema,
+    },
+  },
+  '/cart/items/{itemId}': {
+    patch: {
+      summary: 'Change quantity, fulfilment, pickup store or open-box',
+      tags: ['cart'],
+      path: ['itemId'],
+      body: v.cartItemPatchSchema,
+      response: v.cartResponseSchema,
+    },
+    delete: {
+      summary: 'Remove a line',
+      tags: ['cart'],
+      path: ['itemId'],
+      response: v.cartResponseSchema,
+    },
+  },
+  '/addresses': {
+    get: {
+      summary: 'Saved addresses',
+      tags: ['account'],
+      auth: true,
+      response: v.addressListResponseSchema,
+    },
+    post: {
+      summary: 'Add an address',
+      tags: ['account'],
+      auth: true,
+      body: v.addressInputSchema,
+      response: v.addressSchema,
+      status: 201,
+    },
+  },
+  '/checkout': {
+    post: {
+      summary:
+        'Start checkout: prices, allocates and reserves the cart, then opens a payment order (or places a COD order). Idempotent per idempotencyKey',
+      tags: ['checkout'],
+      auth: true,
+      body: v.checkoutStartSchema,
+      response: v.checkoutStateSchema,
+      status: 201,
+    },
+  },
+  '/checkout/{sessionId}': {
+    get: {
+      summary: 'Checkout state',
+      tags: ['checkout'],
+      auth: true,
+      path: ['sessionId'],
+      response: v.checkoutStateSchema,
+    },
+  },
+  '/checkout/{sessionId}/verify': {
+    post: {
+      summary: 'Verify the payment gateway callback signature; places the order exactly once',
+      tags: ['checkout'],
+      auth: true,
+      path: ['sessionId'],
+      body: v.checkoutVerifySchema,
+      response: v.paymentResultSchema,
+    },
+  },
+  '/checkout/{sessionId}/cancel': {
+    post: {
+      summary: 'Abandon a checkout and release the held stock',
+      tags: ['checkout'],
+      auth: true,
+      path: ['sessionId'],
+      status: 204,
+    },
+  },
+  '/orders': {
+    get: {
+      summary: 'My orders, newest first',
+      tags: ['orders'],
+      auth: true,
+      response: v.orderListResponseSchema,
+    },
+  },
+  '/orders/{orderNo}': {
+    get: {
+      summary: 'One of my orders, with shipments and pickup codes',
+      tags: ['orders'],
+      auth: true,
+      path: ['orderNo'],
+      response: v.orderDetailResponseSchema,
+    },
+  },
+  '/orders/{orderNo}/shipments/{shipmentId}/invoice': {
+    get: {
+      summary: 'GST tax invoice for one shipment (application/pdf)',
+      tags: ['orders'],
+      auth: true,
+      path: ['orderNo', 'shipmentId'],
+    },
+  },
 };
 
 export function buildOpenApi(serverUrl = '/api/v1') {

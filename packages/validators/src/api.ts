@@ -349,3 +349,251 @@ export const cartQuoteSchema = z
 export const cartQuoteResponseSchema = z
   .object({ quote: cartQuoteSchema })
   .meta({ id: 'CartQuoteResponse' });
+
+// ---------------------------------------------------------------- cart, checkout, orders
+
+const serviceMode = z.enum(['pickup', 'own_delivery', 'courier']);
+
+export const cartLineSchema = z
+  .object({
+    id: z.string(),
+    skuId: z.string(),
+    skuCode: z.string(),
+    productName: z.string(),
+    productSlug: z.string(),
+    title: z.string(),
+    imageUrl: z.string().nullable(),
+    isKit: z.boolean(),
+    quantity: int,
+    fulfilment: z.enum(['pickup', 'delivery']),
+    pickupLocationId: z.string().nullable(),
+    deselectedComponentIds: z.array(z.string()),
+    openBox: z.boolean().nullable(),
+    unitPricePaise: int.nullable(),
+    unitMrpPaise: int.nullable(),
+    offerLabel: z.string().nullable(),
+    priceChange: z.object({ fromPaise: int, toPaise: int }).nullable(),
+    problem: z
+      .enum([
+        'inactive',
+        'choose_location',
+        'unknown_pincode',
+        'pickup_unavailable',
+        'not_deliverable',
+        'out_of_stock',
+        'invalid_configuration',
+      ])
+      .nullable(),
+    problemMessage: z.string().nullable(),
+    maxQuantity: int.nullable(),
+    /** Stores that can hand this line over (choose one for pickup). */
+    pickupOptions: z.array(
+      z.object({ locationId: z.string(), name: z.string(), readyDate: z.string() }),
+    ),
+    /** Fastest delivery for one unit, if any. */
+    delivery: z
+      .object({ mode: z.enum(['own_delivery', 'courier']), etaMinDays: int, etaMaxDays: int })
+      .nullable(),
+  })
+  .meta({ id: 'CartLine' });
+
+export const planShipmentSchema = z
+  .object({
+    key: z.string(),
+    mode: serviceMode,
+    locationId: z.string(),
+    locationName: z.string(),
+    etaMinDays: int,
+    etaMaxDays: int,
+    awaitingTransfer: z.boolean(),
+    openBox: z.boolean(),
+    readyDate: z.string().nullable(),
+  })
+  .meta({ id: 'PlannedShipment' });
+
+export const cartSchema = z
+  .object({
+    id: z.string().nullable(),
+    pincode: z.string().nullable(),
+    city: z.string().nullable(),
+    shipTogether: z.boolean(),
+    couponCode: z.string().nullable(),
+    lines: z.array(cartLineSchema),
+    itemCount: int,
+    shipments: z.array(planShipmentSchema),
+    quote: cartQuoteSchema.nullable(),
+    ready: z.boolean(),
+  })
+  .meta({ id: 'Cart' });
+
+export const cartResponseSchema = z
+  .object({
+    cart: cartSchema,
+    /** Guest carts only: send it back as X-Cart-Token on later requests (and at login). */
+    cartToken: z.string().nullable(),
+  })
+  .meta({ id: 'CartResponse' });
+
+export const checkoutStateSchema = z
+  .object({
+    sessionId: z.string(),
+    status: z.enum(['open', 'payment_pending', 'paid', 'expired', 'failed']),
+    totalPaise: int,
+    expiresAt: z.string(),
+    paymentMode: z.enum(['prepaid', 'cod']),
+    payment: z
+      .object({
+        provider: z.string(),
+        keyId: z.string(),
+        providerOrderId: z.string(),
+        amountPaise: int,
+      })
+      .nullable(),
+    orderId: z.string().nullable(),
+    orderNo: z.string().nullable(),
+  })
+  .meta({ id: 'CheckoutState' });
+
+export const paymentResultSchema = z
+  .object({
+    outcome: z.enum(['placed', 'already_paid', 'refunded']),
+    sessionId: z.string(),
+    orderId: z.string().nullable(),
+    orderNo: z.string().nullable(),
+  })
+  .meta({ id: 'PaymentResult' });
+
+const shipmentStatus = z.enum([
+  'awaiting_transfer',
+  'confirmed',
+  'packing',
+  'ready_for_pickup',
+  'ready_to_ship',
+  'awb_assigned',
+  'picked_up_by_courier',
+  'in_transit',
+  'out_for_delivery',
+  'delivered',
+  'delivery_failed',
+  'rescheduled',
+  'rejected_at_door',
+  'ndr',
+  'rto_initiated',
+  'rto_delivered',
+  'expired',
+  'cancelled',
+]);
+const orderStatus = z.enum([
+  'placed',
+  'confirmed',
+  'partially_shipped',
+  'shipped',
+  'partially_delivered',
+  'delivered',
+  'cancelled',
+  'returned',
+]);
+
+export const orderSummarySchema = z
+  .object({
+    id: z.string(),
+    orderNo: z.string(),
+    placedAt: z.string(),
+    status: orderStatus,
+    totalPaise: int,
+    itemCount: int,
+    shipments: z.array(z.object({ mode: serviceMode, status: shipmentStatus })),
+  })
+  .meta({ id: 'OrderSummary' });
+
+export const orderListResponseSchema = z
+  .object({ orders: z.array(orderSummarySchema) })
+  .meta({ id: 'OrderList' });
+
+export const orderDetailSchema = orderSummarySchema
+  .extend({
+    subtotalMrpPaise: int,
+    subtotalPaise: int,
+    offerDiscountPaise: int,
+    couponDiscountPaise: int,
+    shippingPaise: int,
+    taxPaise: int,
+    paymentMode: z.enum(['prepaid', 'cod']),
+    paymentStatus: z.string().nullable(),
+    couponCode: z.string().nullable(),
+    address: z
+      .object({
+        name: z.string(),
+        phone: z.string(),
+        line1: z.string(),
+        line2: z.string().nullable(),
+        landmark: z.string().nullable(),
+        city: z.string(),
+        state: z.string(),
+        pincode: z.string(),
+      })
+      .nullable(),
+    items: z.array(
+      z.object({
+        id: z.string(),
+        skuId: z.string(),
+        productName: z.string(),
+        skuTitle: z.string(),
+        isKit: z.boolean(),
+        components: z.array(z.object({ title: z.string(), quantity: int, selected: z.boolean() })),
+        quantity: int,
+        unitPricePaise: int,
+        mrpPaise: int,
+        offerDiscountPaise: int,
+        couponDiscountPaise: int,
+        lineTotalPaise: int,
+      }),
+    ),
+    shipmentDetails: z.array(
+      z.object({
+        id: z.string(),
+        shipmentNo: z.string(),
+        mode: serviceMode,
+        status: shipmentStatus,
+        location: z.object({
+          name: z.string(),
+          schoolName: z.string().nullable(),
+          address: z.string(),
+          phone: z.string().nullable(),
+        }),
+        etaMinDate: z.string().nullable(),
+        etaMaxDate: z.string().nullable(),
+        pickupWindow: z.object({ readyDate: z.string(), collectBy: z.string() }).nullable(),
+        pickupCode: z.string().nullable(),
+        pickupHint: z.string().nullable(),
+        invoiceNo: z.string().nullable(),
+        items: z.array(z.object({ orderItemId: z.string(), quantity: int })),
+        events: z.array(z.object({ status: shipmentStatus, at: z.string() })),
+      }),
+    ),
+  })
+  .meta({ id: 'OrderDetail' });
+
+export const orderDetailResponseSchema = z
+  .object({ order: orderDetailSchema })
+  .meta({ id: 'OrderDetailResponse' });
+
+export const addressSchema = z
+  .object({
+    id: z.string(),
+    label: z.string().nullable(),
+    name: z.string(),
+    phone: z.string(),
+    line1: z.string(),
+    line2: z.string().nullable(),
+    landmark: z.string().nullable(),
+    city: z.string(),
+    state: z.string(),
+    pincode: z.string(),
+    isDefault: z.boolean(),
+  })
+  .meta({ id: 'Address' });
+
+export const addressListResponseSchema = z
+  .object({ addresses: z.array(addressSchema) })
+  .meta({ id: 'AddressList' });

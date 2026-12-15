@@ -841,6 +841,677 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/cart': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The cart re-priced and re-checked now (per-line problems, shipments, quote). Guests send X-Cart-Token */
+    get: {
+      parameters: {
+        query?: {
+          pincode?: string;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CartResponse'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Set pincode, ship-together or coupon code (coupon checks are rate limited) */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            pincode?: string | null;
+            shipTogether?: boolean;
+            couponCode?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CartResponse'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/cart/items': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add a line (identical lines add up, max 99); returns the cart */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            skuId: string;
+            /** @default 1 */
+            quantity?: number;
+            /**
+             * @default delivery
+             * @enum {string}
+             */
+            fulfilment?: 'pickup' | 'delivery';
+            /** Format: uuid */
+            pickupLocationId?: string | null;
+            /** @default [] */
+            deselectedComponentIds?: string[];
+            openBox?: boolean | null;
+            seenPricePaise?: number | null;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CartResponse'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/cart/items/{itemId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove a line */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          itemId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CartResponse'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    /** Change quantity, fulfilment, pickup store or open-box */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          itemId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            quantity?: number;
+            /** @enum {string} */
+            fulfilment?: 'pickup' | 'delivery';
+            /** Format: uuid */
+            pickupLocationId?: string | null;
+            openBox?: boolean | null;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CartResponse'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/addresses': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Saved addresses */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['AddressList'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /** Add an address */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            label?: string | null;
+            name: string;
+            phone: string;
+            line1: string;
+            line2?: string | null;
+            landmark?: string | null;
+            city: string;
+            state: string;
+            pincode: string;
+            isDefault?: boolean;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Address'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/checkout': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Start checkout: prices, allocates and reserves the cart, then opens a payment order (or places a COD order). Idempotent per idempotencyKey */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            addressId?: string | null;
+            /**
+             * @default prepaid
+             * @enum {string}
+             */
+            paymentMode?: 'prepaid' | 'cod';
+            idempotencyKey: string;
+            expectedTotalPaise?: number | null;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CheckoutState'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/checkout/{sessionId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Checkout state */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          sessionId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CheckoutState'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/checkout/{sessionId}/verify': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Verify the payment gateway callback signature; places the order exactly once */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          sessionId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            providerOrderId: string;
+            providerPaymentId: string;
+            signature: string;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PaymentResult'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/checkout/{sessionId}/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Abandon a checkout and release the held stock */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          sessionId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description No content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/orders': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My orders, newest first */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['OrderList'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/orders/{orderNo}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One of my orders, with shipments and pickup codes */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          orderNo: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['OrderDetailResponse'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/orders/{orderNo}/shipments/{shipmentId}/invoice': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** GST tax invoice for one shipment (application/pdf) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          orderNo: string;
+          shipmentId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description No content */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 };
 export type webhooks = Record<string, never>;
 export type components = {
@@ -1173,6 +1844,314 @@ export type components = {
     };
     CartQuoteResponse: {
       quote: components['schemas']['CartQuote'];
+    };
+    CartLine: {
+      id: string;
+      skuId: string;
+      skuCode: string;
+      productName: string;
+      productSlug: string;
+      title: string;
+      imageUrl: string | null;
+      isKit: boolean;
+      quantity: number;
+      /** @enum {string} */
+      fulfilment: 'pickup' | 'delivery';
+      pickupLocationId: string | null;
+      deselectedComponentIds: string[];
+      openBox: boolean | null;
+      unitPricePaise: number | null;
+      unitMrpPaise: number | null;
+      offerLabel: string | null;
+      priceChange: {
+        fromPaise: number;
+        toPaise: number;
+      } | null;
+      /** @enum {string|null} */
+      problem:
+        | 'inactive'
+        | 'choose_location'
+        | 'unknown_pincode'
+        | 'pickup_unavailable'
+        | 'not_deliverable'
+        | 'out_of_stock'
+        | 'invalid_configuration'
+        | null;
+      problemMessage: string | null;
+      maxQuantity: number | null;
+      pickupOptions: {
+        locationId: string;
+        name: string;
+        readyDate: string;
+      }[];
+      delivery: {
+        /** @enum {string} */
+        mode: 'own_delivery' | 'courier';
+        etaMinDays: number;
+        etaMaxDays: number;
+      } | null;
+    };
+    PlannedShipment: {
+      key: string;
+      /** @enum {string} */
+      mode: 'pickup' | 'own_delivery' | 'courier';
+      locationId: string;
+      locationName: string;
+      etaMinDays: number;
+      etaMaxDays: number;
+      awaitingTransfer: boolean;
+      openBox: boolean;
+      readyDate: string | null;
+    };
+    Cart: {
+      id: string | null;
+      pincode: string | null;
+      city: string | null;
+      shipTogether: boolean;
+      couponCode: string | null;
+      lines: components['schemas']['CartLine'][];
+      itemCount: number;
+      shipments: components['schemas']['PlannedShipment'][];
+      quote: components['schemas']['CartQuote'] | null;
+      ready: boolean;
+    };
+    CartResponse: {
+      cart: components['schemas']['Cart'];
+      cartToken: string | null;
+    };
+    CheckoutState: {
+      sessionId: string;
+      /** @enum {string} */
+      status: 'open' | 'payment_pending' | 'paid' | 'expired' | 'failed';
+      totalPaise: number;
+      expiresAt: string;
+      /** @enum {string} */
+      paymentMode: 'prepaid' | 'cod';
+      payment: {
+        provider: string;
+        keyId: string;
+        providerOrderId: string;
+        amountPaise: number;
+      } | null;
+      orderId: string | null;
+      orderNo: string | null;
+    };
+    PaymentResult: {
+      /** @enum {string} */
+      outcome: 'placed' | 'already_paid' | 'refunded';
+      sessionId: string;
+      orderId: string | null;
+      orderNo: string | null;
+    };
+    OrderSummary: {
+      id: string;
+      orderNo: string;
+      placedAt: string;
+      /** @enum {string} */
+      status:
+        | 'placed'
+        | 'confirmed'
+        | 'partially_shipped'
+        | 'shipped'
+        | 'partially_delivered'
+        | 'delivered'
+        | 'cancelled'
+        | 'returned';
+      totalPaise: number;
+      itemCount: number;
+      shipments: {
+        /** @enum {string} */
+        mode: 'pickup' | 'own_delivery' | 'courier';
+        /** @enum {string} */
+        status:
+          | 'awaiting_transfer'
+          | 'confirmed'
+          | 'packing'
+          | 'ready_for_pickup'
+          | 'ready_to_ship'
+          | 'awb_assigned'
+          | 'picked_up_by_courier'
+          | 'in_transit'
+          | 'out_for_delivery'
+          | 'delivered'
+          | 'delivery_failed'
+          | 'rescheduled'
+          | 'rejected_at_door'
+          | 'ndr'
+          | 'rto_initiated'
+          | 'rto_delivered'
+          | 'expired'
+          | 'cancelled';
+      }[];
+    };
+    OrderList: {
+      orders: components['schemas']['OrderSummary'][];
+    };
+    OrderDetail: {
+      id: string;
+      orderNo: string;
+      placedAt: string;
+      /** @enum {string} */
+      status:
+        | 'placed'
+        | 'confirmed'
+        | 'partially_shipped'
+        | 'shipped'
+        | 'partially_delivered'
+        | 'delivered'
+        | 'cancelled'
+        | 'returned';
+      totalPaise: number;
+      itemCount: number;
+      shipments: {
+        /** @enum {string} */
+        mode: 'pickup' | 'own_delivery' | 'courier';
+        /** @enum {string} */
+        status:
+          | 'awaiting_transfer'
+          | 'confirmed'
+          | 'packing'
+          | 'ready_for_pickup'
+          | 'ready_to_ship'
+          | 'awb_assigned'
+          | 'picked_up_by_courier'
+          | 'in_transit'
+          | 'out_for_delivery'
+          | 'delivered'
+          | 'delivery_failed'
+          | 'rescheduled'
+          | 'rejected_at_door'
+          | 'ndr'
+          | 'rto_initiated'
+          | 'rto_delivered'
+          | 'expired'
+          | 'cancelled';
+      }[];
+      subtotalMrpPaise: number;
+      subtotalPaise: number;
+      offerDiscountPaise: number;
+      couponDiscountPaise: number;
+      shippingPaise: number;
+      taxPaise: number;
+      /** @enum {string} */
+      paymentMode: 'prepaid' | 'cod';
+      paymentStatus: string | null;
+      couponCode: string | null;
+      address: {
+        name: string;
+        phone: string;
+        line1: string;
+        line2: string | null;
+        landmark: string | null;
+        city: string;
+        state: string;
+        pincode: string;
+      } | null;
+      items: {
+        id: string;
+        skuId: string;
+        productName: string;
+        skuTitle: string;
+        isKit: boolean;
+        components: {
+          title: string;
+          quantity: number;
+          selected: boolean;
+        }[];
+        quantity: number;
+        unitPricePaise: number;
+        mrpPaise: number;
+        offerDiscountPaise: number;
+        couponDiscountPaise: number;
+        lineTotalPaise: number;
+      }[];
+      shipmentDetails: {
+        id: string;
+        shipmentNo: string;
+        /** @enum {string} */
+        mode: 'pickup' | 'own_delivery' | 'courier';
+        /** @enum {string} */
+        status:
+          | 'awaiting_transfer'
+          | 'confirmed'
+          | 'packing'
+          | 'ready_for_pickup'
+          | 'ready_to_ship'
+          | 'awb_assigned'
+          | 'picked_up_by_courier'
+          | 'in_transit'
+          | 'out_for_delivery'
+          | 'delivered'
+          | 'delivery_failed'
+          | 'rescheduled'
+          | 'rejected_at_door'
+          | 'ndr'
+          | 'rto_initiated'
+          | 'rto_delivered'
+          | 'expired'
+          | 'cancelled';
+        location: {
+          name: string;
+          schoolName: string | null;
+          address: string;
+          phone: string | null;
+        };
+        etaMinDate: string | null;
+        etaMaxDate: string | null;
+        pickupWindow: {
+          readyDate: string;
+          collectBy: string;
+        } | null;
+        pickupCode: string | null;
+        pickupHint: string | null;
+        invoiceNo: string | null;
+        items: {
+          orderItemId: string;
+          quantity: number;
+        }[];
+        events: {
+          /** @enum {string} */
+          status:
+            | 'awaiting_transfer'
+            | 'confirmed'
+            | 'packing'
+            | 'ready_for_pickup'
+            | 'ready_to_ship'
+            | 'awb_assigned'
+            | 'picked_up_by_courier'
+            | 'in_transit'
+            | 'out_for_delivery'
+            | 'delivered'
+            | 'delivery_failed'
+            | 'rescheduled'
+            | 'rejected_at_door'
+            | 'ndr'
+            | 'rto_initiated'
+            | 'rto_delivered'
+            | 'expired'
+            | 'cancelled';
+          at: string;
+        }[];
+      }[];
+    };
+    OrderDetailResponse: {
+      order: components['schemas']['OrderDetail'];
+    };
+    Address: {
+      id: string;
+      label: string | null;
+      name: string;
+      phone: string;
+      line1: string;
+      line2: string | null;
+      landmark: string | null;
+      city: string;
+      state: string;
+      pincode: string;
+      isDefault: boolean;
+    };
+    AddressList: {
+      addresses: components['schemas']['Address'][];
     };
   };
   responses: never;

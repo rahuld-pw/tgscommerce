@@ -258,6 +258,11 @@ export const verificationCodes = pgTable(
     kind: codeKind('kind').notNull(),
     codeHash: text('code_hash').notNull(),
     hint: text('hint').notNull(),
+    /**
+     * Pickup codes only: the code encrypted (AES-256-GCM, key derived from CODE_PEPPER) so the
+     * customer can see it again on the order page (DECISIONS D-058). Staff verify against code_hash.
+     */
+    codeCipher: text('code_cipher'),
     expiresAt: tstz('expires_at'),
     attempts: integer('attempts').notNull().default(0),
     lockedUntil: tstz('locked_until'),

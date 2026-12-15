@@ -1,0 +1,95 @@
+import { createHmac } from 'node:crypto';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  createFakeProvider,
+  createRazorpayProvider,
+  fakeCheckoutSignature,
+  fakeSign,
+  parseRazorpayEvent,
+} from '../src';
+
+const hmac = (k: string, d: string) => createHmac('sha256', k).update(d).digest('hex');
+
+describe('razorpay adapter', () => {
+  const cfg = { keyId: 'rzp_test_x', keySecret: 'secret', webhookSecret: 'whsec' };
+
+  it('verifies checkout signatures as order_id|payment_id', () => {
+    const p = createRazorpayProvider(cfg);
+    const sig = hmac('secret', 'order_1|pay_1');
+    expect(p.verifyCheckout({ orderId: 'order_1', paymentId: 'pay_1', signature: sig })).toBe(true);
+    expect(p.verifyCheckout({ orderId: 'order_2', paymentId: 'pay_1', signature: sig })).toBe(false);
+    expect(p.verifyCheckout({ orderId: 'order_1', paymentId: 'pay_1', signature: 'zz' })).toBe(false);
+  });
+
+  it('verifies webhook signatures over the raw body', () => {
+    const p = createRazorpayProvider(cfg);
+    const body = '{"event":"payment.captured"}';
+    expect(p.verifyWebhook(body, hmac('whsec', body))).toBe(true);
+    expect(p.verifyWebhook(body + ' ', hmac('whsec', body))).toBe(false);
+    expect(p.verifyWebhook(body, null)).toBe(false);
+  });
+
+  it('creates orders with basic auth and checks the amount', async () => {
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as { amount: number };
+      return new Response(JSON.stringify({ id: 'order_9', amount: body.amount, currency: 'INR' }));
+    });
+    const p = createRazorpayProvider({ ...cfg, fetch: fetchMock as unknown as typeof fetch });
+    const o = await p.createOrder({ amountPaise: 12345, receipt: 'r1' });
+    expect(o).toEqual({ id: 'order_9', amountPaise: 12345, currency: 'INR' });
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe('https://api.razorpay.com/v1/orders');
+    expect((init?.headers as Record<string, string>).authorization).toBe(
+      'Basic ' + Buffer.from('rzp_test_x:secret').toString('base64'),
+    );
+  });
+
+  it('maps provider errors', async () => {
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ error: { code: 'BAD_REQUEST_ERROR', description: 'nope' } }), {
+          status: 400,
+        }),
+    );
+    const p = createRazorpayProvider({ ...cfg, fetch: fetchMock as unknown as typeof fetch });
+    await expect(p.createOrder({ amountPaise: 500, receipt: 'r' })).rejects.toThrow('nope');
+    await expect(p.createOrder({ amountPaise: 50, receipt: 'r' })).rejects.toThrow('at least');
+  });
+});
+
+describe('webhook parsing', () => {
+  it('reads payment events', () => {
+    const body = JSON.stringify({
+      event: 'payment.captured',
+      payload: { payment: { entity: { id: 'pay_1', order_id: 'order_1', amount: 999, method: 'upi' } } },
+    });
+    expect(parseRazorpayEvent(body, 'evt_1')).toMatchObject({
+      eventId: 'evt_1',
+      type: 'payment.captured',
+      providerOrderId: 'order_1',
+      providerPaymentId: 'pay_1',
+      amountPaise: 999,
+      method: 'upi',
+    });
+  });
+
+  it('falls back to a body hash for the event id and marks unknown events', () => {
+    const e = parseRazorpayEvent('{"event":"settlement.processed"}', null);
+    expect(e.type).toBe('other');
+    expect(e.eventId).toMatch(/^sha256:[0-9a-f]{64}$/);
+  });
+});
+
+describe('fake adapter', () => {
+  it('round-trips checkout and webhook signatures', async () => {
+    const p = createFakeProvider({ secret: 's3cret' });
+    const o = await p.createOrder({ amountPaise: 1000, receipt: 'x' });
+    expect(o.id).toMatch(/^fake_order_/);
+    const sig = fakeCheckoutSignature('s3cret', o.id, 'pay_x');
+    expect(p.verifyCheckout({ orderId: o.id, paymentId: 'pay_x', signature: sig })).toBe(true);
+    expect(p.verifyCheckout({ orderId: o.id, paymentId: 'pay_y', signature: sig })).toBe(false);
+    const body = '{"event":"payment.failed"}';
+    expect(p.verifyWebhook(body, fakeSign('s3cret', body))).toBe(true);
+    expect(p.verifyWebhook(body, fakeSign('other', body))).toBe(false);
+  });
+});

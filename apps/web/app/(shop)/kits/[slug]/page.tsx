@@ -68,6 +68,7 @@ export default async function KitPage({ params }: PageProps<'/kits/[slug]'>) {
           )}
         </div>
         <KitConfigurator
+          skuId={kit.kit.skuId}
           slug={slug}
           components={kit.kit.components}
           initial={initial}

@@ -1,0 +1,274 @@
+import { type Database, type Executor, schema, sql } from '@gk/db';
+import type { ItemAvailability } from '../availability';
+import type { AllocationPlan, AllocProblemCode, PlanShipment } from '../checkout/allocate';
+import { planCart } from '../checkout/plan';
+import { type CartQuote, quoteCart, type QuoteShipmentRequest } from '../pricing/quote';
+import { uuidArray } from '../sql';
+import { type Cart, type CartItem, cartItems, type CartOwner, findCart } from './index';
+
+export type CartLineProblem =
+  'inactive' | 'choose_location' | 'unknown_pincode' | AllocProblemCode | 'invalid_configuration';
+
+export interface CartLineView {
+  id: string;
+  skuId: string;
+  skuCode: string;
+  productName: string;
+  productSlug: string;
+  title: string;
+  imageKey: string | null;
+  isKit: boolean;
+  quantity: number;
+  fulfilment: 'pickup' | 'delivery';
+  pickupLocationId: string | null;
+  deselectedComponentIds: string[];
+  openBox: boolean | null;
+  /** What one unit costs now (after any live offer); null if the item can't be priced. */
+  unitPricePaise: number | null;
+  unitMrpPaise: number | null;
+  offerLabel: string | null;
+  /** Set when the price changed since the customer last saw it. */
+  priceChange: { fromPaise: number; toPaise: number } | null;
+  /** Availability for one unit at the cart's pincode (null when no pincode is set). */
+  availability: ItemAvailability | null;
+  problem: CartLineProblem | null;
+  /** The most that can be ordered for this line now. */
+  maxQuantity: number | null;
+}
+
+export interface CartView {
+  id: string | null;
+  pincode: string | null;
+  city: string | null;
+  state: string | null;
+  shipTogether: boolean;
+  couponCode: string | null;
+  lines: CartLineView[];
+  itemCount: number;
+  /** Shipments the order would be split into (only lines without problems). */
+  shipments: PlanShipment[];
+  plan: AllocationPlan | null;
+  /** Price of the lines that can be ordered, with delivery fees and the coupon. */
+  quote: CartQuote | null;
+  /** True when every line can be ordered as it stands. */
+  ready: boolean;
+}
+
+type SkuRow = {
+  id: string;
+  sku_code: string;
+  title: string;
+  product_name: string;
+  slug: string;
+  image_key: string | null;
+  is_kit: boolean;
+  active: boolean;
+};
+
+async function skuRows(db: Executor, ids: string[]): Promise<Map<string, SkuRow>> {
+  if (!ids.length) return new Map();
+  const rows = (await db.execute(sql`
+    select s.id, s.sku_code, s.title, p.name as product_name, p.slug,
+      (select storage_key from ${schema.productImages} i where i.product_id = p.id order by i.sort limit 1) as image_key,
+      exists (select 1 from ${schema.kits} k where k.sku_id = s.id) as is_kit,
+      (s.active and p.status = 'active') as active
+    from ${schema.skus} s join ${schema.products} p on p.id = s.product_id
+    where s.id = any(${uuidArray(ids)})`)) as unknown as SkuRow[];
+  return new Map(rows.map((r) => [r.id, r]));
+}
+
+const emptyView = (cart: Cart | null): CartView => ({
+  id: cart?.id ?? null,
+  pincode: cart?.pincode ?? null,
+  city: cart?.city ?? null,
+  state: null,
+  shipTogether: cart?.shipTogether ?? false,
+  couponCode: cart?.couponCode ?? null,
+  lines: [],
+  itemCount: 0,
+  shipments: [],
+  plan: null,
+  quote: null,
+  ready: false,
+});
+
+/** Shipments of a plan as quote requests (delivery taxed by the address state). */
+export function quoteShipments(
+  plan: AllocationPlan,
+  deliveryState: string | null,
+): QuoteShipmentRequest[] {
+  return plan.shipments.map((s) => ({
+    key: s.key,
+    mode: s.mode,
+    sellerLocationId: s.locationId,
+    placeOfSupplyState: s.mode === 'pickup' ? null : deliveryState,
+  }));
+}
+
+/**
+ * The cart as the customer should see it now: current prices (with a "price updated" note),
+ * availability at the pincode, problems per line, the shipment split and a full quote.
+ * Revalidates on every call (fresh stock) and stores the result on the lines
+ * (`unserviceable`, `last_seen_price_paise`), so the next view only reports new changes.
+ */
+export async function viewCart(
+  db: Database,
+  owner: CartOwner,
+  opts: { pincode?: string | null; userId?: string | null; now?: Date } = {},
+): Promise<CartView> {
+  const now = opts.now ?? new Date();
+  const cart = await findCart(db, owner);
+  if (!cart) return emptyView(null);
+  const items = await cartItems(db, cart.id);
+  const pincode = opts.pincode ?? cart.pincode;
+  if (pincode && pincode !== cart.pincode) {
+    await db
+      .update(schema.carts)
+      .set({ pincode, updatedAt: sql`now()` })
+      .where(sql`${schema.carts.id} = ${cart.id}`);
+  }
+  if (!items.length) return { ...emptyView(cart), pincode };
+
+  const skus = await skuRows(db, [...new Set(items.map((i) => i.skuId))]);
+  const priceable = items.filter((i) => skus.get(i.skuId)?.active);
+  const shelf = priceable.length
+    ? await quoteCart(db, {
+        lines: priceable.map((i) => ({
+          lineId: i.id,
+          skuId: i.skuId,
+          quantity: i.quantity,
+          deselectedComponentIds: i.deselectedComponentIds,
+        })),
+        now,
+      }).catch(() => null)
+    : null;
+  const unit = new Map<string, { price: number; mrp: number; label: string | null }>();
+  for (const l of shelf?.lines ?? []) {
+    unit.set(l.lineId, {
+      price: Math.round((l.grossPaise - l.offerDiscountPaise) / l.quantity),
+      mrp: l.unitMrpPaise,
+      label: l.offers[0]?.label ?? null,
+    });
+  }
+
+  let planned: Awaited<ReturnType<typeof planCart>> | null = null;
+  if (pincode) {
+    planned = await planCart(db, priceable, {
+      pincode,
+      shipTogether: cart.shipTogether,
+      now,
+      unitValue: (i) => unit.get(i.id)?.price ?? 0,
+    });
+  }
+  const problems = new Map(planned?.plan.problems.map((p) => [p.lineId, p]) ?? []);
+
+  const lines: CartLineView[] = items.map((i) => {
+    const s = skus.get(i.skuId);
+    const u = unit.get(i.id);
+    const a = planned?.availability.get(i.id) ?? null;
+    let problem: CartLineProblem | null = null;
+    if (!s?.active) problem = 'inactive';
+    else if (!pincode) problem = 'choose_location';
+    else if (planned && !planned.known) problem = 'unknown_pincode';
+    else if (a?.reason === 'invalid_configuration') problem = 'invalid_configuration';
+    else problem = problems.get(i.id)?.code ?? null;
+    const p = problems.get(i.id);
+    return {
+      id: i.id,
+      skuId: i.skuId,
+      skuCode: s?.sku_code ?? '',
+      productName: s?.product_name ?? '',
+      productSlug: s?.slug ?? '',
+      title: s?.title ?? '',
+      imageKey: s?.image_key ?? null,
+      isKit: s?.is_kit ?? false,
+      quantity: i.quantity,
+      fulfilment: i.fulfilment,
+      pickupLocationId: i.pickupLocationId,
+      deselectedComponentIds: i.deselectedComponentIds,
+      openBox: i.openBox,
+      unitPricePaise: u?.price ?? null,
+      unitMrpPaise: u?.mrp ?? null,
+      offerLabel: u?.label ?? null,
+      priceChange:
+        u && i.lastSeenPricePaise != null && i.lastSeenPricePaise !== u.price
+          ? { fromPaise: i.lastSeenPricePaise, toPaise: u.price }
+          : null,
+      availability: a,
+      problem,
+      maxQuantity: p ? p.maxQuantity : (a?.maxQuantity ?? null),
+    };
+  });
+
+  // The quote covers the lines that can be ordered, split into the planned shipments.
+  let summary: CartQuote | null = null;
+  const plan = planned?.plan ?? null;
+  const okIds = new Set(lines.filter((l) => !l.problem).map((l) => l.id));
+  if (plan && okIds.size) {
+    const parts = plan.parts.filter((p) => okIds.has(p.lineId));
+    const used = new Set(parts.map((p) => p.shipmentKey));
+    const shipments = quoteShipments(
+      { ...plan, shipments: plan.shipments.filter((s) => used.has(s.key)) },
+      planned!.state,
+    );
+    const byId = new Map(items.map((i) => [i.id, i]));
+    summary = await quoteCart(db, {
+      lines: parts.map((p, n) => ({
+        lineId: `${p.lineId}#${n}`,
+        skuId: p.skuId,
+        quantity: p.quantity,
+        deselectedComponentIds: byId.get(p.lineId)!.deselectedComponentIds,
+        shipmentKey: p.shipmentKey,
+      })),
+      couponCode: cart.couponCode,
+      userId: opts.userId ?? null,
+      shipments,
+      now,
+    });
+  }
+
+  await remember(db, items, lines);
+
+  const okShipmentKeys = new Set(
+    plan?.parts.filter((p) => okIds.has(p.lineId)).map((p) => p.shipmentKey) ?? [],
+  );
+  return {
+    id: cart.id,
+    pincode,
+    city: planned?.city ?? cart.city,
+    state: planned?.state ?? null,
+    shipTogether: cart.shipTogether,
+    couponCode: cart.couponCode,
+    lines,
+    itemCount: items.reduce((n, i) => n + i.quantity, 0),
+    shipments: plan?.shipments.filter((s) => okShipmentKeys.has(s.key)) ?? [],
+    plan,
+    quote: summary,
+    ready: lines.length > 0 && lines.every((l) => !l.problem),
+  };
+}
+
+/** Store what the customer has now seen: current price and serviceability per line. */
+async function remember(db: Executor, items: CartItem[], lines: CartLineView[]) {
+  const byId = new Map(lines.map((l) => [l.id, l]));
+  for (const i of items) {
+    const l = byId.get(i.id)!;
+    const unserviceable = !!l.problem && l.problem !== 'choose_location';
+    const seen = l.unitPricePaise ?? i.lastSeenPricePaise;
+    if (unserviceable === i.unserviceable && seen === i.lastSeenPricePaise) continue;
+    await db
+      .update(schema.cartItems)
+      .set({ unserviceable, lastSeenPricePaise: seen })
+      .where(sql`${schema.cartItems.id} = ${i.id}`);
+  }
+}
+
+/** Number of units in the owner's cart (header badge). */
+export async function cartCount(db: Executor, owner: CartOwner): Promise<number> {
+  const cart = await findCart(db, owner);
+  if (!cart) return 0;
+  const [r] = (await db.execute(
+    sql`select coalesce(sum(quantity), 0)::int as n from ${schema.cartItems} where cart_id = ${cart.id}`,
+  )) as unknown as { n: number }[];
+  return r?.n ?? 0;
+}

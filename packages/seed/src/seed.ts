@@ -677,6 +677,7 @@ export async function seed({
     ['code_max_attempts', 5, 'Pickup/OTP verification attempts before lock'],
     ['code_lock_minutes', 15, 'Lock duration after too many attempts'],
     ['delivery_otp_ttl_minutes', 240, 'Delivery OTP validity'],
+    ['consolidation_transfer_days', 2, 'Days a ship-together transfer adds to the delivery ETA'],
   ];
   for (const [key, value, description] of settings) {
     await db

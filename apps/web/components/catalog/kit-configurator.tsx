@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { ItemAvailability, KitComponentView, KitQuote } from '@gk/core';
-import { Button } from '@gk/ui';
+import { AddToCart } from '@/components/cart/add-to-cart';
 import { formatInr } from '@/lib/catalog-format';
 import { format, t } from '@/lib/i18n';
 import { FulfilmentOptions } from './fulfilment-options';
@@ -10,6 +10,7 @@ import { Price } from './price';
 
 type Props = {
   slug: string;
+  skuId: string;
   components: KitComponentView[];
   initial: Pick<KitQuote, 'pricePaise' | 'mrpPaise' | 'offer'>;
   initialAvailability: ItemAvailability | undefined;
@@ -22,6 +23,7 @@ type Props = {
  */
 export function KitConfigurator({
   slug,
+  skuId,
   components,
   initial,
   initialAvailability,
@@ -138,12 +140,15 @@ export function KitConfigurator({
         </h2>
         <FulfilmentOptions item={availability} pincode={pincode} />
       </section>
-      <div>
-        <Button size="lg" disabled>
-          {t.catalog.addToCart}
-        </Button>
-        <p className="mt-1 text-xs text-ink-500">{t.catalog.cartSoon}</p>
-      </div>
+      <AddToCart
+        key={removed.join(',')}
+        skuId={skuId}
+        availability={availability}
+        pincode={pincode}
+        deselected={removed}
+        seenPricePaise={quote.offer?.pricePaise ?? quote.pricePaise}
+        disabled={loading || failed}
+      />
     </div>
   );
 }

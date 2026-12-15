@@ -4,12 +4,17 @@ import path from 'node:path';
 import type { AdminContext } from '@gk/core';
 import { createGeoProvider, type GeoProvider } from '@gk/geo';
 import type { SessionUser } from '@gk/auth';
+import { createPayments, type PaymentProvider } from '@gk/payments';
 import { createStorage, type StorageProvider } from '@gk/storage';
 import { clientInfo } from './auth';
 import { db } from './db';
 import { env } from './env';
 
-const g = globalThis as unknown as { __gkGeo?: GeoProvider; __gkStorage?: StorageProvider };
+const g = globalThis as unknown as {
+  __gkGeo?: GeoProvider;
+  __gkStorage?: StorageProvider;
+  __gkPayments?: PaymentProvider;
+};
 
 /** Repo root (holds pnpm-workspace.yaml); relative STORAGE_LOCAL_DIR resolves against it. */
 function repoRoot(): string {
@@ -29,6 +34,11 @@ export function geo(): GeoProvider {
 export function storage(): StorageProvider {
   g.__gkStorage ??= createStorage(env(), repoRoot());
   return g.__gkStorage;
+}
+
+export function payments(): PaymentProvider {
+  g.__gkPayments ??= createPayments(env());
+  return g.__gkPayments;
 }
 
 /** Admin-service context for the signed-in staff user (permissions are checked by the service). */
