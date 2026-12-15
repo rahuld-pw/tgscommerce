@@ -5,7 +5,7 @@ import { logger } from '@gk/logger';
 
 /**
  * VPS worker: runs scheduled/background jobs with pg-boss. On Vercel the same jobs are
- * triggered by Vercel Cron hitting /api/v1/cron/<job> instead (Phase 3).
+ * triggered by Vercel Cron hitting /api/v1/cron/<job> instead.
  */
 const rootEnv = new URL('../../../.env', import.meta.url).pathname;
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);

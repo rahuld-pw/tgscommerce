@@ -9,11 +9,30 @@ import { adminContext } from './services';
 export type FormState = { ok: boolean; message: string; errors?: string[]; at: number } | null;
 
 /** Run an admin mutation from a form; permission checks happen inside the core service. */
-export async function runAdmin(
+export function runAdmin(
   fn: (ctx: AdminContext) => Promise<string | void>,
   revalidate: string[] = ['/admin'],
 ): Promise<FormState> {
-  const user = await requirePanel('admin', '/admin');
+  return runPanelAction('admin', fn, revalidate);
+}
+
+/**
+ * Store-panel mutation (staff, managers, admins). Location-level permissions are checked by
+ * the core inventory services.
+ */
+export function runStore(
+  fn: (ctx: AdminContext) => Promise<string | void>,
+  revalidate: string[] = ['/store', '/admin'],
+): Promise<FormState> {
+  return runPanelAction('store', fn, revalidate);
+}
+
+async function runPanelAction(
+  panel: 'admin' | 'store',
+  fn: (ctx: AdminContext) => Promise<string | void>,
+  revalidate: string[],
+): Promise<FormState> {
+  const user = await requirePanel(panel, `/${panel}`);
   const ctx = await adminContext(user);
   try {
     const message = (await fn(ctx)) ?? 'Saved';
@@ -28,7 +47,7 @@ export async function runAdmin(
         errors: e.issues.map((i) => `${i.path.join('.') || 'form'}: ${i.message}`),
         at: Date.now(),
       };
-    logger.error({ err: e }, 'admin action failed');
+    logger.error({ err: e, panel }, 'panel action failed');
     return { ok: false, message: 'Something went wrong', at: Date.now() };
   }
 }

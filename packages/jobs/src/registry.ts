@@ -1,3 +1,4 @@
+import { expireReservations, reconcileInventory } from '@gk/core';
 import type { Database } from '@gk/db';
 import { sql } from '@gk/db';
 import type { Logger } from '@gk/logger';
@@ -18,8 +19,8 @@ export interface JobDefinition {
 }
 
 /**
- * All scheduled jobs. Phase 3 adds reservation expiry, Phase 7 tracking polls, Phase 9 the
- * notification outbox. Keep handlers idempotent: they may run twice (cron + retry).
+ * All scheduled jobs. Phase 7 adds tracking polls, Phase 9 the notification outbox.
+ * Keep handlers idempotent: they may run twice (cron + retry).
  */
 export const jobs: JobDefinition[] = [
   {
@@ -31,6 +32,28 @@ export const jobs: JobDefinition[] = [
         sql`delete from rate_limits where window_start < now() - interval '1 day'`,
       );
       return { prunedRateLimits: deleted.count };
+    },
+  },
+  {
+    name: 'reservation-expiry',
+    cron: '* * * * *',
+    description: 'Releases stock held by unpaid checkouts past their expiry (SPEC §6).',
+    async run({ db, now, log }) {
+      const res = await expireReservations(db, { now });
+      if (res.expired) log.info(res, 'reservations expired');
+      return res;
+    },
+  },
+  {
+    name: 'inventory-reconcile',
+    cron: '30 2 * * *',
+    description: 'Nightly check that stock levels match the ledger and in-transit transfers.',
+    async run({ db, log }) {
+      const res = await reconcileInventory(db);
+      if (res.ledgerMismatches || res.inTransitMismatches) {
+        log.error(res, 'inventory levels do not reconcile; run the admin check');
+      }
+      return { ...res };
     },
   },
 ];

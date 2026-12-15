@@ -22,6 +22,8 @@ export function AdminForm({
   variant = 'primary',
   encType,
   resetOnSuccess = false,
+  submitName,
+  submitValue,
 }: {
   action: Action;
   children: ReactNode;
@@ -31,6 +33,9 @@ export function AdminForm({
   encType?: 'multipart/form-data';
   /** Clear the fields after a successful save (forms that add a new row). */
   resetOnSuccess?: boolean;
+  /** name/value sent with the main button (forms with several submit buttons). */
+  submitName?: string;
+  submitValue?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, null);
   const ref = useRef<HTMLFormElement>(null);
@@ -41,14 +46,22 @@ export function AdminForm({
   // (`action` still works without JavaScript).
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const fd = new FormData(e.currentTarget);
+    // Keep the clicked button's name/value (forms with more than one submit button).
+    const submitter = (e.nativeEvent as SubmitEvent).submitter;
+    const fd = new FormData(e.currentTarget, submitter);
     startTransition(() => formAction(fd));
   };
   return (
     <form ref={ref} action={formAction} onSubmit={onSubmit} className={className} encType={encType}>
       {children}
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" variant={variant} disabled={pending}>
+        <Button
+          type="submit"
+          variant={variant}
+          disabled={pending}
+          name={submitName}
+          value={submitValue}
+        >
           {pending ? 'Saving…' : submitLabel}
         </Button>
         {state && (

@@ -93,6 +93,9 @@ importers:
       '@gk/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@gk/jobs':
+        specifier: workspace:*
+        version: link:../../packages/jobs
       '@gk/logger':
         specifier: workspace:*
         version: link:../../packages/logger
@@ -409,6 +412,9 @@ importers:
 
   packages/jobs:
     dependencies:
+      '@gk/core':
+        specifier: workspace:*
+        version: link:../core
       '@gk/db':
         specifier: workspace:*
         version: link:../db
@@ -6876,9 +6882,7 @@ snapshots:
       metro-config: 0.88.2
     transitivePeerDependencies:
       - '@babel/core'
-      - bufferutil
       - supports-color
-      - utf-8-validate
 
   '@react-native/normalize-colors@0.88.1': {}
 

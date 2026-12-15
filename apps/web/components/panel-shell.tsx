@@ -27,7 +27,7 @@ export function PanelShell({
           ))}
         </ul>
       </aside>
-      <div>{children}</div>
+      <div className="min-w-0">{children}</div>
     </div>
   );
 }

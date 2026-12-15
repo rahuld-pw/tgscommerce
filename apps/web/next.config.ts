@@ -22,6 +22,7 @@ const nextConfig: NextConfig = {
     '@gk/geo',
     '@gk/storage',
     '@gk/pricing',
+    '@gk/jobs',
   ],
   serverExternalPackages: ['pino', 'postgres'],
   poweredByHeader: false,

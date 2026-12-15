@@ -1,41 +1,49 @@
-import { schema, sql, withUserContext } from '@gk/db';
-import { Card, CardTitle } from '@gk/ui';
-import { requirePanel } from '@/server/auth';
-import { db } from '@/server/db';
+import Link from 'next/link';
+import type { Route } from 'next';
+import { inventorySummary } from '@gk/core';
+import { Badge, Card, CardTitle } from '@gk/ui';
+import { t } from '@/lib/i18n';
+import { pageStore } from '@/server/admin-page';
 
 export default async function StoreOverview() {
-  const user = await requirePanel('store', '/store');
-  // RLS limits inventory rows to the user's own store(s); admins see every location.
-  const rows = await withUserContext(db(), { userId: user.userId }, (tx) =>
-    tx
-      .select({
-        locationId: schema.inventoryLevels.locationId,
-        name: schema.locations.name,
-        skus: sql<number>`count(*)::int`,
-        units: sql<number>`sum(${schema.inventoryLevels.onHand})::int`,
-      })
-      .from(schema.inventoryLevels)
-      .innerJoin(
-        schema.locations,
-        sql`${schema.locations.id} = ${schema.inventoryLevels.locationId}`,
-      )
-      .groupBy(schema.inventoryLevels.locationId, schema.locations.name)
-      .orderBy(schema.locations.name),
-  );
+  const { ctx } = await pageStore();
+  const rows = await inventorySummary(ctx);
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Store overview</h1>
-      {rows.map((r) => (
-        <Card key={r.locationId} data-testid="store-card">
-          <CardTitle>{r.name}</CardTitle>
-          <p className="mt-1 text-sm text-ink-700">
-            {r.skus} SKUs in stock · {r.units} units on hand
-          </p>
-        </Card>
-      ))}
-      <p className="text-sm text-ink-500">
-        Order queue, packing and pickup verification arrive in Phase 6.
-      </p>
+      <h1 className="text-2xl font-semibold">{t.store.chooseLocation}</h1>
+      {!rows.length && <p className="text-sm text-ink-500">{t.store.noLocations}</p>}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {rows.map((r) => (
+          <Link key={r.locationId} href={`/store/${r.locationId}` as Route} className="block">
+            <Card data-testid="store-card" className="h-full hover:border-brand-500">
+              <CardTitle>
+                {r.code} · {r.name}
+              </CardTitle>
+              <p className="mt-1 text-sm text-ink-700">
+                {r.skus} {t.inventory.skus} · {r.units} {t.inventory.units.toLowerCase()}
+                {r.inTransitIn ? ` · ${r.inTransitIn} ${t.inventory.inTransit.toLowerCase()}` : ''}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {r.lowStock > 0 && (
+                  <Badge tone="warning">
+                    {t.inventory.lowStock}: {r.lowStock}
+                  </Badge>
+                )}
+                {r.pendingTransfers > 0 && (
+                  <Badge tone="info">
+                    {t.inventory.openTransfers}: {r.pendingTransfers}
+                  </Badge>
+                )}
+                {r.openCounts > 0 && (
+                  <Badge>
+                    {t.inventory.openCounts}: {r.openCounts}
+                  </Badge>
+                )}
+              </div>
+            </Card>
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }

@@ -9,8 +9,11 @@ export function Field({
   type = 'text',
   required,
   hint,
+  id: idProp,
   ...rest
 }: {
+  /** Needed when the same field name appears more than once on a page. */
+  id?: string;
   name: string;
   label: string;
   defaultValue?: string | number | null;
@@ -21,7 +24,7 @@ export function Field({
   placeholder?: string;
   step?: string;
 }) {
-  const id = `f-${name}`;
+  const id = idProp ?? `f-${name}`;
   return (
     <div className="space-y-1">
       <Label htmlFor={id}>{label}</Label>

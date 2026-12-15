@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./registry": "./src/registry.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",
@@ -12,6 +13,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@gk/core": "workspace:*",
     "@gk/db": "workspace:*",
     "@gk/logger": "workspace:*",
     "pg-boss": "12.42.0"

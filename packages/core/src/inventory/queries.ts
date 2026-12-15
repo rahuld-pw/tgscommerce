@@ -615,3 +615,30 @@ export async function reconcileInventory(db: Database): Promise<ReconcileResult>
     return { ledgerMismatches: Number(a?.n ?? 0), inTransitMismatches: Number(b?.n ?? 0) };
   });
 }
+
+/** Active locations a transfer can come from or go to (names and codes are public). */
+export async function transferPartners(db: Database) {
+  return db
+    .select({
+      id: schema.locations.id,
+      code: schema.locations.code,
+      name: schema.locations.name,
+      type: schema.locations.type,
+    })
+    .from(schema.locations)
+    .where(sql`${schema.locations.active}`)
+    .orderBy(schema.locations.type, schema.locations.name);
+}
+
+/** Active categories for scoping a stock count, in tree order. */
+export async function countCategories(db: Database) {
+  return db
+    .select({
+      id: schema.categories.id,
+      name: schema.categories.name,
+      path: schema.categories.path,
+    })
+    .from(schema.categories)
+    .where(sql`${schema.categories.active}`)
+    .orderBy(schema.categories.path);
+}

@@ -18,6 +18,7 @@
     "@gk/db": "workspace:*",
     "@gk/geo": "workspace:*",
     "@gk/i18n": "workspace:*",
+    "@gk/jobs": "workspace:*",
     "@gk/logger": "workspace:*",
     "@gk/pricing": "workspace:*",
     "@gk/storage": "workspace:*",
