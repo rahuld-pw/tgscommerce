@@ -43,7 +43,7 @@ export async function SiteHeader() {
             {t.catalog.search}
           </button>
         </form>
-        <nav aria-label="Main" className="ml-auto flex items-center gap-3 text-sm">
+        <nav aria-label="Main" className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <Link href="/schools" className="hover:underline">
             {t.catalog.schools}
           </Link>
@@ -75,7 +75,7 @@ export async function SiteHeader() {
           </Link>
           {user ? (
             <>
-              <Link href="/account/orders" className="hover:underline">
+              <Link href="/account/orders" className="hidden hover:underline sm:inline">
                 {t.nav.orders}
               </Link>
               <Link href="/account" className="hover:underline">

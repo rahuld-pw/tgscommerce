@@ -19,3 +19,15 @@ export async function choosePincode(page: Page, pincode: string) {
 }
 
 export const unique = () => `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
+
+/** A fresh customer number per run (OTP requests are rate-limited per phone). */
+export const freshPhone = () => `9${String(Math.floor(Math.random() * 1e9)).padStart(9, '0')}`;
+
+/** Phone OTP login with the fake provider; lands on `next`. */
+export async function customerLogin(page: Page, phone: string, next?: string) {
+  if (next) await page.goto(`/login?next=${encodeURIComponent(next)}`);
+  await page.getByLabel('Mobile number').fill(phone);
+  await page.getByRole('button', { name: 'Send OTP' }).click();
+  await page.getByLabel('Enter the 6-digit OTP').fill(process.env.FAKE_OTP_CODE ?? '123456');
+  await page.getByRole('button', { name: 'Verify and continue' }).click();
+}

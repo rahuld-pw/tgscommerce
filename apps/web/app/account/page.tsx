@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Badge, Card, CardTitle } from '@gk/ui';
+import { t } from '@/lib/i18n';
 import { requireUser } from '@/server/auth';
 
 export const metadata: Metadata = { title: 'Account' };
@@ -26,6 +28,9 @@ export default async function AccountPage() {
           ))}
         </dd>
       </dl>
+      <Link href="/account/orders" className="text-brand-700 text-sm underline">
+        {t.nav.orders}
+      </Link>
     </Card>
   );
 }

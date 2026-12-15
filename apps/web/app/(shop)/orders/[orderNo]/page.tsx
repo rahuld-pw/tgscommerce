@@ -86,6 +86,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
               <div
                 className="h-40 w-40 bg-white"
                 aria-label={t.orders.pickupCode}
+                data-testid="pickup-qr"
                 role="img"
                 dangerouslySetInnerHTML={{ __html: qr.get(s.id) ?? '' }}
               />
