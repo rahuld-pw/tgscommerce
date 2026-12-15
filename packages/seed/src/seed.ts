@@ -151,6 +151,7 @@ export async function seed({
       parentId: c.parent ? sid(`cat:${c.parent}`) : null,
       path: catPath(c.key),
       sort: c.sort,
+      returnPolicy: c.returnPolicy ?? 'damaged_or_wrong',
     };
     await db
       .insert(schema.categories)

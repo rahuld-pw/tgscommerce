@@ -9,6 +9,7 @@ export interface SeedCategory {
   slug: string;
   parent?: string;
   sort: number;
+  returnPolicy?: 'damaged_or_wrong' | 'unused_with_tags' | 'none';
 }
 
 export const categories: SeedCategory[] = [
@@ -18,7 +19,13 @@ export const categories: SeedCategory[] = [
   { key: 'stationery', name: 'Stationery', slug: 'stationery', sort: 2 },
   { key: 'notebooks', name: 'Notebooks', slug: 'notebooks', parent: 'stationery', sort: 1 },
   { key: 'writing', name: 'Writing & Drawing', slug: 'writing', parent: 'stationery', sort: 2 },
-  { key: 'uniforms', name: 'Dress / Uniforms', slug: 'uniforms', sort: 3 },
+  {
+    key: 'uniforms',
+    name: 'Dress / Uniforms',
+    slug: 'uniforms',
+    sort: 3,
+    returnPolicy: 'unused_with_tags',
+  },
   { key: 'kits', name: 'Educational Kits', slug: 'kits', sort: 4 },
   { key: 'accessories', name: 'Bags & Accessories', slug: 'accessories', sort: 5 },
 ];

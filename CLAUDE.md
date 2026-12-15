@@ -5,7 +5,7 @@ Requirements: `docs/SPEC.md`. Plan, schema, state machines: `docs/PLAN.md`. Assu
 
 ## Current status
 
-- Plan approved 2026-12-14. **Phase 1 (Foundation) done.** Next: Phase 2 (Catalog and locations).
+- Plan approved 2026-12-14. **Phase 1 (Foundation) and Phase 2 (Catalog and locations) done.** Next: Phase 3 (Inventory). QA checklists: `docs/qa/`.
 - Build one phase at a time (SPEC §11). Each phase ends with typecheck + lint + tests, seed refresh, and a manual QA checklist.
 - Open item: real launch cities (seed uses placeholders, DECISIONS D-012).
 
@@ -37,6 +37,16 @@ Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 5
 - Seed data: `packages/seed` (deterministic ids via `sid()`, idempotent). Staff password: `SEED_STAFF_PASSWORD`; demo customer `+919900000001`, OTP = `FAKE_OTP_CODE`.
 - Jobs: add a `JobDefinition` to `packages/jobs/src/registry.ts` (cron in IST, handler idempotent).
 - Next.js 16: middleware is `proxy.ts`; route types via `next typegen`; read `node_modules/next/dist/docs` before using unfamiliar APIs.
+
+## How things are wired (Phase 2)
+
+- Admin writes: `adminTx(ctx, permission, (tx, audit) => …)` in `packages/core/src/admin/tx.ts` (assertCan → RLS-scoped tx → `mapDbError`; call `audit()` for every change). Web server actions wrap it with `runAdmin()` (`apps/web/server/admin-action.ts`), which returns form state and revalidates. Permissions live in `packages/core/src/authz.ts`.
+- Passing a list of ids into raw `sql`: use `uuidArray(ids)` from `@gk/core` (Drizzle expands JS arrays to `($1,$2)`).
+- Storefront location: `currentLocation()` in `apps/web/server/location.ts` (cookie `gk_loc` → default address → none). Location-dependent API responses are CDN-cacheable only when the pincode is in the URL (DECISIONS D-030).
+- REST: response schemas in `packages/validators/src/api.ts` (with `.meta({ id })`) → `/api/v1/openapi.json`. After changing them run `pnpm --filter @gk/api-client generate` (CI fails if stale). `apps/web/server/api-contract.ts` asserts core types match.
+- CSV import/export: `packages/core/src/admin/csv.ts` (rupees + GST %, all-or-nothing, D-032). Pincode dataset: `pnpm --filter @gk/core pincodes:import <csv> [--dry-run]`.
+- Env added: `GEO_PROVIDER` (none|nominatim|google), `NOMINATIM_URL`, `GOOGLE_MAPS_API_KEY`, `STORAGE_PROVIDER` (local|supabase), `STORAGE_LOCAL_DIR`, `STORAGE_BUCKET`.
+- E2E helpers in `apps/web/e2e/helpers.ts` (`staffLogin`, `choosePincode`).
 
 ## Non-negotiable domain rules
 
