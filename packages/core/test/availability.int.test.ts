@@ -131,10 +131,7 @@ describe('resolveAvailability (seeded DB)', () => {
       (await resolveAvailability(db, [{ skuId: sku('eraser') }], '560094', opts)).items[0]!
         .serviceable,
     ).toBe(true);
-    await db
-      .update(schema.inventoryLevels)
-      .set({ onHand: 0 })
-      .where(sql`${schema.inventoryLevels.skuId} = ${sku('eraser')}`);
+    await setStock('eraser', {}, { keepCache: true });
     expect(
       (await resolveAvailability(db, [{ skuId: sku('eraser') }], '560094', opts)).items[0]!
         .serviceable,

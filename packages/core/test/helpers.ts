@@ -17,18 +17,48 @@ import { invalidateServiceable, invalidateStock } from '../src';
 const LOCS = ['cwh-blr', 'store-blr-north', 'store-blr-south', 'store-mys'] as const;
 export type LocKey = (typeof LOCS)[number];
 
-/** Force exact stock for a SKU at every location (unlisted locations → 0) and drop caches. */
-export async function setStock(skuKey: string, qty: Partial<Record<LocKey, number>>) {
+/**
+ * Force exact stock for a SKU at every location (unlisted locations → 0) and drop caches.
+ * Writes balancing ledger rows so the levels still reconcile with the ledger.
+ */
+export async function setStock(
+  skuKey: string,
+  qty: Partial<Record<LocKey, number>>,
+  opts: { keepCache?: boolean } = {},
+) {
   for (const l of LOCS) {
     const onHand = qty[l] ?? 0;
-    await db
-      .insert(schema.inventoryLevels)
-      .values({ skuId: sku(skuKey), locationId: loc(l), onHand, reserved: 0 })
-      .onConflictDoUpdate({
-        target: [schema.inventoryLevels.skuId, schema.inventoryLevels.locationId],
-        set: { onHand, reserved: 0 },
-      });
+    await db.transaction(async (tx) => {
+      const [cur] = (await tx.execute(sql`
+        select on_hand, reserved from inventory_levels
+        where sku_id = ${sku(skuKey)} and location_id = ${loc(l)} for update`)) as unknown as {
+        on_hand: number;
+        reserved: number;
+      }[];
+      const dOn = onHand - (cur?.on_hand ?? 0);
+      const dRes = -(cur?.reserved ?? 0);
+      await tx
+        .insert(schema.inventoryLevels)
+        .values({ skuId: sku(skuKey), locationId: loc(l), onHand, reserved: 0 })
+        .onConflictDoUpdate({
+          target: [schema.inventoryLevels.skuId, schema.inventoryLevels.locationId],
+          set: { onHand, reserved: 0 },
+        });
+      if (dOn || dRes) {
+        await tx.insert(schema.inventoryMovements).values({
+          skuId: sku(skuKey),
+          locationId: loc(l),
+          type: 'adjustment',
+          qtyOnHandDelta: dOn,
+          qtyReservedDelta: dRes,
+          refType: 'adjustment',
+          reason: 'test setStock',
+          actorType: 'system',
+        });
+      }
+    });
   }
+  if (opts.keepCache) return;
   invalidateStock();
   invalidateServiceable();
 }

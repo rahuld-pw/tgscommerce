@@ -8,6 +8,7 @@ import {
   pgTable,
   primaryKey,
   text,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { createdAt, id, timestamps, tstz } from './_helpers';
@@ -43,6 +44,10 @@ export const inventoryLevels = pgTable(
   (t) => [
     primaryKey({ columns: [t.skuId, t.locationId] }),
     index('inventory_levels_location_idx').on(t.locationId),
+    // Low-stock lookups (PLAN §B.5).
+    index('inventory_levels_low_idx')
+      .on(t.locationId)
+      .where(sql`${t.onHand} - ${t.reserved} <= ${t.reorderLevel} and ${t.reorderLevel} > 0`),
     check(
       'inventory_levels_non_negative',
       sql`${t.onHand} >= 0 and ${t.reserved} >= 0 and ${t.inTransitIn} >= 0`,
@@ -198,7 +203,7 @@ export const stockTransferItems = pgTable(
     discrepancyNote: text('discrepancy_note'),
   },
   (t) => [
-    index('stock_transfer_items_transfer_idx').on(t.transferId),
+    uniqueIndex('stock_transfer_items_sku_uq').on(t.transferId, t.skuId),
     check('stock_transfer_items_qty', sql`${t.qtyRequested} > 0`),
   ],
 );
@@ -235,7 +240,10 @@ export const stockCountItems = pgTable(
     countedQty: integer('counted_qty'),
     variance: integer('variance').generatedAlwaysAs(sql`counted_qty - system_qty`),
   },
-  (t) => [index('stock_count_items_count_idx').on(t.countId)],
+  (t) => [
+    uniqueIndex('stock_count_items_sku_uq').on(t.countId, t.skuId),
+    check('stock_count_items_counted', sql`${t.countedQty} is null or ${t.countedQty} >= 0`),
+  ],
 );
 
 export const kitAssemblies = pgTable(
@@ -253,5 +261,8 @@ export const kitAssemblies = pgTable(
     actorId: uuid('actor_id').references(() => profiles.id),
     createdAt: createdAt(),
   },
-  (t) => [check('kit_assemblies_qty', sql`${t.quantity} <> 0`)],
+  (t) => [
+    check('kit_assemblies_qty', sql`${t.quantity} <> 0`),
+    index('kit_assemblies_location_idx').on(t.locationId, t.createdAt),
+  ],
 );

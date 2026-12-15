@@ -15,3 +15,4 @@ export * from './admin/images';
 export * from './admin/csv';
 export * from './locations/pincode-import';
 export * from './admin/queries';
+export * from './inventory';
