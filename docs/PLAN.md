@@ -348,7 +348,7 @@ Recomputed after every shipment transition, in the same transaction:
 
 - **Checkout session**: `open → payment_pending → paid | expired | failed`. `paid` happens exactly once (webhook or verified callback, whichever first, idempotent on `provider_payment_id`).
 - **Reservation**: `active → committed | released | expired`.
-- **Transfer**: `requested → approved → dispatched → received`, `requested|approved → cancelled`. Dispatch: source `on_hand −` (transfer_out), dest `in_transit_in +`. Receive: dest `on_hand +` (transfer_in) by received qty; discrepancy note required if `qty_received ≠ qty_dispatched`.
+- **Transfer**: `requested → approved → dispatched → received`, `requested|approved → cancelled`. Approve: source `reserved +` requested qty (reservation). Dispatch: release that hold, source `on_hand −` dispatched qty (transfer_out), dest `in_transit_in +`. Receive: dest `on_hand +` (transfer_in) by received qty, `in_transit_in −` dispatched; discrepancy note required if `qty_received ≠ qty_dispatched`. Cancel after approval releases the hold (DECISIONS D-036).
 - **Return**: `requested → approved | rejected`, `approved → picked_up → received → refunded`. Open-box/cancellation returns start at `received`/`approved`.
 - **Refund**: `pending → processing → processed | failed` (retry job for failed).
 - **Stock count**: `draft → submitted → approved | rejected`; approval posts `adjustment` movements for variances.

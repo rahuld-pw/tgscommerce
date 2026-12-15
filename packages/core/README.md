@@ -1,3 +1,12 @@
 # @gk/core
 
-Server-only domain services: locations & serviceability, `resolveAvailability`, catalogue queries and search, catalogue/location admin, CSV import/export, pincode loader. Later phases add inventory, orders and shipments here.
+Server-only domain services: locations & serviceability, `resolveAvailability`, catalogue queries and search, catalogue/location admin, CSV import/export, pincode loader, and inventory (Phase 3). Later phases add checkout, orders and shipments.
+
+## Inventory (`src/inventory`)
+
+- `applyMoves(tx, moves, actor)` is the only code that changes `inventory_levels`: rows locked in (sku, location) order, conditional update keeping `on_hand ≥ reserved ≥ 0`, one append-only `inventory_movements` row per on-hand/reserved change.
+- Operations (each checks the actor's role at the location, then runs on the service path with an audit row): `receiveStock`, `adjustStock` (correction/damage), `setReorderLevel`, transfers (`requestTransfer` → `approveTransfer` → `dispatchTransfer` → `receiveTransfer`, `cancelTransfer`), counts (`startCount`, `recordCounts`, `addCountItem`, `submitCount`, `decideCount`), `assembleKits`.
+- Reservations for checkout (Phase 4) run inside the caller's transaction: `expandKitLines`, `reserveStock`, `releaseReservations`; `expireReservations` is the job. Call `stockChanged(skuIds)` after commit.
+- Reads (`locationStock`, `listMovements`, `reorderReport`, `listTransfers`, `transferDetail`, `listCounts`, `countDetail`, `kitBuildOptions`, `inventorySummary`) run under the actor's RLS context. `reconcileInventory(db)` compares levels with the ledger.
+
+Tests: `pnpm --filter @gk/core test` (needs Postgres; includes a parallel oversell test).

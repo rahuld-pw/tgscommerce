@@ -5,7 +5,7 @@ Requirements: `docs/SPEC.md`. Plan, schema, state machines: `docs/PLAN.md`. Assu
 
 ## Current status
 
-- Plan approved 2026-12-14. **Phase 1 (Foundation) and Phase 2 (Catalog and locations) done.** Next: Phase 3 (Inventory). QA checklists: `docs/qa/`.
+- Plan approved 2026-12-14. **Phases 1 (Foundation), 2 (Catalog and locations) and 3 (Inventory) done.** Next: Phase 4 (Pricing). QA checklists: `docs/qa/`.
 - Build one phase at a time (SPEC §11). Each phase ends with typecheck + lint + tests, seed refresh, and a manual QA checklist.
 - Open item: real launch cities (seed uses placeholders, DECISIONS D-012).
 
@@ -47,6 +47,15 @@ Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 5
 - CSV import/export: `packages/core/src/admin/csv.ts` (rupees + GST %, all-or-nothing, D-032). Pincode dataset: `pnpm --filter @gk/core pincodes:import <csv> [--dry-run]`.
 - Env added: `GEO_PROVIDER` (none|nominatim|google), `NOMINATIM_URL`, `GOOGLE_MAPS_API_KEY`, `STORAGE_PROVIDER` (local|supabase), `STORAGE_LOCAL_DIR`, `STORAGE_BUCKET`.
 - E2E helpers in `apps/web/e2e/helpers.ts` (`staffLogin`, `choosePincode`).
+
+## How things are wired (Phase 3)
+
+- Stock changes: only via `applyMoves` / `inventoryTx` in `packages/core/src/inventory/ledger.ts` (ordered locks, conditional update, ledger row, cache invalidation after commit). Never `UPDATE inventory_levels` elsewhere; test helpers too must write ledger rows (`setStock` does).
+- Store-scoped checks: `assertAtLocation(actor, locationId, 'staff' | 'manager' | 'admin')` before the first write; role matrix in DECISIONS D-037. Inventory reads run under `withUserContext` (RLS).
+- Checkout (Phase 4) reserves inside its own transaction: `expandKitLines` → `reserveStock` → after commit `stockChanged(skuIds)`; `releaseReservations` on failure. Expiry job `reservation-expiry`.
+- Jobs run in the worker (pg-boss) or via `/api/v1/cron/<job>` with `Authorization: Bearer $CRON_SECRET`. Web imports `@gk/jobs/registry` only.
+- UI: store panel `/store/[loc]/…` (stock, SKU, receive, transfers, counts, kits, movements, reorder); admin `/admin/inventory`, `/admin/transfers`. Forms use `runStore()` (store panel) or `runAdmin()`; shared actions in `apps/web/app/actions/inventory.ts`.
+- `pnpm db:reset` then `select app.rebuild_inventory_levels(false)` should return 0; the admin "Check ledger" button runs the same check.
 
 ## Non-negotiable domain rules
 
