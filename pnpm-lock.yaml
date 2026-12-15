@@ -190,6 +190,9 @@ importers:
       '@gk/logger':
         specifier: workspace:*
         version: link:../../packages/logger
+      '@gk/payments':
+        specifier: workspace:*
+        version: link:../../packages/payments
       tsx:
         specifier: 4.23.16
         version: 4.23.16

@@ -13,6 +13,7 @@ import { conflict, forbidden, invalid, notFound } from '../errors';
 import type { AdminContext } from '../admin/tx';
 import { canAtLocation, inventoryTx, type InvTx, type Move, resolveStockLines } from './ledger';
 import { assertLocation } from './stock';
+import { consolidationArrived } from '../fulfilment/consolidation';
 
 type Transfer = typeof schema.stockTransfers.$inferSelect;
 type TransferItem = typeof schema.stockTransferItems.$inferSelect;
@@ -293,6 +294,11 @@ export async function receiveTransfer(ctx: AdminContext, raw: TransferReceiveInp
       .update(schema.stockTransfers)
       .set({ status: 'received', receivedAt: sql`now()`, updatedAt: sql`now()` })
       .where(sql`${schema.stockTransfers.id} = ${t.id}`);
+    if (t.reason === 'consolidation') {
+      const got = new Map<string, number>();
+      for (const i of items) got.set(i.skuId, (got.get(i.skuId) ?? 0) + byItem.get(i.id)!.quantity);
+      await consolidationArrived(inv, t, got);
+    }
     const discrepancies = items
       .map((i) => ({ i, l: byItem.get(i.id)! }))
       .filter(({ i, l }) => l.quantity !== (i.qtyDispatched ?? 0));

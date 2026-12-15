@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { createDb } from '@gk/db';
 import { startScheduler } from '@gk/jobs';
+import { createPayments } from '@gk/payments';
 import { logger } from '@gk/logger';
 
 /**
@@ -14,7 +15,22 @@ const url = process.env.DATABASE_URL_DIRECT || process.env.DATABASE_URL;
 if (!url) throw new Error('DATABASE_URL is required');
 
 const handle = createDb(url, { max: 4 });
-const stop = await startScheduler({ connectionString: url, db: handle.db });
+const pepper = process.env.CODE_PEPPER;
+if (!pepper || pepper.length < 32) throw new Error('CODE_PEPPER (32+ chars) is required');
+const sessionSecret = process.env.SESSION_SECRET ?? '';
+let paymentsProvider: ReturnType<typeof createPayments> | undefined;
+const stop = await startScheduler({
+  connectionString: url,
+  db: handle.db,
+  fulfilment: () => ({
+    db: handle.db,
+    payments: (paymentsProvider ??= createPayments({
+      ...process.env,
+      SESSION_SECRET: sessionSecret,
+    })),
+    pepper,
+  }),
+});
 logger.info('worker started');
 
 let stopping = false;

@@ -169,6 +169,10 @@ export const shipments = pgTable(
     shippedAt: tstz('shipped_at'),
     deliveredAt: tstz('delivered_at'),
     deliveredBy: uuid('delivered_by').references(() => profiles.id),
+    /** Own delivery: failed attempts so far and the date the customer asked for (D-071). */
+    deliveryAttempts: integer('delivery_attempts').notNull().default(0),
+    rescheduledFor: date('rescheduled_for'),
+    cancelledAt: tstz('cancelled_at'),
     lastTrackingSyncAt: tstz('last_tracking_sync_at'),
     version: bigint('version', { mode: 'number' }).notNull().default(0),
     ...timestamps(),
@@ -199,6 +203,13 @@ export const shipmentItems = pgTable(
     /** For kits: one row per component, to drive picking and stock. */
     componentSkuId: uuid('component_sku_id').references(() => skus.id),
     quantity: integer('quantity').notNull(),
+    /** Where this item's stock comes from (differs from the shipment's location for ship-together). */
+    sourceLocationId: uuid('source_location_id').references(() => locations.id),
+    /**
+     * Units currently reserved for this item at the shipment's location (D-067). Equals quantity
+     * once consolidation transfers arrive; 0 after the stock is committed or released.
+     */
+    heldQty: integer('held_qty').notNull().default(0),
     openBoxResult: openBoxResult('open_box_result').notNull().default('pending'),
     rejectReason: text('reject_reason'),
     rejectPhotoKey: text('reject_photo_key'),
@@ -206,6 +217,7 @@ export const shipmentItems = pgTable(
   (t) => [
     index('shipment_items_shipment_idx').on(t.shipmentId),
     check('shipment_items_qty', sql`${t.quantity} > 0`),
+    check('shipment_items_held', sql`${t.heldQty} >= 0 and ${t.heldQty} <= ${t.quantity}`),
   ],
 );
 
@@ -354,6 +366,11 @@ export const returns = pgTable(
     reason: text('reason'),
     requestedBy: uuid('requested_by').references(() => profiles.id),
     approvedBy: uuid('approved_by').references(() => profiles.id),
+    /** Staff note on rejection or receipt. */
+    note: text('note'),
+    refundPaise: integer('refund_paise').notNull().default(0),
+    receivedAt: tstz('received_at'),
+    receivedBy: uuid('received_by').references(() => profiles.id),
     ...timestamps(),
   },
   (t) => [index('returns_order_idx').on(t.orderId), index('returns_status_idx').on(t.status)],
@@ -369,7 +386,15 @@ export const returnItems = pgTable(
     orderItemId: uuid('order_item_id')
       .notNull()
       .references(() => orderItems.id),
+    /** Open-box rejections are per shipment item (kits: per component). */
+    shipmentItemId: uuid('shipment_item_id').references(() => shipmentItems.id),
+    /** Stock SKU coming back (a kit component, or the order item's SKU). */
+    skuId: uuid('sku_id')
+      .notNull()
+      .references(() => skus.id),
     quantity: integer('quantity').notNull(),
+    reason: text('reason'),
+    refundPaise: integer('refund_paise').notNull().default(0),
     condition: itemCondition('condition'),
     photoKeys: text('photo_keys')
       .array()
@@ -386,13 +411,18 @@ export const refunds = pgTable(
   'refunds',
   {
     id: id(),
-    paymentId: uuid('payment_id')
-      .notNull()
-      .references(() => payments.id),
+    /** Null for manual refunds (COD orders: paid back outside the gateway, D-070). */
+    paymentId: uuid('payment_id').references(() => payments.id),
     orderId: uuid('order_id')
       .notNull()
       .references(() => orders.id),
+    shipmentId: uuid('shipment_id').references(() => shipments.id),
     returnId: uuid('return_id').references(() => returns.id),
+    method: text('method').notNull().default('provider'),
+    attempts: integer('attempts').notNull().default(0),
+    lastError: text('last_error'),
+    nextAttemptAt: tstz('next_attempt_at'),
+    processedAt: tstz('processed_at'),
     amountPaise: integer('amount_paise').notNull(),
     status: refundStatus('status').notNull().default('pending'),
     providerRefundId: text('provider_refund_id').unique(),
@@ -403,28 +433,40 @@ export const refunds = pgTable(
   },
   (t) => [
     index('refunds_order_idx').on(t.orderId),
+    index('refunds_retry_idx').on(t.status, t.nextAttemptAt),
     check('refunds_amount', sql`${t.amountPaise} > 0`),
+    check('refunds_method', sql`${t.method} in ('provider', 'manual')`),
   ],
 );
 
-export const invoices = pgTable('invoices', {
-  id: id(),
-  invoiceNo: text('invoice_no').notNull().unique(),
-  shipmentId: uuid('shipment_id')
-    .notNull()
-    .unique()
-    .references(() => shipments.id),
-  sellerLocationId: uuid('seller_location_id')
-    .notNull()
-    .references(() => locations.id),
-  sellerGstin: text('seller_gstin'),
-  buyerSnapshot: jsonb('buyer_snapshot').notNull(),
-  placeOfSupplyState: text('place_of_supply_state').notNull(),
-  totals: jsonb('totals').notNull(),
-  pdfKey: text('pdf_key'),
-  issuedAt: tstz('issued_at').notNull().defaultNow(),
-  createdAt: createdAt(),
-});
+export const invoices = pgTable(
+  'invoices',
+  {
+    id: id(),
+    invoiceNo: text('invoice_no').notNull().unique(),
+    shipmentId: uuid('shipment_id')
+      .notNull()
+      .references(() => shipments.id),
+    sellerLocationId: uuid('seller_location_id')
+      .notNull()
+      .references(() => locations.id),
+    sellerGstin: text('seller_gstin'),
+    buyerSnapshot: jsonb('buyer_snapshot').notNull(),
+    placeOfSupplyState: text('place_of_supply_state').notNull(),
+    totals: jsonb('totals').notNull(),
+    pdfKey: text('pdf_key'),
+    issuedAt: tstz('issued_at').notNull().defaultNow(),
+    /** Set when the shipment moves to another seller before packing (D-072). */
+    voidedAt: tstz('voided_at'),
+    voidReason: text('void_reason'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('invoices_shipment_live_uq')
+      .on(t.shipmentId)
+      .where(sql`${t.voidedAt} is null`),
+  ],
+);
 
 /** Per seller location per Indian financial year (e.g. fy = '26-27'). */
 export const invoiceSequences = pgTable(

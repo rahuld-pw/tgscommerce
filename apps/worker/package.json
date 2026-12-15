@@ -14,7 +14,8 @@
     "@gk/db": "workspace:*",
     "@gk/jobs": "workspace:*",
     "@gk/logger": "workspace:*",
-    "tsx": "4.23.16"
+    "tsx": "4.23.16",
+    "@gk/payments": "workspace:*"
   },
   "devDependencies": {
     "@gk/config": "workspace:*",

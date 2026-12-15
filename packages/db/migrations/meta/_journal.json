@@ -64,6 +64,27 @@
       "when": 1797325909974,
       "tag": "0008_order_numbers",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797331455269,
+      "tag": "0009_fulfilment",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797331517106,
+      "tag": "0010_shipment_item_holds",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797332188800,
+      "tag": "0011_fulfilment_policies",
+      "breakpoints": true
     }
   ]
 }

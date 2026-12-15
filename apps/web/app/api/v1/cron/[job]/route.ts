@@ -4,6 +4,7 @@ import { logger } from '@gk/logger';
 import { apiError } from '@/server/api';
 import { db } from '@/server/db';
 import { env } from '@/server/env';
+import { payments } from '@/server/services';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -28,7 +29,12 @@ async function run(req: Request, ctx: RouteContext<'/api/v1/cron/[job]'>) {
   const log = logger.child({ job: job.name, via: 'cron-route' });
   const started = Date.now();
   try {
-    const result = await job.run({ db: db(), log, now: new Date() });
+    const result = await job.run({
+      db: db(),
+      log,
+      now: new Date(),
+      fulfilment: () => ({ db: db(), payments: payments(), pepper: env().CODE_PEPPER }),
+    });
     log.info({ ms: Date.now() - started, result }, 'job finished');
     return Response.json({ job: job.name, ok: true, result: result ?? null });
   } catch (err) {

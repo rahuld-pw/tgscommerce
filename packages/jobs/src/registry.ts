@@ -1,4 +1,10 @@
-import { expireReservations, reconcileInventory } from '@gk/core';
+import {
+  expirePickups,
+  expireReservations,
+  reconcileInventory,
+  retryRefunds,
+  type FulfilmentDeps,
+} from '@gk/core';
 import type { Database } from '@gk/db';
 import { sql } from '@gk/db';
 import type { Logger } from '@gk/logger';
@@ -7,6 +13,8 @@ export interface JobContext {
   db: Database;
   log: Logger;
   now: Date;
+  /** Payments provider + code pepper for jobs that move orders or money (built lazily by the host). */
+  fulfilment: () => FulfilmentDeps;
 }
 
 export interface JobDefinition {
@@ -54,6 +62,27 @@ export const jobs: JobDefinition[] = [
         log.error(res, 'inventory levels do not reconcile; run the admin check');
       }
       return { ...res };
+    },
+  },
+  {
+    name: 'pickup-expiry',
+    cron: '15 * * * *',
+    description:
+      'Reminds customers a day before a pickup window closes; cancels and refunds uncollected pickups (D-074).',
+    async run({ fulfilment, now, log }) {
+      const res = await expirePickups(fulfilment(), { now });
+      if (res.expired || res.reminded) log.info(res, 'pickups processed');
+      return res;
+    },
+  },
+  {
+    name: 'refund-retry',
+    cron: '*/10 * * * *',
+    description: 'Sends pending refunds to the payment provider again, with backoff (D-070).',
+    async run({ fulfilment, now, log }) {
+      const res = await retryRefunds(fulfilment(), { now });
+      if (res.tried) log.info(res, 'refunds retried');
+      return res;
     },
   },
 ];

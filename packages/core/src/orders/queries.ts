@@ -7,6 +7,8 @@ import { notFound } from '../errors';
 import { assertAtLocation } from '../inventory/ledger';
 import { uuidArray } from '../sql';
 import { istParts } from '../time';
+import { allowedBy } from '../fulfilment/machine';
+import { returnableItems, returnWindowDays } from '../fulfilment/returns';
 
 type ShipmentStatus = (typeof schema.shipments.$inferSelect)['status'];
 type OrderStatus = (typeof schema.orders.$inferSelect)['status'];
@@ -97,7 +99,36 @@ export interface ShipmentView {
   pickupHint: string | null;
   invoiceNo: string | null;
   items: { orderItemId: string; quantity: number }[];
-  events: { status: ShipmentStatus; at: string }[];
+  events: { status: ShipmentStatus; at: string; note: string | null }[];
+  /** The delivery OTP, for the customer only, while the parcel is out for delivery. */
+  deliveryOtp: string | null;
+  rescheduledFor: string | null;
+  canCancel: boolean;
+}
+
+export interface ReturnView {
+  id: string;
+  returnNo: string;
+  source: 'customer' | 'open_box' | 'cancellation' | 'pickup_expiry';
+  status: 'requested' | 'approved' | 'rejected' | 'picked_up' | 'received' | 'refunded';
+  refundPaise: number;
+  note: string | null;
+  createdAt: string;
+  items: { orderItemId: string; quantity: number }[];
+}
+
+export interface RefundView {
+  amountPaise: number;
+  status: 'pending' | 'processing' | 'processed' | 'failed';
+  method: string;
+  createdAt: string;
+}
+
+export interface ReturnableView {
+  orderItemId: string;
+  max: number;
+  reasons: string[];
+  until: string;
 }
 
 export interface OrderDetail extends OrderSummary {
@@ -113,6 +144,10 @@ export interface OrderDetail extends OrderSummary {
   address: AddressSnapshot | null;
   items: OrderItemView[];
   shipmentDetails: ShipmentView[];
+  canCancel: boolean;
+  returnable: ReturnableView[];
+  returns: ReturnView[];
+  refunds: RefundView[];
 }
 
 const LIVE_PICKUP: ReadonlySet<ShipmentStatus> = new Set([
@@ -128,13 +163,15 @@ export async function getMyOrder(
   orderNo: string,
   pepper: string,
 ): Promise<OrderDetail> {
+  // Settings are not shopper-readable under RLS: read the return window on the owner connection.
+  const days = await returnWindowDays(db);
   return withUserContext(db, { userId }, async (tx) => {
     const [o] = await tx
       .select()
       .from(schema.orders)
       .where(sql`${schema.orders.orderNo} = ${orderNo} and ${schema.orders.userId} = ${userId}`);
     if (!o) throw notFound('order');
-    return orderDetail(tx, o, pepper, { revealCodes: true });
+    return orderDetail(tx, o, pepper, { revealCodes: true, returnDays: days, now: new Date() });
   });
 }
 
@@ -142,7 +179,7 @@ async function orderDetail(
   tx: Tx,
   o: typeof schema.orders.$inferSelect,
   pepper: string,
-  opts: { revealCodes: boolean },
+  opts: { revealCodes: boolean; returnDays: number; now: Date },
 ): Promise<OrderDetail> {
   const [items, ships, payment, coupon] = await Promise.all([
     tx
@@ -192,12 +229,14 @@ async function orderDetail(
           .select()
           .from(schema.verificationCodes)
           .where(
-            sql`${schema.verificationCodes.shipmentId} = any(${uuidArray(shipIds)}) and ${schema.verificationCodes.kind} = 'pickup_code' and ${schema.verificationCodes.consumedAt} is null`,
+            sql`${schema.verificationCodes.shipmentId} = any(${uuidArray(shipIds)}) and ${schema.verificationCodes.consumedAt} is null`,
           ),
         tx
           .select({ shipmentId: schema.invoices.shipmentId, no: schema.invoices.invoiceNo })
           .from(schema.invoices)
-          .where(sql`${schema.invoices.shipmentId} = any(${uuidArray(shipIds)})`),
+          .where(
+            sql`${schema.invoices.shipmentId} = any(${uuidArray(shipIds)}) and ${schema.invoices.voidedAt} is null`,
+          ),
         tx
           .select()
           .from(schema.shipmentEvents)
@@ -229,7 +268,8 @@ async function orderDetail(
     lineTotalPaise: i.lineTotalPaise,
   }));
   const shipmentDetails: ShipmentView[] = ships.map(({ s, ...loc }) => {
-    const code = codes.find((c) => c.shipmentId === s.id);
+    const code = codes.find((c) => c.shipmentId === s.id && c.kind === 'pickup_code');
+    const otp = codes.find((c) => c.shipmentId === s.id && c.kind === 'delivery_otp');
     const reveal = opts.revealCodes && code?.codeCipher && LIVE_PICKUP.has(s.status);
     // Per order item, the units in this shipment (kit components roll up to the kit).
     const perItem = new Map<string, number>();
@@ -258,9 +298,48 @@ async function orderDetail(
       items: [...perItem].map(([orderItemId, quantity]) => ({ orderItemId, quantity })),
       events: events
         .filter((e) => e.shipmentId === s.id)
-        .map((e) => ({ status: e.toStatus, at: e.createdAt.toISOString() })),
+        .filter((e) => e.fromStatus !== e.toStatus)
+        .map((e) => ({
+          status: e.toStatus,
+          at: e.createdAt.toISOString(),
+          note: CUSTOMER_NOTES.has(e.toStatus) ? e.reason : null,
+        })),
+      deliveryOtp:
+        opts.revealCodes && otp?.codeCipher && s.status === 'out_for_delivery'
+          ? decryptCode(pepper, otp.codeCipher)
+          : null,
+      rescheduledFor: s.rescheduledFor,
+      canCancel: allowedBy(s.mode, s.status, 'cancelled').includes('customer'),
     };
   });
+  const [returns, returnItems, refunds] = await Promise.all([
+    tx
+      .select()
+      .from(schema.returns)
+      .where(sql`${schema.returns.orderId} = ${o.id}`)
+      .orderBy(schema.returns.createdAt),
+    tx
+      .select({
+        returnId: schema.returnItems.returnId,
+        orderItemId: schema.returnItems.orderItemId,
+        quantity: schema.returnItems.quantity,
+        perItem: schema.returnItems.shipmentItemId,
+      })
+      .from(schema.returnItems)
+      .innerJoin(schema.returns, sql`${schema.returns.id} = ${schema.returnItems.returnId}`)
+      .where(sql`${schema.returns.orderId} = ${o.id}`),
+    tx
+      .select({
+        amountPaise: schema.refunds.amountPaise,
+        status: schema.refunds.status,
+        method: schema.refunds.method,
+        createdAt: schema.refunds.createdAt,
+      })
+      .from(schema.refunds)
+      .where(sql`${schema.refunds.orderId} = ${o.id}`)
+      .orderBy(schema.refunds.createdAt),
+  ]);
+  const returnable = await returnableItems(tx, o, opts.now, opts.returnDays);
   return {
     id: o.id,
     orderNo: o.orderNo,
@@ -281,7 +360,52 @@ async function orderDetail(
     address: (o.addressSnapshot as AddressSnapshot | null) ?? null,
     items: items2,
     shipmentDetails,
+    canCancel: shipmentDetails.some((x) => x.canCancel),
+    returnable: [...returnable].map(([orderItemId, r]) => ({
+      orderItemId,
+      max: r.max,
+      reasons: [...r.reasons],
+      until: r.until.toISOString(),
+    })),
+    returns: returns.map((r) => ({
+      id: r.id,
+      returnNo: r.returnNo,
+      source: r.source,
+      status: r.status,
+      refundPaise: r.refundPaise,
+      note: r.status === 'rejected' ? r.note : null,
+      createdAt: r.createdAt.toISOString(),
+      items: rollUp(
+        returnItems.filter((i) => i.returnId === r.id),
+        items,
+      ),
+    })),
+    refunds: refunds.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() })),
   };
+}
+
+/** Customer-visible notes on these events (failure reasons, cancellations). */
+const CUSTOMER_NOTES: ReadonlySet<ShipmentStatus> = new Set([
+  'delivery_failed',
+  'cancelled',
+  'rescheduled',
+]);
+
+/**
+ * Return items in order-item units. Component-level rows of a kit (open box, cancellation) show
+ * the kit once: the refund amount says how much of it was refunded.
+ */
+function rollUp(
+  rows: { orderItemId: string; quantity: number; perItem: string | null }[],
+  items: (typeof schema.orderItems.$inferSelect)[],
+) {
+  const out = new Map<string, number>();
+  for (const r of rows) {
+    const kitPart = !!r.perItem && !!items.find((i) => i.id === r.orderItemId)?.isKit;
+    const prev = out.get(r.orderItemId) ?? 0;
+    out.set(r.orderItemId, kitPart ? Math.max(prev, 1) : prev + r.quantity);
+  }
+  return [...out].map(([orderItemId, quantity]) => ({ orderItemId, quantity }));
 }
 
 // ---------------------------------------------------------------- documents
@@ -356,7 +480,7 @@ export async function invoiceDocument(
     const [inv] = await tx
       .select()
       .from(schema.invoices)
-      .where(sql`${schema.invoices.shipmentId} = ${s.id}`);
+      .where(sql`${schema.invoices.shipmentId} = ${s.id} and ${schema.invoices.voidedAt} is null`);
     if (!inv) throw notFound('invoice');
     const [seller] = await tx
       .select()

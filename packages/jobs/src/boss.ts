@@ -1,4 +1,5 @@
 import { PgBoss } from 'pg-boss';
+import type { FulfilmentDeps } from '@gk/core';
 import type { Database } from '@gk/db';
 import { childLogger } from '@gk/logger';
 import { jobs } from './registry';
@@ -12,6 +13,7 @@ export const BUSINESS_TZ = 'Asia/Kolkata';
 export async function startScheduler(opts: {
   connectionString: string;
   db: Database;
+  fulfilment: () => FulfilmentDeps;
 }): Promise<() => Promise<void>> {
   const log = childLogger({ component: 'scheduler' });
   const boss = new PgBoss({ connectionString: opts.connectionString, schema: 'pgboss' });
@@ -24,7 +26,12 @@ export async function startScheduler(opts: {
     await boss.work(job.name, async () => {
       const jobLog = log.child({ job: job.name });
       const started = Date.now();
-      const result = await job.run({ db: opts.db, log: jobLog, now: new Date() });
+      const result = await job.run({
+        db: opts.db,
+        log: jobLog,
+        now: new Date(),
+        fulfilment: opts.fulfilment,
+      });
       jobLog.info({ ms: Date.now() - started, result }, 'job finished');
     });
     log.info({ job: job.name, cron: job.cron }, 'job scheduled');

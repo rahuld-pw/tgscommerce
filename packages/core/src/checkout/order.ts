@@ -320,6 +320,8 @@ export async function placeOrder(
     shipmentIds.push(shipmentId);
 
     const lines = plan.lines.filter((l) => l.shipmentKey === s.key);
+    // Stock from this location is reserved here already; transferred stock is held on arrival.
+    const held = (l: CheckoutLine) => l.sourceLocationId === s.locationId;
     const rows: (typeof schema.shipmentItems.$inferInsert)[] = [];
     for (const l of lines) {
       const orderItemId = itemIdOf.get(l.lineId)!;
@@ -333,9 +335,17 @@ export async function placeOrder(
             orderItemId,
             componentSkuId: c.component_sku_id,
             quantity: c.quantity * l.quantity,
+            sourceLocationId: l.sourceLocationId,
+            heldQty: held(l) ? c.quantity * l.quantity : 0,
           });
       } else {
-        rows.push({ shipmentId, orderItemId, quantity: l.quantity });
+        rows.push({
+          shipmentId,
+          orderItemId,
+          quantity: l.quantity,
+          sourceLocationId: l.sourceLocationId,
+          heldQty: held(l) ? l.quantity : 0,
+        });
       }
     }
     await tx.insert(schema.shipmentItems).values(rows);
@@ -349,7 +359,8 @@ export async function placeOrder(
       meta: { orderNo, paymentMode: session.paymentMode },
     });
 
-    if (s.mode === 'pickup' && status === 'confirmed') {
+    // Ship-together pickups get their code now too; it only works once ready (D-068).
+    if (s.mode === 'pickup') {
       const code = issuePickupCode(ctx.pepper);
       await tx.insert(schema.verificationCodes).values({
         shipmentId,
