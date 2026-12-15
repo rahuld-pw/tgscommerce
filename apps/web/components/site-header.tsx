@@ -43,7 +43,10 @@ export async function SiteHeader() {
             {t.catalog.search}
           </button>
         </form>
-        <nav aria-label="Main" className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <nav
+          aria-label="Main"
+          className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
+        >
           <Link href="/schools" className="hover:underline">
             {t.catalog.schools}
           </Link>

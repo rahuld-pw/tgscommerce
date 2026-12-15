@@ -17,8 +17,12 @@ describe('razorpay adapter', () => {
     const p = createRazorpayProvider(cfg);
     const sig = hmac('secret', 'order_1|pay_1');
     expect(p.verifyCheckout({ orderId: 'order_1', paymentId: 'pay_1', signature: sig })).toBe(true);
-    expect(p.verifyCheckout({ orderId: 'order_2', paymentId: 'pay_1', signature: sig })).toBe(false);
-    expect(p.verifyCheckout({ orderId: 'order_1', paymentId: 'pay_1', signature: 'zz' })).toBe(false);
+    expect(p.verifyCheckout({ orderId: 'order_2', paymentId: 'pay_1', signature: sig })).toBe(
+      false,
+    );
+    expect(p.verifyCheckout({ orderId: 'order_1', paymentId: 'pay_1', signature: 'zz' })).toBe(
+      false,
+    );
   });
 
   it('verifies webhook signatures over the raw body', () => {
@@ -47,9 +51,12 @@ describe('razorpay adapter', () => {
   it('maps provider errors', async () => {
     const fetchMock = vi.fn(
       async () =>
-        new Response(JSON.stringify({ error: { code: 'BAD_REQUEST_ERROR', description: 'nope' } }), {
-          status: 400,
-        }),
+        new Response(
+          JSON.stringify({ error: { code: 'BAD_REQUEST_ERROR', description: 'nope' } }),
+          {
+            status: 400,
+          },
+        ),
     );
     const p = createRazorpayProvider({ ...cfg, fetch: fetchMock as unknown as typeof fetch });
     await expect(p.createOrder({ amountPaise: 500, receipt: 'r' })).rejects.toThrow('nope');
@@ -61,7 +68,9 @@ describe('webhook parsing', () => {
   it('reads payment events', () => {
     const body = JSON.stringify({
       event: 'payment.captured',
-      payload: { payment: { entity: { id: 'pay_1', order_id: 'order_1', amount: 999, method: 'upi' } } },
+      payload: {
+        payment: { entity: { id: 'pay_1', order_id: 'order_1', amount: 999, method: 'upi' } },
+      },
     });
     expect(parseRazorpayEvent(body, 'evt_1')).toMatchObject({
       eventId: 'evt_1',

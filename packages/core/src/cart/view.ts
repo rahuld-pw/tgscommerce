@@ -166,7 +166,7 @@ export async function viewCart(
     const s = skus.get(i.skuId);
     const u = unit.get(i.id);
     const a = planned?.availability.get(i.id) ?? null;
-    let problem: CartLineProblem | null = null;
+    let problem: CartLineProblem | null;
     if (!s?.active) problem = 'inactive';
     else if (!pincode) problem = 'choose_location';
     else if (planned && !planned.known) problem = 'unknown_pincode';

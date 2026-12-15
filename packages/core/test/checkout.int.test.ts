@@ -33,7 +33,6 @@ let deps: CheckoutDeps;
 
 const NORTH = loc('store-blr-north');
 const SOUTH = loc('store-blr-south');
-const CENTRAL = loc('cwh-blr');
 
 async function newCustomer(): Promise<{ userId: string; addressId: string }> {
   const userId = randomUUID();
@@ -567,6 +566,23 @@ describe('checkout → payment → order', () => {
       });
       expect(s).toMatchObject({ status: 'paid', paymentMode: 'cod', payment: null });
       expect(s.orderNo).toMatch(/^GK-/);
+
+      // Pickup-only orders cannot be COD: there is no delivery partner to collect.
+      const p = await newCustomer();
+      await setCartOptions(db, { userId: p.userId }, { pincode: '560094' });
+      await addToCart(
+        db,
+        { userId: p.userId },
+        { skuId: sku('eraser'), quantity: 1, fulfilment: 'pickup', pickupLocationId: NORTH },
+      );
+      await expect(
+        startCheckout(deps, {
+          userId: p.userId,
+          idempotencyKey: key(),
+          paymentMode: 'cod',
+          now: WED_10AM,
+        }),
+      ).rejects.toMatchObject({ code: 'cod_unavailable' });
     } finally {
       await db.execute(sql`update settings set value = 'false'::jsonb where key = 'cod_enabled'`);
     }

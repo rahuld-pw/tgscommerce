@@ -5,7 +5,7 @@ Requirements: `docs/SPEC.md`. Plan, schema, state machines: `docs/PLAN.md`. Assu
 
 ## Current status
 
-- Plan approved 2026-12-14. **Phases 1 (Foundation), 2 (Catalog and locations), 3 (Inventory) and 4 (Pricing) done.** Next: Phase 5 (Cart and checkout). QA checklists: `docs/qa/`.
+- Plan approved 2026-12-14. **Phases 1 (Foundation), 2 (Catalog and locations), 3 (Inventory), 4 (Pricing) and 5 (Cart and checkout) done.** Next: Phase 6 (Fulfilment, own stores). QA checklists: `docs/qa/`.
 - Build one phase at a time (SPEC §11). Each phase ends with typecheck + lint + tests, seed refresh, and a manual QA checklist.
 - Open item: real launch cities (seed uses placeholders, DECISIONS D-012).
 
@@ -66,6 +66,17 @@ Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 5
 - Admin: `/admin/offers` (tier builder + calendar), `/admin/coupons`, `/admin/shipping-fees`; actions in `apps/web/app/admin/pricing-actions.ts`. Scope textarea format: `all`, `category: <slug>`, `product: <slug>`, `sku: <code>`, `kit: <code>`, `school: <slug>`, `grade: <n>`.
 - REST: `POST /api/v1/pricing/quote` (coupon checks rate-limited); public shape in `apps/web/server/pricing-view.ts`; coupon messages from `t.pricing.couponErrors`.
 - E2E must not depend on the real calendar: seed offers run Dec 2026 – Mar 2027, so tests create their own campaigns or use categories without seeded offers (accessories, uniforms).
+
+## How things are wired (Phase 5)
+
+- Cart: `@gk/core` cart services take a `CartOwner` (`{userId}` or `{guestToken}`) and filter by it explicitly (owner connection, D-053). Web: `cartOwner({create})` in `apps/web/server/cart.ts` (cookie `gk_cart`, apps send `X-Cart-Token`; responses return `cartToken`); login calls `mergeCartAfterLogin`. `viewCart()` re-checks every line (availability, price change, allocation, quote) and is what pages and `/api/v1/cart` render.
+- Allocation: pure `allocate()` in `packages/core/src/checkout/allocate.ts`; `planCart()` feeds it from `resolveAvailability` (D-054).
+- Checkout: `startCheckout` → `completePayment` (callback via `verifyCheckoutCallback`, or `handlePaymentWebhook`) → `placeOrder(tx, session, …)` in `packages/core/src/checkout/`. Order creation is exactly-once on the locked session row; late/mismatched payments re-reserve or refund (D-055 to D-057). Pass `CheckoutDeps` from `checkoutDeps()` (`apps/web/server/cart.ts`).
+- Payments: `packages/payments` (`PaymentProvider`; Razorpay + fake with the same HMAC scheme). Env `PAYMENTS_PROVIDER` (fake|razorpay), `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`. Webhook: `POST /api/v1/webhooks/razorpay`. The fake pay buttons exist only when the provider is fake.
+- Documents: `packages/documents` (pdf-lib) renders invoices and packing slips from `invoiceDocument()` / `packingSlipDocument()` snapshots on demand (D-061). Numbers: `nextOrderNo`, `nextInvoiceNo` (D-059).
+- Pickup codes: `issuePickupCode` (hash + AES copy, D-058); never log or queue the plain code.
+- Settings read through `readSetting(db, key, fallback, validator)` (`packages/core/src/settings.ts`): `cod_enabled`, `cod_max_order_paise`, `pickup_expiry_days`, `consolidation_transfer_days`, `reservation_ttl_minutes`.
+- Pages: `/cart`, `/checkout`, `/checkout/pay/[sessionId]`, `/orders/[orderNo]`, `/account/orders`; actions in `apps/web/app/actions/cart.ts`. E2E: `e2e/checkout.spec.ts`, `customerLogin`/`freshPhone` helpers; `e2e/global-setup.ts` clears loopback per-IP rate-limit counters.
 
 ## Non-negotiable domain rules
 

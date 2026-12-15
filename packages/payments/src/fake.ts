@@ -37,7 +37,10 @@ export function createFakeProvider(cfg: FakeConfig): PaymentProvider {
       return { id: fakeId('order'), amountPaise: input.amountPaise, currency: 'INR' };
     },
     verifyCheckout(cb) {
-      return safeEqualHex(cb.signature, fakeCheckoutSignature(cfg.secret, cb.orderId, cb.paymentId));
+      return safeEqualHex(
+        cb.signature,
+        fakeCheckoutSignature(cfg.secret, cb.orderId, cb.paymentId),
+      );
     },
     verifyWebhook(rawBody, signature) {
       return !!signature && safeEqualHex(signature, hmacHex(webhookSecret, rawBody));

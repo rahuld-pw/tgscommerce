@@ -35,4 +35,32 @@ describe('parseServerEnv', () => {
   it('refuses fake auth in production', () => {
     expect(() => parseServerEnv({ ...base, NODE_ENV: 'production' })).toThrow(/fake auth/);
   });
+  it('defaults to fake payments and requires Razorpay keys when selected', () => {
+    expect(parseServerEnv(base).PAYMENTS_PROVIDER).toBe('fake');
+    expect(() => parseServerEnv({ ...base, PAYMENTS_PROVIDER: 'razorpay' })).toThrow(
+      /RAZORPAY_KEY_ID: required when PAYMENTS_PROVIDER=razorpay/,
+    );
+    const keys = {
+      RAZORPAY_KEY_ID: 'rzp_test_x',
+      RAZORPAY_KEY_SECRET: 's',
+      RAZORPAY_WEBHOOK_SECRET: 'w',
+    };
+    expect(
+      parseServerEnv({ ...base, PAYMENTS_PROVIDER: 'razorpay', ...keys }).RAZORPAY_KEY_ID,
+    ).toBe('rzp_test_x');
+  });
+  it('refuses fake payments in production', () => {
+    const prod = {
+      ...base,
+      NODE_ENV: 'production',
+      AUTH_PROVIDER: 'supabase',
+      SUPABASE_URL: 'https://x.supabase.co',
+      SUPABASE_ANON_KEY: 'a',
+      SUPABASE_SERVICE_ROLE_KEY: 'b',
+    };
+    expect(() => parseServerEnv(prod)).toThrow(/PAYMENTS_PROVIDER/);
+    expect(
+      parseServerEnv({ ...prod, FAKE_AUTH_ALLOW_IN_PRODUCTION: 'true' }).PAYMENTS_PROVIDER,
+    ).toBe('fake');
+  });
 });

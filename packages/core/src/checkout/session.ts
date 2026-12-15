@@ -180,7 +180,7 @@ export async function startCheckout(
   const actor: LedgerActor = { actorType: 'user', actorId: input.userId };
 
   let session: Session;
-  let reservedSkus: string[] = [];
+  let reservedSkus: string[];
   try {
     ({ session, reservedSkus } = await db.transaction(async (tx) => {
       if (cart.couponCode) {
@@ -214,7 +214,7 @@ export async function startCheckout(
         throw new DomainError('price_changed', 'the total changed; please review it', 409, {
           totalPaise: total,
         });
-      if (paymentMode === 'cod') await assertCod(tx, quote);
+      if (paymentMode === 'cod') await assertCod(tx, quote, plan);
       else if (total > 0 && total < 100) throw invalid('order total is below the payment minimum');
 
       const [row] = await tx
@@ -332,7 +332,10 @@ export async function startCheckout(
   return getCheckout(deps, input.userId, session.id);
 }
 
-async function assertCod(tx: Tx, quote: CartQuote) {
+/** COD is collected by the delivery partner, so the order must have a delivery (D-063). */
+async function assertCod(tx: Tx, quote: CartQuote, plan: StoredPlan) {
+  if (plan.shipments.every((s) => s.mode === 'pickup'))
+    throw new DomainError('cod_unavailable', 'cash on delivery needs a delivery shipment', 422);
   const enabled = await readSetting(tx, 'cod_enabled', false, isBool);
   if (!enabled) throw new DomainError('cod_unavailable', 'cash on delivery is not available', 422);
   const max = await readSetting(tx, 'cod_max_order_paise', 300000, isNonNegativeInt);

@@ -29,7 +29,9 @@ export const fakePaymentsSecret = (sessionSecret: string) =>
 export function createPayments(env: PaymentsEnv): PaymentProvider {
   if (env.PAYMENTS_PROVIDER === 'razorpay') {
     if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET || !env.RAZORPAY_WEBHOOK_SECRET)
-      throw new Error('RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET are required');
+      throw new Error(
+        'RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET are required',
+      );
     return createRazorpayProvider({
       keyId: env.RAZORPAY_KEY_ID,
       keySecret: env.RAZORPAY_KEY_SECRET,

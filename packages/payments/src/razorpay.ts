@@ -70,12 +70,17 @@ export function createRazorpayProvider(cfg: RazorpayConfig): PaymentProvider {
     async refund(input: RefundInput): Promise<ProviderRefund> {
       const r = await call<{ id: string; status: string }>(
         `/payments/${encodeURIComponent(input.paymentId)}/refund`,
-        { amount: input.amountPaise, notes: input.notes ?? {}, receipt: input.idempotencyKey.slice(0, 40) },
+        {
+          amount: input.amountPaise,
+          notes: input.notes ?? {},
+          receipt: input.idempotencyKey.slice(0, 40),
+        },
         { 'x-razorpay-idempotency-key': input.idempotencyKey },
       );
       return {
         id: r.id,
-        status: r.status === 'processed' ? 'processed' : r.status === 'failed' ? 'failed' : 'pending',
+        status:
+          r.status === 'processed' ? 'processed' : r.status === 'failed' ? 'failed' : 'pending',
       };
     },
   };
