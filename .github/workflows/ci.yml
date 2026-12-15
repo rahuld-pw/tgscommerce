@@ -52,6 +52,8 @@ jobs:
         run: node scripts/check-commits.mjs origin/${{ github.base_ref }}..HEAD
 
       - run: pnpm format:check
+      - name: API client is up to date
+        run: pnpm --filter @gk/api-client generate --check
       - run: pnpm typecheck
       - run: pnpm lint
 

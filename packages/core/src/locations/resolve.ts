@@ -56,7 +56,9 @@ export async function resolveLocationFromPoint(
     if (info) return { ...info, source: 'geolocation' };
   }
   const near = await nearestPincode(db, point);
-  return near ? { ...near, source: 'nearest' } : null;
+  if (!near) return null;
+  const { distanceKm: _d, ...info } = near;
+  return { ...info, source: 'nearest' };
 }
 
 export async function resolveLocationFromPincode(

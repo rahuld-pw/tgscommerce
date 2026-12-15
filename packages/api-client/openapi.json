@@ -1,0 +1,1376 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Gurukulam Store API",
+    "version": "1.0.0",
+    "description": "Money is integer paise (GST-inclusive). Times are ISO-8601 UTC; business dates are IST."
+  },
+  "servers": [{ "url": "/api/v1" }],
+  "paths": {
+    "/auth/otp/request": {
+      "post": {
+        "summary": "Send a login OTP by SMS",
+        "tags": ["auth"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "phone": { "type": "string" } },
+                "required": ["phone"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "phone": { "type": "string" } },
+                  "required": ["phone"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/otp/verify": {
+      "post": {
+        "summary": "Verify OTP; returns a bearer token",
+        "tags": ["auth"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "phone": { "type": "string" },
+                  "otp": { "type": "string", "pattern": "^\\d{6}$" }
+                },
+                "required": ["phone", "otp"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": { "type": "string" },
+                    "expiresAt": { "type": "string" },
+                    "user": { "type": "object", "additionalProperties": {} }
+                  },
+                  "required": ["token", "expiresAt", "user"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/password": {
+      "post": {
+        "summary": "Staff email + password login",
+        "tags": ["auth"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 200
+                  }
+                },
+                "required": ["email", "password"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": { "type": "string" },
+                    "expiresAt": { "type": "string" },
+                    "user": { "type": "object", "additionalProperties": {} }
+                  },
+                  "required": ["token", "expiresAt", "user"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "summary": "Revoke the current session",
+        "tags": ["auth"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "responses": {
+          "204": { "description": "No content" },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "summary": "Current user",
+        "tags": ["auth"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "user": { "type": "object", "additionalProperties": {} }
+                  },
+                  "required": ["user"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/categories": {
+      "get": {
+        "summary": "Category tree",
+        "tags": ["catalog"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "categories": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/CategoryNode" }
+                    }
+                  },
+                  "required": ["categories"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products": {
+      "get": {
+        "summary": "List / search products (filtered to the pincode when known)",
+        "tags": ["catalog"],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 100 }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          },
+          {
+            "name": "school",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          },
+          {
+            "name": "grade",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": -2, "maximum": 12 }
+          },
+          {
+            "name": "minPrice",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 0 }
+          },
+          {
+            "name": "maxPrice",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 0 }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["pickup", "delivery"] }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["standard", "kit"] }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["relevance", "price_asc", "price_desc", "name", "newest"]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 24,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60
+            }
+          },
+          {
+            "name": "pincode",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^[1-9]\\d{5}$" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ProductList" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/{slug}": {
+      "get": {
+        "summary": "Product detail with fulfilment options",
+        "tags": ["catalog"],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "pincode",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^[1-9]\\d{5}$" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ProductResponse" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kits/{slug}": {
+      "get": {
+        "summary": "Kit detail with components",
+        "tags": ["catalog"],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "pincode",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^[1-9]\\d{5}$" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/KitResponse" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kits/{slug}/quote": {
+      "post": {
+        "summary": "Price a kit with optional components removed",
+        "tags": ["catalog"],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "deselectedComponentIds": {
+                    "default": [],
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "pincode": { "type": "string", "pattern": "^[1-9]\\d{5}$" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/KitQuoteResponse" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/schools": {
+      "get": {
+        "summary": "Schools",
+        "tags": ["catalog"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "schools": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/School" }
+                    }
+                  },
+                  "required": ["schools"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/schools/{slug}": {
+      "get": {
+        "summary": "Shop by school and class",
+        "tags": ["catalog"],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "grade",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": -2, "maximum": 12 }
+          },
+          {
+            "name": "pincode",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^[1-9]\\d{5}$" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SchoolPage" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/availability": {
+      "post": {
+        "summary": "Pickup and delivery options for items at a pincode",
+        "tags": ["catalog"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pincode": { "type": "string", "pattern": "^[1-9]\\d{5}$" },
+                  "items": {
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "skuId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "quantity": {
+                          "default": 1,
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 99
+                        },
+                        "deselectedComponentIds": {
+                          "maxItems": 50,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          }
+                        }
+                      },
+                      "required": ["skuId"]
+                    }
+                  }
+                },
+                "required": ["pincode", "items"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AvailabilityResult" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pincodes/{pincode}": {
+      "get": {
+        "summary": "Look up a pincode",
+        "tags": ["location"],
+        "parameters": [
+          {
+            "name": "pincode",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "pincode": {
+                      "$ref": "#/components/schemas/ResolvedLocation"
+                    }
+                  },
+                  "required": ["pincode"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/location/resolve": {
+      "post": {
+        "summary": "Resolve location from coordinates or pincode (sets web cookie)",
+        "tags": ["location"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "lat": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                      },
+                      "lng": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                      }
+                    },
+                    "required": ["lat", "lng"]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "pincode": {
+                        "type": "string",
+                        "pattern": "^[1-9]\\d{5}$"
+                      }
+                    },
+                    "required": ["pincode"]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "location": {
+                      "$ref": "#/components/schemas/ResolvedLocation"
+                    }
+                  },
+                  "required": ["location"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": { "type": "string" },
+              "message": { "type": "string" }
+            },
+            "required": ["code", "message"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["error"],
+        "additionalProperties": false
+      },
+      "PincodeInfo": {
+        "type": "object",
+        "properties": {
+          "pincode": { "type": "string" },
+          "city": { "type": "string" },
+          "district": { "type": "string" },
+          "state": { "type": "string" },
+          "lat": { "nullable": true, "type": "number" },
+          "lng": { "nullable": true, "type": "number" }
+        },
+        "required": ["pincode", "city", "district", "state", "lat", "lng"],
+        "additionalProperties": false
+      },
+      "ResolvedLocation": {
+        "type": "object",
+        "properties": {
+          "pincode": { "type": "string" },
+          "city": { "type": "string" },
+          "district": { "type": "string" },
+          "state": { "type": "string" },
+          "lat": { "nullable": true, "type": "number" },
+          "lng": { "nullable": true, "type": "number" },
+          "source": {
+            "type": "string",
+            "enum": ["geolocation", "pincode", "address", "nearest"]
+          }
+        },
+        "required": [
+          "pincode",
+          "city",
+          "district",
+          "state",
+          "lat",
+          "lng",
+          "source"
+        ],
+        "additionalProperties": false
+      },
+      "PickupOption": {
+        "type": "object",
+        "properties": {
+          "locationId": { "type": "string" },
+          "code": { "type": "string" },
+          "name": { "type": "string" },
+          "schoolName": { "nullable": true, "type": "string" },
+          "available": { "type": "integer" },
+          "ready": {
+            "type": "object",
+            "properties": {
+              "when": {
+                "type": "string",
+                "enum": ["today", "tomorrow", "later"]
+              },
+              "date": { "type": "string" }
+            },
+            "required": ["when", "date"],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "locationId",
+          "code",
+          "name",
+          "schoolName",
+          "available",
+          "ready"
+        ],
+        "additionalProperties": false
+      },
+      "DeliveryOption": {
+        "type": "object",
+        "properties": {
+          "locationId": { "type": "string" },
+          "code": { "type": "string" },
+          "name": { "type": "string" },
+          "locationType": {
+            "type": "string",
+            "enum": ["central_warehouse", "school_store"]
+          },
+          "mode": { "type": "string", "enum": ["own_delivery", "courier"] },
+          "etaMinDays": { "type": "integer" },
+          "etaMaxDays": { "type": "integer" },
+          "available": { "type": "integer" }
+        },
+        "required": [
+          "locationId",
+          "code",
+          "name",
+          "locationType",
+          "mode",
+          "etaMinDays",
+          "etaMaxDays",
+          "available"
+        ],
+        "additionalProperties": false
+      },
+      "ItemAvailability": {
+        "type": "object",
+        "properties": {
+          "skuId": { "type": "string" },
+          "quantity": { "type": "integer" },
+          "serviceable": { "type": "boolean" },
+          "pickupLocations": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PickupOption" }
+          },
+          "deliveryOptions": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/DeliveryOption" }
+          },
+          "bestDelivery": {
+            "nullable": true,
+            "allOf": [{ "$ref": "#/components/schemas/DeliveryOption" }]
+          },
+          "maxQuantity": { "type": "integer" },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "unknown_pincode",
+              "not_serviceable",
+              "out_of_stock",
+              "inactive",
+              "invalid_configuration"
+            ]
+          }
+        },
+        "required": [
+          "skuId",
+          "quantity",
+          "serviceable",
+          "pickupLocations",
+          "deliveryOptions",
+          "bestDelivery",
+          "maxQuantity"
+        ],
+        "additionalProperties": false
+      },
+      "AvailabilityResult": {
+        "type": "object",
+        "properties": {
+          "pincode": { "type": "string" },
+          "known": { "type": "boolean" },
+          "city": { "nullable": true, "type": "string" },
+          "state": { "nullable": true, "type": "string" },
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ItemAvailability" }
+          }
+        },
+        "required": ["pincode", "known", "city", "state", "items"],
+        "additionalProperties": false
+      },
+      "AvailabilityBadge": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": { "type": "string", "enum": ["pickup"] },
+              "when": {
+                "type": "string",
+                "enum": ["today", "tomorrow", "later"]
+              },
+              "date": { "type": "string" },
+              "locationName": { "type": "string" }
+            },
+            "required": ["kind", "when", "date", "locationName"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": { "type": "string", "enum": ["delivery"] },
+              "etaMinDays": { "type": "integer" },
+              "etaMaxDays": { "type": "integer" }
+            },
+            "required": ["kind", "etaMinDays", "etaMaxDays"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "CategoryNode": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "slug": { "type": "string" },
+          "path": { "type": "string" },
+          "parentId": { "nullable": true, "type": "string" },
+          "children": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/CategoryNode" }
+          }
+        },
+        "required": ["id", "name", "slug", "path", "parentId", "children"],
+        "additionalProperties": false
+      },
+      "ProductCard": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "slug": { "type": "string" },
+          "name": { "type": "string" },
+          "type": { "type": "string", "enum": ["standard", "kit"] },
+          "categoryName": { "type": "string" },
+          "imageKey": { "nullable": true, "type": "string" },
+          "pricePaise": { "type": "integer" },
+          "mrpPaise": { "type": "integer" },
+          "variantCount": { "type": "integer" },
+          "badge": {
+            "nullable": true,
+            "allOf": [{ "$ref": "#/components/schemas/AvailabilityBadge" }]
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "type",
+          "categoryName",
+          "imageKey",
+          "pricePaise",
+          "mrpPaise",
+          "variantCount",
+          "badge"
+        ],
+        "additionalProperties": false
+      },
+      "ProductList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ProductCard" }
+          },
+          "total": { "type": "integer" },
+          "page": { "type": "integer" },
+          "pageSize": { "type": "integer" },
+          "locationFiltered": { "type": "boolean" },
+          "pincode": { "nullable": true, "type": "string" }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "locationFiltered",
+          "pincode"
+        ],
+        "additionalProperties": false
+      },
+      "Sku": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "skuCode": { "type": "string" },
+          "title": { "type": "string" },
+          "options": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          },
+          "pricePaise": { "type": "integer" },
+          "mrpPaise": { "type": "integer" }
+        },
+        "required": [
+          "id",
+          "skuCode",
+          "title",
+          "options",
+          "pricePaise",
+          "mrpPaise"
+        ],
+        "additionalProperties": false
+      },
+      "ProductDetail": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "slug": { "type": "string" },
+          "name": { "type": "string" },
+          "type": { "type": "string", "enum": ["standard", "kit"] },
+          "description": { "type": "string" },
+          "brand": { "nullable": true, "type": "string" },
+          "board": { "nullable": true, "type": "string" },
+          "subject": { "nullable": true, "type": "string" },
+          "language": { "nullable": true, "type": "string" },
+          "category": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "slug": { "type": "string" }
+            },
+            "required": ["id", "name", "slug"],
+            "additionalProperties": false
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": { "type": "string" },
+                "alt": { "type": "string" }
+              },
+              "required": ["key", "alt"],
+              "additionalProperties": false
+            }
+          },
+          "skus": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Sku" }
+          },
+          "grades": { "type": "array", "items": { "type": "integer" } },
+          "schools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "name": { "type": "string" },
+                "slug": { "type": "string" }
+              },
+              "required": ["id", "name", "slug"],
+              "additionalProperties": false
+            }
+          },
+          "optionAxes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "type",
+          "description",
+          "brand",
+          "board",
+          "subject",
+          "language",
+          "category",
+          "images",
+          "skus",
+          "grades",
+          "schools",
+          "optionAxes"
+        ],
+        "additionalProperties": false
+      },
+      "ProductResponse": {
+        "type": "object",
+        "properties": {
+          "product": { "$ref": "#/components/schemas/ProductDetail" },
+          "availability": {
+            "nullable": true,
+            "allOf": [{ "$ref": "#/components/schemas/AvailabilityResult" }]
+          },
+          "pincode": { "nullable": true, "type": "string" }
+        },
+        "required": ["product", "availability", "pincode"],
+        "additionalProperties": false
+      },
+      "KitDetail": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "slug": { "type": "string" },
+          "name": { "type": "string" },
+          "type": { "type": "string", "enum": ["standard", "kit"] },
+          "description": { "type": "string" },
+          "brand": { "nullable": true, "type": "string" },
+          "board": { "nullable": true, "type": "string" },
+          "subject": { "nullable": true, "type": "string" },
+          "language": { "nullable": true, "type": "string" },
+          "category": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "slug": { "type": "string" }
+            },
+            "required": ["id", "name", "slug"],
+            "additionalProperties": false
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": { "type": "string" },
+                "alt": { "type": "string" }
+              },
+              "required": ["key", "alt"],
+              "additionalProperties": false
+            }
+          },
+          "skus": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Sku" }
+          },
+          "grades": { "type": "array", "items": { "type": "integer" } },
+          "schools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "name": { "type": "string" },
+                "slug": { "type": "string" }
+              },
+              "required": ["id", "name", "slug"],
+              "additionalProperties": false
+            }
+          },
+          "optionAxes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          },
+          "kit": {
+            "type": "object",
+            "properties": {
+              "skuId": { "type": "string" },
+              "stockMode": {
+                "type": "string",
+                "enum": ["virtual", "preassembled"]
+              },
+              "pricingMode": {
+                "type": "string",
+                "enum": ["fixed", "components_minus_discount"]
+              },
+              "school": {
+                "nullable": true,
+                "type": "object",
+                "properties": {
+                  "id": { "type": "string" },
+                  "name": { "type": "string" },
+                  "slug": { "type": "string" }
+                },
+                "required": ["id", "name", "slug"],
+                "additionalProperties": false
+              },
+              "grade": { "nullable": true, "type": "integer" },
+              "academicYear": { "nullable": true, "type": "string" },
+              "components": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "componentSkuId": { "type": "string" },
+                    "productSlug": { "type": "string" },
+                    "productName": { "type": "string" },
+                    "skuTitle": { "type": "string" },
+                    "quantity": { "type": "integer" },
+                    "optional": { "type": "boolean" },
+                    "unitPricePaise": { "type": "integer" },
+                    "unitMrpPaise": { "type": "integer" }
+                  },
+                  "required": [
+                    "componentSkuId",
+                    "productSlug",
+                    "productName",
+                    "skuTitle",
+                    "quantity",
+                    "optional",
+                    "unitPricePaise",
+                    "unitMrpPaise"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "skuId",
+              "stockMode",
+              "pricingMode",
+              "school",
+              "grade",
+              "academicYear",
+              "components"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "type",
+          "description",
+          "brand",
+          "board",
+          "subject",
+          "language",
+          "category",
+          "images",
+          "skus",
+          "grades",
+          "schools",
+          "optionAxes",
+          "kit"
+        ],
+        "additionalProperties": false
+      },
+      "KitResponse": {
+        "type": "object",
+        "properties": {
+          "kit": { "$ref": "#/components/schemas/KitDetail" },
+          "availability": {
+            "nullable": true,
+            "allOf": [{ "$ref": "#/components/schemas/AvailabilityResult" }]
+          },
+          "pincode": { "nullable": true, "type": "string" }
+        },
+        "required": ["kit", "availability", "pincode"],
+        "additionalProperties": false
+      },
+      "KitQuote": {
+        "type": "object",
+        "properties": {
+          "pricePaise": { "type": "integer" },
+          "mrpPaise": { "type": "integer" },
+          "selectedComponentsPaise": { "type": "integer" },
+          "deselectionCreditPaise": { "type": "integer" },
+          "selectedComponentIds": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "availability": {
+            "nullable": true,
+            "allOf": [{ "$ref": "#/components/schemas/AvailabilityResult" }]
+          }
+        },
+        "required": [
+          "pricePaise",
+          "mrpPaise",
+          "selectedComponentsPaise",
+          "deselectionCreditPaise",
+          "selectedComponentIds",
+          "availability"
+        ],
+        "additionalProperties": false
+      },
+      "KitQuoteResponse": {
+        "type": "object",
+        "properties": {
+          "quote": { "$ref": "#/components/schemas/KitQuote" },
+          "pincode": { "nullable": true, "type": "string" }
+        },
+        "required": ["quote", "pincode"],
+        "additionalProperties": false
+      },
+      "School": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "slug": { "type": "string" },
+          "city": { "type": "string" },
+          "board": { "nullable": true, "type": "string" }
+        },
+        "required": ["id", "name", "slug", "city", "board"],
+        "additionalProperties": false
+      },
+      "SchoolPage": {
+        "type": "object",
+        "properties": {
+          "school": { "$ref": "#/components/schemas/School" },
+          "grades": { "type": "array", "items": { "type": "integer" } },
+          "grade": { "nullable": true, "type": "integer" },
+          "kits": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ProductCard" }
+          },
+          "booklist": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ProductCard" }
+          },
+          "pincode": { "nullable": true, "type": "string" }
+        },
+        "required": [
+          "school",
+          "grades",
+          "grade",
+          "kits",
+          "booklist",
+          "pincode"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Session token from /auth/otp/verify (mobile)"
+      },
+      "cookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "gk_session",
+        "description": "Web session cookie"
+      }
+    }
+  }
+}

@@ -26,6 +26,12 @@ export const serverEnvSchema = z
     CRON_SECRET: z.string().min(16),
     LOG_LEVEL: z.string().optional(),
     FAKE_AUTH_ALLOW_IN_PRODUCTION: bool,
+    GEO_PROVIDER: z.enum(['none', 'nominatim', 'google']).default('none'),
+    GOOGLE_MAPS_API_KEY: z.string().optional(),
+    NOMINATIM_URL: z.url().optional(),
+    STORAGE_PROVIDER: z.enum(['local', 'supabase']).default('local'),
+    STORAGE_LOCAL_DIR: z.string().default('.storage'),
+    STORAGE_BUCKET: z.string().default('catalog'),
     FAKE_OTP_CODE: z
       .string()
       .regex(/^\d{6}$/)
@@ -46,6 +52,21 @@ export const serverEnvSchema = z
           });
       }
     }
+    if (env.GEO_PROVIDER === 'google' && !env.GOOGLE_MAPS_API_KEY)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['GOOGLE_MAPS_API_KEY'],
+        message: 'required when GEO_PROVIDER=google',
+      });
+    if (
+      env.STORAGE_PROVIDER === 'supabase' &&
+      (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY)
+    )
+      ctx.addIssue({
+        code: 'custom',
+        path: ['STORAGE_PROVIDER'],
+        message: 'supabase storage needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY',
+      });
     if (env.FAKE_OTP_CODE && env.NODE_ENV === 'production' && !env.FAKE_AUTH_ALLOW_IN_PRODUCTION) {
       ctx.addIssue({
         code: 'custom',

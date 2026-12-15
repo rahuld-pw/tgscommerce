@@ -6,3 +6,5 @@ coverage
 docs/SPEC.md
 apps/web/next-env.d.ts
 .expo
+packages/api-client/openapi.json
+packages/api-client/src/schema.d.ts

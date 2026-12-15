@@ -14,9 +14,13 @@
   },
   "dependencies": {
     "@gk/auth": "workspace:*",
+    "@gk/core": "workspace:*",
     "@gk/db": "workspace:*",
+    "@gk/geo": "workspace:*",
     "@gk/i18n": "workspace:*",
     "@gk/logger": "workspace:*",
+    "@gk/pricing": "workspace:*",
+    "@gk/storage": "workspace:*",
     "@gk/ui": "workspace:*",
     "@gk/ui-tokens": "workspace:*",
     "@gk/validators": "workspace:*",

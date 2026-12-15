@@ -1,0 +1,17 @@
+import 'server-only';
+import type { z } from 'zod';
+import type * as core from '@gk/core';
+import type * as v from '@gk/validators';
+
+/** Compile-time drift check: core's return types must match the documented API schemas. */
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+type Assert<T extends true> = T;
+export type _DriftChecks = [
+  Assert<Same<core.ProductCard, z.infer<typeof v.productCardSchema>>>,
+  Assert<Same<core.ProductDetail, z.infer<typeof v.productDetailSchema>>>,
+  Assert<Same<core.KitDetail, z.infer<typeof v.kitDetailSchema>>>,
+  Assert<Same<core.KitQuote, z.infer<typeof v.kitQuoteSchema>>>,
+  Assert<Same<core.AvailabilityResult, z.infer<typeof v.availabilityResultSchema>>>,
+  Assert<Same<core.SchoolSummary, z.infer<typeof v.schoolSummarySchema>>>,
+  Assert<Same<core.ResolvedLocation, z.infer<typeof v.resolvedLocationSchema>>>,
+];

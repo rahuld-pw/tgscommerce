@@ -1,6 +1,6 @@
 import { type Executor, schema, sql } from '@gk/db';
 import { uuidArray } from '../sql';
-import { priceKit } from '@gk/pricing';
+import { type KitPrice, priceKit } from '@gk/pricing';
 import {
   type AvailabilityBadge,
   type AvailabilityResult,
@@ -415,11 +415,7 @@ export async function getKitDetail(db: Executor, slug: string): Promise<KitDetai
   };
 }
 
-export interface KitQuote {
-  pricePaise: number;
-  mrpPaise: number;
-  deselectionCreditPaise: number;
-  selectedComponentIds: string[];
+export interface KitQuote extends KitPrice {
   availability: AvailabilityResult | null;
 }
 
