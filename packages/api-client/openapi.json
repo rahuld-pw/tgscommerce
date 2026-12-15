@@ -1403,6 +1403,90 @@
         }
       }
     },
+    "/orders/{orderNo}/cancel": {
+      "post": {
+        "summary": "Cancel what can still be cancelled (before packing); refunds start at once",
+        "tags": ["orders"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "orderNo",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/OrderCancelRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OrderDetailResponse" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{orderNo}/returns": {
+      "post": {
+        "summary": "Request a return for delivered items (within the return window)",
+        "tags": ["orders"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "orderNo",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ReturnRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnRequestResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/orders/{orderNo}/shipments/{shipmentId}/invoice": {
       "get": {
         "summary": "GST tax invoice for one shipment (application/pdf)",
@@ -2779,12 +2863,16 @@
                           "cancelled"
                         ]
                       },
-                      "at": { "type": "string" }
+                      "at": { "type": "string" },
+                      "note": { "nullable": true, "type": "string" }
                     },
-                    "required": ["status", "at"],
+                    "required": ["status", "at", "note"],
                     "additionalProperties": false
                   }
-                }
+                },
+                "deliveryOtp": { "nullable": true, "type": "string" },
+                "rescheduledFor": { "nullable": true, "type": "string" },
+                "canCancel": { "type": "boolean" }
               },
               "required": [
                 "id",
@@ -2799,8 +2887,99 @@
                 "pickupHint",
                 "invoiceNo",
                 "items",
-                "events"
+                "events",
+                "deliveryOtp",
+                "rescheduledFor",
+                "canCancel"
               ],
+              "additionalProperties": false
+            }
+          },
+          "canCancel": { "type": "boolean" },
+          "returnable": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "orderItemId": { "type": "string" },
+                "max": { "type": "integer" },
+                "reasons": { "type": "array", "items": { "type": "string" } },
+                "until": { "type": "string" }
+              },
+              "required": ["orderItemId", "max", "reasons", "until"],
+              "additionalProperties": false
+            }
+          },
+          "returns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "returnNo": { "type": "string" },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "customer",
+                    "open_box",
+                    "cancellation",
+                    "pickup_expiry"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "requested",
+                    "approved",
+                    "rejected",
+                    "picked_up",
+                    "received",
+                    "refunded"
+                  ]
+                },
+                "refundPaise": { "type": "integer" },
+                "note": { "nullable": true, "type": "string" },
+                "createdAt": { "type": "string" },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "orderItemId": { "type": "string" },
+                      "quantity": { "type": "integer" }
+                    },
+                    "required": ["orderItemId", "quantity"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "returnNo",
+                "source",
+                "status",
+                "refundPaise",
+                "note",
+                "createdAt",
+                "items"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "refunds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "amountPaise": { "type": "integer" },
+                "status": {
+                  "type": "string",
+                  "enum": ["pending", "processing", "processed", "failed"]
+                },
+                "method": { "type": "string" },
+                "createdAt": { "type": "string" }
+              },
+              "required": ["amountPaise", "status", "method", "createdAt"],
               "additionalProperties": false
             }
           }
@@ -2824,7 +3003,11 @@
           "couponCode",
           "address",
           "items",
-          "shipmentDetails"
+          "shipmentDetails",
+          "canCancel",
+          "returnable",
+          "returns",
+          "refunds"
         ],
         "additionalProperties": false
       },
@@ -2834,6 +3017,58 @@
           "order": { "$ref": "#/components/schemas/OrderDetail" }
         },
         "required": ["order"],
+        "additionalProperties": false
+      },
+      "OrderCancelRequest": {
+        "type": "object",
+        "properties": {
+          "reason": { "type": "string", "minLength": 3, "maxLength": 300 }
+        },
+        "required": ["reason"],
+        "additionalProperties": false
+      },
+      "ReturnRequest": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "orderItemId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "quantity": { "type": "integer", "minimum": 1, "maximum": 99 },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "damaged",
+                    "wrong_item",
+                    "missing_parts",
+                    "size_or_fit",
+                    "unwanted"
+                  ]
+                }
+              },
+              "required": ["orderItemId", "quantity", "reason"],
+              "additionalProperties": false
+            }
+          },
+          "note": { "nullable": true, "type": "string", "maxLength": 500 }
+        },
+        "required": ["lines"],
+        "additionalProperties": false
+      },
+      "ReturnRequestResponse": {
+        "type": "object",
+        "properties": {
+          "returnIds": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["returnIds"],
         "additionalProperties": false
       },
       "Address": {

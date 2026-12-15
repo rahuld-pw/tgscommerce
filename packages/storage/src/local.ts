@@ -5,16 +5,27 @@ import { assertValidKey, type StorageProvider } from './types';
 /** Development adapter: files on local disk, served by the web app's /api/v1/media route. */
 export function createLocalStorage(opts: {
   dir: string;
+  /** Private objects live outside `dir`, so the public media route can never reach them. */
+  privateDir?: string;
   publicBasePath?: string;
 }): StorageProvider & {
   read(key: string): Promise<Uint8Array | null>;
 } {
   const base = path.resolve(opts.dir);
-  const resolveKey = (key: string) => {
+  const privateBase = path.resolve(opts.privateDir ?? `${opts.dir}-private`);
+  const resolveIn = (root: string, key: string) => {
     assertValidKey(key);
-    const full = path.resolve(base, key);
-    if (!full.startsWith(base + path.sep)) throw new Error('invalid storage key');
+    const full = path.resolve(root, key);
+    if (!full.startsWith(root + path.sep)) throw new Error('invalid storage key');
     return full;
+  };
+  const resolveKey = (key: string) => resolveIn(base, key);
+  const readFrom = async (full: string) => {
+    try {
+      return new Uint8Array(await readFile(full));
+    } catch {
+      return null;
+    }
   };
   return {
     name: 'local',
@@ -31,11 +42,15 @@ export function createLocalStorage(opts: {
       return `${opts.publicBasePath ?? '/api/v1/media'}/${key}`;
     },
     async read(key) {
-      try {
-        return new Uint8Array(await readFile(resolveKey(key)));
-      } catch {
-        return null;
-      }
+      return readFrom(resolveKey(key));
+    },
+    async putPrivate(key, body) {
+      const full = resolveIn(privateBase, key);
+      await mkdir(path.dirname(full), { recursive: true });
+      await writeFile(full, body);
+    },
+    async readPrivate(key) {
+      return readFrom(resolveIn(privateBase, key));
     },
   };
 }

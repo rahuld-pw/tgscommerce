@@ -318,6 +318,8 @@ describe('product images', () => {
     put: async (k, b) => void objects.set(k, b),
     delete: async (k) => void objects.delete(k),
     publicUrl: (k) => `/media/${k}`,
+    putPrivate: async () => {},
+    readPrivate: async () => null,
   };
 
   it('stores sniffed images, rejects others, cleans up on delete', async () => {

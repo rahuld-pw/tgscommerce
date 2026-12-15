@@ -1466,6 +1466,108 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/orders/{orderNo}/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel what can still be cancelled (before packing); refunds start at once */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          orderNo: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['OrderCancelRequest'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['OrderDetailResponse'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/orders/{orderNo}/returns': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Request a return for delivered items (within the return window) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          orderNo: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ReturnRequest'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ReturnRequestResponse'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/orders/{orderNo}/shipments/{shipmentId}/invoice': {
     parameters: {
       query?: never;
@@ -2131,11 +2233,60 @@ export type components = {
             | 'expired'
             | 'cancelled';
           at: string;
+          note: string | null;
         }[];
+        deliveryOtp: string | null;
+        rescheduledFor: string | null;
+        canCancel: boolean;
+      }[];
+      canCancel: boolean;
+      returnable: {
+        orderItemId: string;
+        max: number;
+        reasons: string[];
+        until: string;
+      }[];
+      returns: {
+        id: string;
+        returnNo: string;
+        /** @enum {string} */
+        source: 'customer' | 'open_box' | 'cancellation' | 'pickup_expiry';
+        /** @enum {string} */
+        status: 'requested' | 'approved' | 'rejected' | 'picked_up' | 'received' | 'refunded';
+        refundPaise: number;
+        note: string | null;
+        createdAt: string;
+        items: {
+          orderItemId: string;
+          quantity: number;
+        }[];
+      }[];
+      refunds: {
+        amountPaise: number;
+        /** @enum {string} */
+        status: 'pending' | 'processing' | 'processed' | 'failed';
+        method: string;
+        createdAt: string;
       }[];
     };
     OrderDetailResponse: {
       order: components['schemas']['OrderDetail'];
+    };
+    OrderCancelRequest: {
+      reason: string;
+    };
+    ReturnRequest: {
+      lines: {
+        /** Format: uuid */
+        orderItemId: string;
+        quantity: number;
+        /** @enum {string} */
+        reason: 'damaged' | 'wrong_item' | 'missing_parts' | 'size_or_fit' | 'unwanted';
+      }[];
+      note?: string | null;
+    };
+    ReturnRequestResponse: {
+      returnIds: string[];
     };
     Address: {
       id: string;

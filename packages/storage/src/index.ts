@@ -11,6 +11,7 @@ export interface StorageEnv {
   STORAGE_PROVIDER?: string;
   STORAGE_LOCAL_DIR?: string;
   STORAGE_BUCKET?: string;
+  STORAGE_PRIVATE_BUCKET?: string;
   SUPABASE_URL?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
 }
@@ -25,7 +26,9 @@ export function createStorage(env: StorageEnv, repoRoot: string): StorageProvide
       url: env.SUPABASE_URL,
       serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY,
       bucket: env.STORAGE_BUCKET ?? 'catalog',
+      privateBucket: env.STORAGE_PRIVATE_BUCKET ?? 'private',
     });
   }
-  return createLocalStorage({ dir: path.resolve(repoRoot, env.STORAGE_LOCAL_DIR ?? '.storage') });
+  const dir = path.resolve(repoRoot, env.STORAGE_LOCAL_DIR ?? '.storage');
+  return createLocalStorage({ dir, privateDir: `${dir}-private` });
 }

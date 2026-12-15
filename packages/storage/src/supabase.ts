@@ -6,9 +6,12 @@ export function createSupabaseStorage(opts: {
   url: string;
   serviceRoleKey: string;
   bucket: string;
+  /** A private bucket (no public URLs) for proof-of-delivery photos. */
+  privateBucket: string;
 }): StorageProvider {
   const client = createClient(opts.url, opts.serviceRoleKey, { auth: { persistSession: false } });
   const bucket = client.storage.from(opts.bucket);
+  const priv = client.storage.from(opts.privateBucket);
   return {
     name: 'supabase',
     async put(key, body, contentType) {
@@ -27,6 +30,17 @@ export function createSupabaseStorage(opts: {
     publicUrl(key) {
       assertValidKey(key);
       return bucket.getPublicUrl(key).data.publicUrl;
+    },
+    async putPrivate(key, body, contentType) {
+      assertValidKey(key);
+      const { error } = await priv.upload(key, body, { contentType, upsert: false });
+      if (error) throw new Error(`storage upload failed: ${error.message}`);
+    },
+    async readPrivate(key) {
+      assertValidKey(key);
+      const { data, error } = await priv.download(key);
+      if (error || !data) return null;
+      return new Uint8Array(await data.arrayBuffer());
     },
   };
 }

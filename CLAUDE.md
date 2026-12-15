@@ -5,7 +5,7 @@ Requirements: `docs/SPEC.md`. Plan, schema, state machines: `docs/PLAN.md`. Assu
 
 ## Current status
 
-- Plan approved 2026-12-14. **Phases 1 (Foundation), 2 (Catalog and locations), 3 (Inventory), 4 (Pricing) and 5 (Cart and checkout) done.** Next: Phase 6 (Fulfilment, own stores). QA checklists: `docs/qa/`.
+- Plan approved 2026-12-14. **Phases 1 (Foundation), 2 (Catalog and locations), 3 (Inventory), 4 (Pricing), 5 (Cart and checkout) and 6 (Fulfilment, own stores) done.** Next: Phase 7 (Couriers). QA checklists: `docs/qa/`.
 - Build one phase at a time (SPEC §11). Each phase ends with typecheck + lint + tests, seed refresh, and a manual QA checklist.
 - Open item: real launch cities (seed uses placeholders, DECISIONS D-012).
 
@@ -77,6 +77,18 @@ Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 5
 - Pickup codes: `issuePickupCode` (hash + AES copy, D-058); never log or queue the plain code.
 - Settings read through `readSetting(db, key, fallback, validator)` (`packages/core/src/settings.ts`): `cod_enabled`, `cod_max_order_paise`, `pickup_expiry_days`, `consolidation_transfer_days`, `reservation_ttl_minutes`.
 - Pages: `/cart`, `/checkout`, `/checkout/pay/[sessionId]`, `/orders/[orderNo]`, `/account/orders`; actions in `apps/web/app/actions/cart.ts`. E2E: `e2e/checkout.spec.ts`, `customerLogin`/`freshPhone` helpers; `e2e/global-setup.ts` clears loopback per-IP rate-limit counters.
+
+## How things are wired (Phase 6)
+
+- State machine: `packages/core/src/fulfilment/machine.ts` (`TRANSITIONS` per mode with who may take each edge, `commitsStock`, `deriveOrderStatus`). All moves go through `transition(fx, lockShipment(fx, id), {to, …})` inside `fulfilmentTx(deps, actor, fx => …)` (`context.ts`): it applies stock effects, writes `shipment_events` + audit, queues notices and re-derives the order status. After commit `fulfilmentTx` drops stock caches and sends collected refunds to the provider.
+- Deps: `FulfilmentDeps {db, payments, pepper}`; web builds them with `fulfilmentDeps()` and the actor with `fulfilmentActor(user)` (`apps/web/server/fulfilment.ts`). Form actions use `runFx(panels, fn)`; all actions live in `apps/web/app/actions/fulfilment.ts`.
+- Holds: `shipment_items.held_qty` / `source_location_id` (D-067). Consolidation receipt → `consolidationArrived()` (called from `receiveTransfer`).
+- Codes: `checkCode` returns a miss instead of throwing so the attempt row commits; callers then `assertVerified(r, 'OTP' | 'pickup code')`. Never log or queue plain codes.
+- Refunds: `createRefund` inside the tx, provider call after commit (`processRefund`, key `rf-<id>`); job `refund-retry`. Returns: `requestReturn` → `decideReturn` → `markReturnPickedUp` → `receiveReturn`. Cancellations: `cancelOrder` / `cancelShipment`; job `pickup-expiry`.
+- Jobs get `fulfilment: () => FulfilmentDeps` in their context (worker builds payments from env; cron route uses the web services).
+- Storage: `putPrivate` / `readPrivate` for proof photos (`saveProofPhotos`), served only by `/api/v1/proofs/*` (D-076). Env `STORAGE_PRIVATE_BUCKET`.
+- UI: store `/store/[loc]/orders` (queue + `[shipmentId]`), `/store/[loc]/pickup` (verify → hand over), `/store/[loc]/returns`; agent `/agent` + `/agent/[shipmentId]`; admin `/admin/orders`, `/admin/returns`, `/admin/refunds`; customer order page has OTP, timeline, cancel, return form, refunds. REST: `POST /api/v1/orders/{orderNo}/cancel`, `POST /api/v1/orders/{orderNo}/returns`.
+- E2E: `e2e/fulfilment.spec.ts`; global setup tops up SHIRT-22 at GK-BLR-N and clears pickup-lookup limits so reruns work.
 
 ## Non-negotiable domain rules
 

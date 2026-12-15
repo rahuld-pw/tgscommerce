@@ -4,6 +4,12 @@ export interface StorageProvider {
   delete(key: string): Promise<void>;
   /** URL a browser/app can load the object from. */
   publicUrl(key: string): string;
+  /**
+   * Private objects (delivery proof and open-box photos): never publicly addressable; the web
+   * app serves them through an authorised route after checking who is asking.
+   */
+  putPrivate(key: string, body: Uint8Array, contentType: string): Promise<void>;
+  readPrivate(key: string): Promise<Uint8Array | null>;
 }
 
 const KEY_RE = /^[a-z0-9][a-z0-9/_.-]{0,250}$/;

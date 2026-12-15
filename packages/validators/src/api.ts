@@ -568,7 +568,41 @@ export const orderDetailSchema = orderSummarySchema
         pickupHint: z.string().nullable(),
         invoiceNo: z.string().nullable(),
         items: z.array(z.object({ orderItemId: z.string(), quantity: int })),
-        events: z.array(z.object({ status: shipmentStatus, at: z.string() })),
+        events: z.array(
+          z.object({ status: shipmentStatus, at: z.string(), note: z.string().nullable() }),
+        ),
+        deliveryOtp: z.string().nullable(),
+        rescheduledFor: z.string().nullable(),
+        canCancel: z.boolean(),
+      }),
+    ),
+    canCancel: z.boolean(),
+    returnable: z.array(
+      z.object({
+        orderItemId: z.string(),
+        max: int,
+        reasons: z.array(z.string()),
+        until: z.string(),
+      }),
+    ),
+    returns: z.array(
+      z.object({
+        id: z.string(),
+        returnNo: z.string(),
+        source: z.enum(['customer', 'open_box', 'cancellation', 'pickup_expiry']),
+        status: z.enum(['requested', 'approved', 'rejected', 'picked_up', 'received', 'refunded']),
+        refundPaise: int,
+        note: z.string().nullable(),
+        createdAt: z.string(),
+        items: z.array(z.object({ orderItemId: z.string(), quantity: int })),
+      }),
+    ),
+    refunds: z.array(
+      z.object({
+        amountPaise: int,
+        status: z.enum(['pending', 'processing', 'processed', 'failed']),
+        method: z.string(),
+        createdAt: z.string(),
       }),
     ),
   })
@@ -577,6 +611,38 @@ export const orderDetailSchema = orderSummarySchema
 export const orderDetailResponseSchema = z
   .object({ order: orderDetailSchema })
   .meta({ id: 'OrderDetailResponse' });
+
+export const orderCancelRequestSchema = z
+  .object({ reason: z.string().trim().min(3).max(300) })
+  .meta({ id: 'OrderCancelRequest' });
+
+export const returnReasonSchema = z.enum([
+  'damaged',
+  'wrong_item',
+  'missing_parts',
+  'size_or_fit',
+  'unwanted',
+]);
+
+export const returnRequestSchema = z
+  .object({
+    lines: z
+      .array(
+        z.object({
+          orderItemId: z.uuid(),
+          quantity: z.number().int().min(1).max(99),
+          reason: returnReasonSchema,
+        }),
+      )
+      .min(1)
+      .max(50),
+    note: z.string().trim().max(500).nullish(),
+  })
+  .meta({ id: 'ReturnRequest' });
+
+export const returnRequestResponseSchema = z
+  .object({ returnIds: z.array(z.string()) })
+  .meta({ id: 'ReturnRequestResponse' });
 
 export const addressSchema = z
   .object({

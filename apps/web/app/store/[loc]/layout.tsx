@@ -21,6 +21,9 @@ export default async function LocationLayout({
   });
   const base = `/store/${loc}`;
   const tabs = [
+    { href: `${base}/orders`, label: t.fulfilment.orders },
+    { href: `${base}/pickup`, label: t.fulfilment.pickupDesk },
+    { href: `${base}/returns`, label: t.fulfilment.returns },
     { href: base, label: t.inventory.stock },
     { href: `${base}/reorder`, label: t.inventory.reorder },
     { href: `${base}/transfers`, label: t.inventory.transfers },

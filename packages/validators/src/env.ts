@@ -32,6 +32,7 @@ export const serverEnvSchema = z
     STORAGE_PROVIDER: z.enum(['local', 'supabase']).default('local'),
     STORAGE_LOCAL_DIR: z.string().default('.storage'),
     STORAGE_BUCKET: z.string().default('catalog'),
+    STORAGE_PRIVATE_BUCKET: z.string().default('private'),
     PAYMENTS_PROVIDER: z.enum(['razorpay', 'fake']).default('fake'),
     RAZORPAY_KEY_ID: z.string().optional(),
     RAZORPAY_KEY_SECRET: z.string().optional(),

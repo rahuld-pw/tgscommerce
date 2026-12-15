@@ -32,3 +32,15 @@ describe('local storage', () => {
     expect(await s.read('products/x/1.png')).toBeNull();
   });
 });
+
+describe('private objects', () => {
+  it('are stored outside the public directory', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'gk-storage-'));
+    const s = createLocalStorage({ dir });
+    await s.putPrivate('pod/x/1.jpg', new Uint8Array([9]), 'image/jpeg');
+    expect(await s.readPrivate('pod/x/1.jpg')).toEqual(new Uint8Array([9]));
+    // The public reader (media route) cannot see it.
+    expect(await s.read('pod/x/1.jpg')).toBeNull();
+    await expect(s.readPrivate('../x')).rejects.toThrow();
+  });
+});

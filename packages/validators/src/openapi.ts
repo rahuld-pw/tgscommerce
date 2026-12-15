@@ -339,6 +339,26 @@ const paths: Record<string, Record<string, Op>> = {
       response: v.orderDetailResponseSchema,
     },
   },
+  '/orders/{orderNo}/cancel': {
+    post: {
+      summary: 'Cancel what can still be cancelled (before packing); refunds start at once',
+      tags: ['orders'],
+      auth: true,
+      path: ['orderNo'],
+      body: v.orderCancelRequestSchema,
+      response: v.orderDetailResponseSchema,
+    },
+  },
+  '/orders/{orderNo}/returns': {
+    post: {
+      summary: 'Request a return for delivered items (within the return window)',
+      tags: ['orders'],
+      auth: true,
+      path: ['orderNo'],
+      body: v.returnRequestSchema,
+      response: v.returnRequestResponseSchema,
+    },
+  },
   '/orders/{orderNo}/shipments/{shipmentId}/invoice': {
     get: {
       summary: 'GST tax invoice for one shipment (application/pdf)',

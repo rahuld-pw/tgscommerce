@@ -7,6 +7,8 @@ import { Badge, Card } from '@gk/ui';
 import { formatInr, shortDate } from '@/lib/catalog-format';
 import { format, t } from '@/lib/i18n';
 import { etaRange, pickupQrPayload, placedText } from '@/lib/order-format';
+import { OrderActions } from '@/components/fulfilment/order-actions';
+import { dateTime } from '@/lib/inventory-format';
 import { requireUser } from '@/server/auth';
 import { db } from '@/server/db';
 import { env } from '@/server/env';
@@ -108,6 +110,21 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
               {format(t.orders.pickupHintOnly, { hint: s.pickupHint })}
             </p>
           )}
+          {s.deliveryOtp && (
+            <div
+              className="rounded-md border border-brand-600 bg-brand-50 p-3"
+              data-testid="delivery-otp"
+            >
+              <p className="text-sm font-medium">{t.orders.deliveryOtp}</p>
+              <p className="font-mono text-3xl tracking-widest">{s.deliveryOtp}</p>
+              <p className="text-xs text-ink-700">{t.orders.deliveryOtpHint}</p>
+            </div>
+          )}
+          {s.rescheduledFor && s.status === 'rescheduled' && (
+            <p className="text-sm text-ink-700">
+              {format(t.orders.rescheduledFor, { date: shortDate(s.rescheduledFor) })}
+            </p>
+          )}
           <ul className="divide-y divide-ink-100 text-sm">
             {s.items.map((si) => {
               const it = itemById.get(si.orderItemId);
@@ -142,8 +159,24 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
               {format(t.orders.invoice, { no: s.invoiceNo })}
             </a>
           )}
+          {s.events.length > 1 && (
+            <details className="text-sm">
+              <summary className="cursor-pointer text-ink-700">{t.orders.timeline}</summary>
+              <ol className="mt-1 space-y-0.5" data-testid="order-timeline">
+                {s.events.map((e, i) => (
+                  <li key={i}>
+                    <span className="text-ink-500">{dateTime(e.at)}</span> ·{' '}
+                    {t.orders.shipmentStatus[e.status]}
+                    {e.note ? ` — ${e.note}` : ''}
+                  </li>
+                ))}
+              </ol>
+            </details>
+          )}
         </Card>
       ))}
+
+      <OrderActions order={order} />
 
       <Card className="space-y-2 text-sm">
         <h2 className="font-semibold">{t.orders.priceDetails}</h2>
