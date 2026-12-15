@@ -1,0 +1,80 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import type { Route } from 'next';
+import { notFound } from 'next/navigation';
+import { DomainError, getKitDetail, type KitDetail, resolveAvailability } from '@gk/core';
+import { gradeLabel } from '@gk/validators';
+import { KitConfigurator } from '@/components/catalog/kit-configurator';
+import { format, t } from '@/lib/i18n';
+import { db } from '@/server/db';
+import { currentLocation } from '@/server/location';
+
+export const dynamic = 'force-dynamic';
+
+async function load(slug: string): Promise<KitDetail> {
+  try {
+    return await getKitDetail(db(), slug);
+  } catch (e) {
+    if (e instanceof DomainError && e.status === 404) notFound();
+    throw e;
+  }
+}
+
+export async function generateMetadata({ params }: PageProps<'/kits/[slug]'>): Promise<Metadata> {
+  const k = await load((await params).slug);
+  return { title: k.name };
+}
+
+export default async function KitPage({ params }: PageProps<'/kits/[slug]'>) {
+  const { slug } = await params;
+  const kit = await load(slug);
+  const loc = await currentLocation();
+  const availability = loc
+    ? await resolveAvailability(db(), [{ skuId: kit.kit.skuId }], loc.pincode)
+    : null;
+  const sku = kit.skus[0]!;
+  return (
+    <div className="space-y-6">
+      <nav aria-label="Breadcrumb" className="text-sm text-ink-500">
+        <Link href="/" className="hover:underline">
+          Home
+        </Link>
+        {kit.kit.school && (
+          <>
+            {' / '}
+            <Link
+              href={
+                `/schools/${kit.kit.school.slug}${kit.kit.grade != null ? `?grade=${kit.kit.grade}` : ''}` as Route
+              }
+              className="hover:underline"
+            >
+              {kit.kit.school.name}
+            </Link>
+          </>
+        )}
+      </nav>
+      <div className="grid gap-8 md:grid-cols-[1fr_1.2fr]">
+        <div className="space-y-2">
+          <h1 className="text-2xl font-bold">{kit.name}</h1>
+          {kit.kit.school && (
+            <p className="text-ink-700">
+              {format(t.catalog.forSchool, { school: kit.kit.school.name })}
+              {kit.kit.grade != null && ` · ${gradeLabel(kit.kit.grade)}`}
+              {kit.kit.academicYear && ` · ${kit.kit.academicYear}`}
+            </p>
+          )}
+          {kit.description && (
+            <p className="whitespace-pre-line text-sm text-ink-700">{kit.description}</p>
+          )}
+        </div>
+        <KitConfigurator
+          slug={slug}
+          components={kit.kit.components}
+          initial={{ pricePaise: sku.pricePaise, mrpPaise: sku.mrpPaise }}
+          initialAvailability={availability?.items[0]}
+          pincode={loc?.pincode ?? null}
+        />
+      </div>
+    </div>
+  );
+}
