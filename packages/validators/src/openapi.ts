@@ -220,6 +220,15 @@ const paths: Record<string, Record<string, Op>> = {
       response: z.object({ location: v.resolvedLocationSchema }),
     },
   },
+  '/pricing/quote': {
+    post: {
+      summary:
+        'Server-side price of cart lines at this moment, with offers, an optional coupon and the GST breakup (coupon checks are rate limited)',
+      tags: ['pricing'],
+      body: v.quoteRequestSchema,
+      response: v.cartQuoteResponseSchema,
+    },
+  },
 };
 
 export function buildOpenApi(serverUrl = '/api/v1') {

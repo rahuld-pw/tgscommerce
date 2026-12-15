@@ -782,6 +782,65 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/pricing/quote': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Server-side price of cart lines at this moment, with offers, an optional coupon and the GST breakup (coupon checks are rate limited) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            lines: {
+              lineId?: string;
+              /** Format: uuid */
+              skuId: string;
+              quantity: number;
+              /** @default [] */
+              deselectedComponentIds?: string[];
+            }[];
+            couponCode?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CartQuoteResponse'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 };
 export type webhooks = Record<string, never>;
 export type components = {
@@ -880,6 +939,12 @@ export type components = {
       parentId: string | null;
       children: components['schemas']['CategoryNode'][];
     };
+    OfferBadge: {
+      pricePaise: number;
+      label: string | null;
+      endsAt: string | null;
+      campaignId: string;
+    };
     ProductCard: {
       id: string;
       slug: string;
@@ -892,6 +957,7 @@ export type components = {
       mrpPaise: number;
       variantCount: number;
       badge: components['schemas']['AvailabilityBadge'] | null;
+      offer: components['schemas']['OfferBadge'] | null;
     };
     ProductList: {
       items: components['schemas']['ProductCard'][];
@@ -910,6 +976,7 @@ export type components = {
       };
       pricePaise: number;
       mrpPaise: number;
+      offer: components['schemas']['OfferBadge'] | null;
     };
     ProductDetail: {
       id: string;
@@ -1014,6 +1081,7 @@ export type components = {
       deselectionCreditPaise: number;
       selectedComponentIds: string[];
       availability: components['schemas']['AvailabilityResult'] | null;
+      offer: components['schemas']['OfferBadge'] | null;
     };
     KitQuoteResponse: {
       quote: components['schemas']['KitQuote'];
@@ -1033,6 +1101,78 @@ export type components = {
       kits: components['schemas']['ProductCard'][];
       booklist: components['schemas']['ProductCard'][];
       pincode: string | null;
+    };
+    CouponProblem: {
+      /** @enum {string} */
+      code:
+        | 'not_found'
+        | 'inactive'
+        | 'not_started'
+        | 'expired'
+        | 'usage_limit_reached'
+        | 'login_required'
+        | 'per_user_limit_reached'
+        | 'first_order_only'
+        | 'school_not_eligible'
+        | 'segment_not_eligible'
+        | 'not_applicable'
+        | 'min_order'
+        | 'not_combinable';
+      message: string;
+      minOrderPaise: number | null;
+      startsAt: string | null;
+    };
+    CartQuote: {
+      lines: {
+        lineId: string;
+        skuId: string;
+        skuCode: string;
+        title: string;
+        productName: string;
+        deselectedComponentIds: string[];
+        quantity: number;
+        unitPricePaise: number;
+        unitMrpPaise: number;
+        mrpPaise: number;
+        grossPaise: number;
+        offerDiscountPaise: number;
+        couponDiscountPaise: number;
+        netPaise: number;
+        gstRateBp: number;
+        offer: {
+          label: string | null;
+          endsAt: string | null;
+        } | null;
+      }[];
+      coupon: {
+        code: string;
+        /** @enum {string} */
+        type: 'percent' | 'flat' | 'free_shipping';
+        discountPaise: number;
+        shippingDiscountPaise: number;
+        replacedOffer: boolean;
+      } | null;
+      couponProblem: components['schemas']['CouponProblem'] | null;
+      totals: {
+        mrpPaise: number;
+        subtotalPaise: number;
+        offerDiscountPaise: number;
+        couponDiscountPaise: number;
+        merchandisePaise: number;
+        shippingFeePaise: number;
+        shippingDiscountPaise: number;
+        shippingPaise: number;
+        totalPaise: number;
+        savingsPaise: number;
+        taxablePaise: number;
+        cgstPaise: number;
+        sgstPaise: number;
+        igstPaise: number;
+      };
+      pricedAt: string;
+    };
+    CartQuoteResponse: {
+      quote: components['schemas']['CartQuote'];
     };
   };
   responses: never;

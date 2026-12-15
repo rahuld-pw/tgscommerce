@@ -116,6 +116,17 @@ export const categoryNodeSchema: z.ZodType<CategoryNodeShape> = z
   })
   .meta({ id: 'CategoryNode' });
 
+export const offerBadgeSchema = z
+  .object({
+    /** Price after the live offer (GST-inclusive paise). */
+    pricePaise: z.number().int(),
+    label: z.string().nullable(),
+    /** When the current tier ends (ISO), for a countdown; null = open-ended. */
+    endsAt: z.string().nullable(),
+    campaignId: z.string(),
+  })
+  .meta({ id: 'OfferBadge' });
+
 export const productCardSchema = z
   .object({
     id: z.string(),
@@ -128,6 +139,7 @@ export const productCardSchema = z
     mrpPaise: z.number().int(),
     variantCount: z.number().int(),
     badge: availabilityBadgeSchema.nullable(),
+    offer: offerBadgeSchema.nullable(),
   })
   .meta({ id: 'ProductCard' });
 
@@ -152,6 +164,7 @@ export const skuViewSchema = z
     options: z.record(z.string(), z.string()),
     pricePaise: z.number().int(),
     mrpPaise: z.number().int(),
+    offer: offerBadgeSchema.nullable(),
   })
   .meta({ id: 'Sku' });
 
@@ -224,6 +237,7 @@ export const kitQuoteSchema = z
     deselectionCreditPaise: z.number().int(),
     selectedComponentIds: z.array(z.string()),
     availability: availabilityResultSchema.nullable(),
+    offer: offerBadgeSchema.nullable(),
   })
   .meta({ id: 'KitQuote' });
 
@@ -251,3 +265,87 @@ export const schoolPageResponseSchema = z
     pincode: z.string().nullable(),
   })
   .meta({ id: 'SchoolPage' });
+
+// ---------------------------------------------------------------- pricing (Phase 4)
+
+const int = z.number().int();
+
+export const couponProblemSchema = z
+  .object({
+    code: z.enum([
+      'not_found',
+      'inactive',
+      'not_started',
+      'expired',
+      'usage_limit_reached',
+      'login_required',
+      'per_user_limit_reached',
+      'first_order_only',
+      'school_not_eligible',
+      'segment_not_eligible',
+      'not_applicable',
+      'min_order',
+      'not_combinable',
+    ]),
+    /** Customer-facing message (English). */
+    message: z.string(),
+    minOrderPaise: int.nullable(),
+    startsAt: z.string().nullable(),
+  })
+  .meta({ id: 'CouponProblem' });
+
+export const cartQuoteSchema = z
+  .object({
+    lines: z.array(
+      z.object({
+        lineId: z.string(),
+        skuId: z.string(),
+        skuCode: z.string(),
+        title: z.string(),
+        productName: z.string(),
+        deselectedComponentIds: z.array(z.string()),
+        quantity: int,
+        unitPricePaise: int,
+        unitMrpPaise: int,
+        mrpPaise: int,
+        grossPaise: int,
+        offerDiscountPaise: int,
+        couponDiscountPaise: int,
+        netPaise: int,
+        gstRateBp: int,
+        offer: z.object({ label: z.string().nullable(), endsAt: z.string().nullable() }).nullable(),
+      }),
+    ),
+    coupon: z
+      .object({
+        code: z.string(),
+        type: z.enum(['percent', 'flat', 'free_shipping']),
+        discountPaise: int,
+        shippingDiscountPaise: int,
+        replacedOffer: z.boolean(),
+      })
+      .nullable(),
+    couponProblem: couponProblemSchema.nullable(),
+    totals: z.object({
+      mrpPaise: int,
+      subtotalPaise: int,
+      offerDiscountPaise: int,
+      couponDiscountPaise: int,
+      merchandisePaise: int,
+      shippingFeePaise: int,
+      shippingDiscountPaise: int,
+      shippingPaise: int,
+      totalPaise: int,
+      savingsPaise: int,
+      taxablePaise: int,
+      cgstPaise: int,
+      sgstPaise: int,
+      igstPaise: int,
+    }),
+    pricedAt: z.string(),
+  })
+  .meta({ id: 'CartQuote' });
+
+export const cartQuoteResponseSchema = z
+  .object({ quote: cartQuoteSchema })
+  .meta({ id: 'CartQuoteResponse' });

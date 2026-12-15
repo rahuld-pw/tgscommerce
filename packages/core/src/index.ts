@@ -16,3 +16,6 @@ export * from './admin/csv';
 export * from './locations/pincode-import';
 export * from './admin/queries';
 export * from './inventory';
+export * from './pricing';
+export * from './admin/pricing';
+export * from './admin/pricing-queries';

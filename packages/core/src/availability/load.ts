@@ -1,6 +1,7 @@
 import { type Executor, schema, sql } from '@gk/db';
 import { uuidArray } from '../sql';
 import { TtlCache } from '../cache';
+import { invalidateSkuPricing } from '../pricing/load';
 import type { SkuStockInfo } from './compute';
 
 /** SKU metadata (activity, kit structure): changes rarely; cleared by catalogue admin writes. */
@@ -29,6 +30,8 @@ export function invalidateStock(skuIds?: readonly string[]): void {
 
 export function invalidateCatalogMeta(): void {
   metaCache.clear();
+  // Prices, GST, weights and category/school/grade links feed pricing too.
+  invalidateSkuPricing();
 }
 
 async function loadMeta(

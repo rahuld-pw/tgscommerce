@@ -6,13 +6,20 @@ import { forbidden } from './errors';
  * canActAtLocation() in the services that need them.
  */
 export type Permission =
-  'catalog.read' | 'catalog.write' | 'catalog.import' | 'locations.write' | 'schools.write';
+  | 'catalog.read'
+  | 'catalog.write'
+  | 'catalog.import'
+  | 'locations.write'
+  | 'schools.write'
+  | 'pricing.write';
 
 const RULES: Record<Permission, (u: HasRoles) => boolean> = {
   'catalog.read': isAdmin,
   'catalog.write': isAdmin,
   'catalog.import': isAdmin,
   'schools.write': isAdmin,
+  // Offers, coupons and shipping fees: central admins (SPEC §3).
+  'pricing.write': isAdmin,
   // Locations and service areas are super-admin territory.
   'locations.write': isSuperAdmin,
 };

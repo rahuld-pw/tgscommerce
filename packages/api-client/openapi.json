@@ -743,6 +743,84 @@
           }
         }
       }
+    },
+    "/pricing/quote": {
+      "post": {
+        "summary": "Server-side price of cart lines at this moment, with offers, an optional coupon and the GST breakup (coupon checks are rate limited)",
+        "tags": ["pricing"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "lines": {
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "lineId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        },
+                        "skuId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 999
+                        },
+                        "deselectedComponentIds": {
+                          "default": [],
+                          "maxItems": 50,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          }
+                        }
+                      },
+                      "required": ["skuId", "quantity"]
+                    }
+                  },
+                  "couponCode": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 40
+                  }
+                },
+                "required": ["lines"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CartQuoteResponse" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -959,6 +1037,17 @@
         "required": ["id", "name", "slug", "path", "parentId", "children"],
         "additionalProperties": false
       },
+      "OfferBadge": {
+        "type": "object",
+        "properties": {
+          "pricePaise": { "type": "integer" },
+          "label": { "nullable": true, "type": "string" },
+          "endsAt": { "nullable": true, "type": "string" },
+          "campaignId": { "type": "string" }
+        },
+        "required": ["pricePaise", "label", "endsAt", "campaignId"],
+        "additionalProperties": false
+      },
       "ProductCard": {
         "type": "object",
         "properties": {
@@ -974,6 +1063,10 @@
           "badge": {
             "nullable": true,
             "allOf": [{ "$ref": "#/components/schemas/AvailabilityBadge" }]
+          },
+          "offer": {
+            "nullable": true,
+            "allOf": [{ "$ref": "#/components/schemas/OfferBadge" }]
           }
         },
         "required": [
@@ -986,7 +1079,8 @@
           "pricePaise",
           "mrpPaise",
           "variantCount",
-          "badge"
+          "badge",
+          "offer"
         ],
         "additionalProperties": false
       },
@@ -1024,7 +1118,11 @@
             "additionalProperties": { "type": "string" }
           },
           "pricePaise": { "type": "integer" },
-          "mrpPaise": { "type": "integer" }
+          "mrpPaise": { "type": "integer" },
+          "offer": {
+            "nullable": true,
+            "allOf": [{ "$ref": "#/components/schemas/OfferBadge" }]
+          }
         },
         "required": [
           "id",
@@ -1032,7 +1130,8 @@
           "title",
           "options",
           "pricePaise",
-          "mrpPaise"
+          "mrpPaise",
+          "offer"
         ],
         "additionalProperties": false
       },
@@ -1299,6 +1398,10 @@
           "availability": {
             "nullable": true,
             "allOf": [{ "$ref": "#/components/schemas/AvailabilityResult" }]
+          },
+          "offer": {
+            "nullable": true,
+            "allOf": [{ "$ref": "#/components/schemas/OfferBadge" }]
           }
         },
         "required": [
@@ -1307,7 +1410,8 @@
           "selectedComponentsPaise",
           "deselectionCreditPaise",
           "selectedComponentIds",
-          "availability"
+          "availability",
+          "offer"
         ],
         "additionalProperties": false
       },
@@ -1356,6 +1460,165 @@
           "booklist",
           "pincode"
         ],
+        "additionalProperties": false
+      },
+      "CouponProblem": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "not_found",
+              "inactive",
+              "not_started",
+              "expired",
+              "usage_limit_reached",
+              "login_required",
+              "per_user_limit_reached",
+              "first_order_only",
+              "school_not_eligible",
+              "segment_not_eligible",
+              "not_applicable",
+              "min_order",
+              "not_combinable"
+            ]
+          },
+          "message": { "type": "string" },
+          "minOrderPaise": { "nullable": true, "type": "integer" },
+          "startsAt": { "nullable": true, "type": "string" }
+        },
+        "required": ["code", "message", "minOrderPaise", "startsAt"],
+        "additionalProperties": false
+      },
+      "CartQuote": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "lineId": { "type": "string" },
+                "skuId": { "type": "string" },
+                "skuCode": { "type": "string" },
+                "title": { "type": "string" },
+                "productName": { "type": "string" },
+                "deselectedComponentIds": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                },
+                "quantity": { "type": "integer" },
+                "unitPricePaise": { "type": "integer" },
+                "unitMrpPaise": { "type": "integer" },
+                "mrpPaise": { "type": "integer" },
+                "grossPaise": { "type": "integer" },
+                "offerDiscountPaise": { "type": "integer" },
+                "couponDiscountPaise": { "type": "integer" },
+                "netPaise": { "type": "integer" },
+                "gstRateBp": { "type": "integer" },
+                "offer": {
+                  "nullable": true,
+                  "type": "object",
+                  "properties": {
+                    "label": { "nullable": true, "type": "string" },
+                    "endsAt": { "nullable": true, "type": "string" }
+                  },
+                  "required": ["label", "endsAt"],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "lineId",
+                "skuId",
+                "skuCode",
+                "title",
+                "productName",
+                "deselectedComponentIds",
+                "quantity",
+                "unitPricePaise",
+                "unitMrpPaise",
+                "mrpPaise",
+                "grossPaise",
+                "offerDiscountPaise",
+                "couponDiscountPaise",
+                "netPaise",
+                "gstRateBp",
+                "offer"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "coupon": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "code": { "type": "string" },
+              "type": {
+                "type": "string",
+                "enum": ["percent", "flat", "free_shipping"]
+              },
+              "discountPaise": { "type": "integer" },
+              "shippingDiscountPaise": { "type": "integer" },
+              "replacedOffer": { "type": "boolean" }
+            },
+            "required": [
+              "code",
+              "type",
+              "discountPaise",
+              "shippingDiscountPaise",
+              "replacedOffer"
+            ],
+            "additionalProperties": false
+          },
+          "couponProblem": {
+            "nullable": true,
+            "allOf": [{ "$ref": "#/components/schemas/CouponProblem" }]
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "mrpPaise": { "type": "integer" },
+              "subtotalPaise": { "type": "integer" },
+              "offerDiscountPaise": { "type": "integer" },
+              "couponDiscountPaise": { "type": "integer" },
+              "merchandisePaise": { "type": "integer" },
+              "shippingFeePaise": { "type": "integer" },
+              "shippingDiscountPaise": { "type": "integer" },
+              "shippingPaise": { "type": "integer" },
+              "totalPaise": { "type": "integer" },
+              "savingsPaise": { "type": "integer" },
+              "taxablePaise": { "type": "integer" },
+              "cgstPaise": { "type": "integer" },
+              "sgstPaise": { "type": "integer" },
+              "igstPaise": { "type": "integer" }
+            },
+            "required": [
+              "mrpPaise",
+              "subtotalPaise",
+              "offerDiscountPaise",
+              "couponDiscountPaise",
+              "merchandisePaise",
+              "shippingFeePaise",
+              "shippingDiscountPaise",
+              "shippingPaise",
+              "totalPaise",
+              "savingsPaise",
+              "taxablePaise",
+              "cgstPaise",
+              "sgstPaise",
+              "igstPaise"
+            ],
+            "additionalProperties": false
+          },
+          "pricedAt": { "type": "string" }
+        },
+        "required": ["lines", "coupon", "couponProblem", "totals", "pricedAt"],
+        "additionalProperties": false
+      },
+      "CartQuoteResponse": {
+        "type": "object",
+        "properties": { "quote": { "$ref": "#/components/schemas/CartQuote" } },
+        "required": ["quote"],
         "additionalProperties": false
       }
     },

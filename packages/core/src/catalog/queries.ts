@@ -10,6 +10,7 @@ import {
 } from '../availability';
 import { notFound } from '../errors';
 import { postgresSearch, type SearchProvider } from './search';
+import { type OfferBadge, offerPrices, toBadge } from '../pricing/quote';
 
 // ---------------------------------------------------------------- categories
 
@@ -83,6 +84,8 @@ export interface ProductCard {
   mrpPaise: number;
   variantCount: number;
   badge: AvailabilityBadge | null;
+  /** Live offer on that SKU (price after offer, label, end for a countdown). */
+  offer: OfferBadge | null;
 }
 
 export interface ListResult {
@@ -222,6 +225,12 @@ export async function listProducts(
     );
   }
 
+  const offers = await offerPrices(
+    db,
+    rows.map((r) => r.sku_ids[0]!),
+    opts.now ?? new Date(),
+  );
+
   return {
     items: rows.map((r) => ({
       id: r.id,
@@ -234,6 +243,7 @@ export async function listProducts(
       mrpPaise: r.mrp_paise,
       variantCount: r.variant_count,
       badge: badges.get(r.id) ?? null,
+      offer: offers.has(r.sku_ids[0]!) ? toBadge(offers.get(r.sku_ids[0]!)!) : null,
     })),
     total,
     page,
@@ -251,6 +261,7 @@ export interface SkuView {
   options: Record<string, string>;
   pricePaise: number;
   mrpPaise: number;
+  offer: OfferBadge | null;
 }
 
 export interface ProductDetail {
@@ -272,7 +283,11 @@ export interface ProductDetail {
   optionAxes: Record<string, string[]>;
 }
 
-export async function getProductDetail(db: Executor, slug: string): Promise<ProductDetail> {
+export async function getProductDetail(
+  db: Executor,
+  slug: string,
+  opts: { now?: Date } = {},
+): Promise<ProductDetail> {
   const [p] = await db
     .select({
       product: schema.products,
@@ -312,6 +327,11 @@ export async function getProductDetail(db: Executor, slug: string): Promise<Prod
       .orderBy(schema.schools.name),
   ]);
   if (skus.length === 0) throw notFound('product');
+  const offers = await offerPrices(
+    db,
+    skus.map((s) => s.id),
+    opts.now ?? new Date(),
+  );
 
   const optionAxes: Record<string, string[]> = {};
   for (const s of skus) {
@@ -339,6 +359,7 @@ export async function getProductDetail(db: Executor, slug: string): Promise<Prod
       options: s.options,
       pricePaise: s.pricePaise,
       mrpPaise: s.mrpPaise,
+      offer: offers.has(s.id) ? toBadge(offers.get(s.id)!) : null,
     })),
     grades: grades.map((g) => g.grade),
     schools,
@@ -371,8 +392,12 @@ export interface KitDetail extends ProductDetail {
   };
 }
 
-export async function getKitDetail(db: Executor, slug: string): Promise<KitDetail> {
-  const product = await getProductDetail(db, slug);
+export async function getKitDetail(
+  db: Executor,
+  slug: string,
+  opts: { now?: Date } = {},
+): Promise<KitDetail> {
+  const product = await getProductDetail(db, slug, opts);
   if (product.type !== 'kit') throw notFound('kit');
   const skuId = product.skus[0]!.id;
   const [kit] = await db
@@ -417,6 +442,8 @@ export async function getKitDetail(db: Executor, slug: string): Promise<KitDetai
 
 export interface KitQuote extends KitPrice {
   availability: AvailabilityResult | null;
+  /** Live offer on the kit at this configuration's price. */
+  offer: OfferBadge | null;
 }
 
 /** Server-side kit price (and availability) for a chosen set of optional components. */
@@ -426,7 +453,8 @@ export async function quoteKit(
   deselectedComponentIds: string[],
   opts: { pincode?: string | null; now?: Date } = {},
 ): Promise<KitQuote> {
-  const kit = await getKitDetail(db, slug);
+  const now = opts.now ?? new Date();
+  const kit = await getKitDetail(db, slug, { now });
   const [kitRow] = await db
     .select()
     .from(schema.kits)
@@ -449,7 +477,14 @@ export async function quoteKit(
         { now: opts.now },
       )
     : null;
-  return { ...price, availability };
+  const skuId = kit.kit.skuId;
+  const offer = await offerPrices(
+    db,
+    [skuId],
+    now,
+    new Map([[skuId, { pricePaise: price.pricePaise, mrpPaise: price.mrpPaise }]]),
+  );
+  return { ...price, availability, offer: offer.has(skuId) ? toBadge(offer.get(skuId)!) : null };
 }
 
 // ---------------------------------------------------------------- schools
