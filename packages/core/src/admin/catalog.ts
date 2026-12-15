@@ -1,4 +1,5 @@
 import { schema, sql, type Tx } from '@gk/db';
+import type { z } from 'zod';
 import { KitConfigError, priceKit } from '@gk/pricing';
 import {
   type CategoryInput,
@@ -123,46 +124,53 @@ async function replaceProductLinks(
 }
 
 /** Create or update a standard product with its grade and school tags. Kits go through upsertKit. */
-export async function upsertProduct(ctx: AdminContext, raw: ProductInput) {
-  const input = productInputSchema.parse(raw);
+/** Write step of upsertProduct, for callers that already hold an admin transaction (CSV import). */
+export async function writeProduct(
+  tx: Tx,
+  audit: Audit,
+  input: z.output<typeof productInputSchema>,
+) {
   const { id, grades, schoolIds, ...fields } = input;
-  const result = await adminTx(ctx, 'catalog.write', async (tx, audit) => {
-    if (!id) {
-      const [row] = await tx
-        .insert(schema.products)
-        .values({ ...fields, type: 'standard' })
-        .returning();
-      await replaceProductLinks(tx, row!.id, grades, schoolIds);
-      await audit({
-        action: 'product.create',
-        entityType: 'product',
-        entityId: row!.id,
-        after: { ...row, grades, schoolIds },
-      });
-      return row!;
-    }
-    const [before] = await tx
-      .select()
-      .from(schema.products)
-      .where(sql`${schema.products.id} = ${id}`)
-      .for('update');
-    if (!before) throw notFound('product');
-    if (before.type !== 'standard') throw invalid('kits are edited with the kit form');
+  if (!id) {
     const [row] = await tx
-      .update(schema.products)
-      .set({ ...fields, updatedAt: new Date() })
-      .where(sql`${schema.products.id} = ${id}`)
+      .insert(schema.products)
+      .values({ ...fields, type: 'standard' })
       .returning();
-    await replaceProductLinks(tx, id, grades, schoolIds);
+    await replaceProductLinks(tx, row!.id, grades, schoolIds);
     await audit({
-      action: 'product.update',
+      action: 'product.create',
       entityType: 'product',
-      entityId: id,
-      before,
+      entityId: row!.id,
       after: { ...row, grades, schoolIds },
     });
     return row!;
+  }
+  const [before] = await tx
+    .select()
+    .from(schema.products)
+    .where(sql`${schema.products.id} = ${id}`)
+    .for('update');
+  if (!before) throw notFound('product');
+  if (before.type !== 'standard') throw invalid('kits are edited with the kit form');
+  const [row] = await tx
+    .update(schema.products)
+    .set({ ...fields, updatedAt: new Date() })
+    .where(sql`${schema.products.id} = ${id}`)
+    .returning();
+  await replaceProductLinks(tx, id, grades, schoolIds);
+  await audit({
+    action: 'product.update',
+    entityType: 'product',
+    entityId: id,
+    before,
+    after: { ...row, grades, schoolIds },
   });
+  return row!;
+}
+
+export async function upsertProduct(ctx: AdminContext, raw: ProductInput) {
+  const input = productInputSchema.parse(raw);
+  const result = await adminTx(ctx, 'catalog.write', (tx, audit) => writeProduct(tx, audit, input));
   invalidateCatalog();
   return result;
 }
@@ -188,47 +196,48 @@ export async function archiveProduct(ctx: AdminContext, productId: string) {
 
 // ---------------------------------------------------------------- SKUs
 
+/** Write step of upsertSku, for callers that already hold an admin transaction (CSV import). */
+export async function writeSku(tx: Tx, audit: Audit, input: z.output<typeof skuInputSchema>) {
+  const { id, ...fields } = input;
+  const [product] = await tx
+    .select()
+    .from(schema.products)
+    .where(sql`${schema.products.id} = ${fields.productId}`);
+  if (!product) throw notFound('product');
+  if (product.type === 'kit') throw invalid('kit SKUs are edited with the kit form');
+  if (!id) {
+    const [row] = await tx.insert(schema.skus).values(fields).returning();
+    await audit({ action: 'sku.create', entityType: 'sku', entityId: row!.id, after: row });
+    return row!;
+  }
+  const [before] = await tx
+    .select()
+    .from(schema.skus)
+    .where(sql`${schema.skus.id} = ${id}`)
+    .for('update');
+  if (!before) throw notFound('sku');
+  if (before.productId !== fields.productId) throw invalid('a SKU cannot move to another product');
+  const [row] = await tx
+    .update(schema.skus)
+    .set({ ...fields, updatedAt: new Date() })
+    .where(sql`${schema.skus.id} = ${id}`)
+    .returning();
+  const priceChanged = before.pricePaise !== row!.pricePaise || before.mrpPaise !== row!.mrpPaise;
+  await audit({
+    action: priceChanged ? 'sku.price_change' : 'sku.update',
+    entityType: 'sku',
+    entityId: id,
+    before,
+    after: row,
+  });
+  if (priceChanged || before.active !== row!.active) await refreshDerivedKitPrices(tx, audit, [id]);
+  return row!;
+}
+
 export async function upsertSku(ctx: AdminContext, raw: SkuInput) {
   const input = skuInputSchema.parse(raw);
-  const { id, ...fields } = input;
-  const result = await adminTx(ctx, 'catalog.write', async (tx, audit) => {
-    const [product] = await tx
-      .select()
-      .from(schema.products)
-      .where(sql`${schema.products.id} = ${fields.productId}`);
-    if (!product) throw notFound('product');
-    if (product.type === 'kit') throw invalid('kit SKUs are edited with the kit form');
-    if (!id) {
-      const [row] = await tx.insert(schema.skus).values(fields).returning();
-      await audit({ action: 'sku.create', entityType: 'sku', entityId: row!.id, after: row });
-      return row!;
-    }
-    const [before] = await tx
-      .select()
-      .from(schema.skus)
-      .where(sql`${schema.skus.id} = ${id}`)
-      .for('update');
-    if (!before) throw notFound('sku');
-    if (before.productId !== fields.productId)
-      throw invalid('a SKU cannot move to another product');
-    const [row] = await tx
-      .update(schema.skus)
-      .set({ ...fields, updatedAt: new Date() })
-      .where(sql`${schema.skus.id} = ${id}`)
-      .returning();
-    const priceChanged = before.pricePaise !== row!.pricePaise || before.mrpPaise !== row!.mrpPaise;
-    await audit({
-      action: priceChanged ? 'sku.price_change' : 'sku.update',
-      entityType: 'sku',
-      entityId: id,
-      before,
-      after: row,
-    });
-    if (priceChanged || before.active !== row!.active)
-      await refreshDerivedKitPrices(tx, audit, [id]);
-    return row!;
-  });
-  invalidateCatalog(result.id ? [result.id] : undefined);
+  const result = await adminTx(ctx, 'catalog.write', (tx, audit) => writeSku(tx, audit, input));
+  invalidateCatalog([result.id]);
   return result;
 }
 
@@ -344,146 +353,147 @@ export async function refreshDerivedKitPrices(tx: Tx, audit: Audit, componentSku
 }
 
 /** Create or update a kit: product (type kit) + its single SKU + kits row + components. */
-export async function upsertKit(ctx: AdminContext, raw: KitInput) {
-  const input = kitInputSchema.parse(raw);
-  const result = await adminTx(ctx, 'catalog.write', async (tx, audit) => {
-    const componentIds = input.components.map((c) => c.skuId);
-    const compRows = (await tx.execute(sql`
+/** Write step of upsertKit, for callers that already hold an admin transaction (CSV import). */
+export async function writeKit(tx: Tx, audit: Audit, input: z.output<typeof kitInputSchema>) {
+  const componentIds = input.components.map((c) => c.skuId);
+  const compRows = (await tx.execute(sql`
       select s.id, s.active, p.type from skus s join products p on p.id = s.product_id
       where s.id = any(${uuidArray(componentIds)})`)) as unknown as {
-      id: string;
-      active: boolean;
-      type: 'standard' | 'kit';
-    }[];
-    const byId = new Map(compRows.map((r) => [r.id, r]));
-    for (const id of componentIds) {
-      const r = byId.get(id);
-      if (!r) throw invalid('unknown component SKU', { skuId: id });
-      if (r.type !== 'standard') throw invalid('a kit cannot contain another kit', { skuId: id });
-    }
+    id: string;
+    active: boolean;
+    type: 'standard' | 'kit';
+  }[];
+  const byId = new Map(compRows.map((r) => [r.id, r]));
+  for (const id of componentIds) {
+    const r = byId.get(id);
+    if (!r) throw invalid('unknown component SKU', { skuId: id });
+    if (r.type !== 'standard') throw invalid('a kit cannot contain another kit', { skuId: id });
+  }
 
-    const productFields = {
-      name: input.name,
-      slug: input.slug,
-      status: input.status,
-      description: input.description,
-      categoryId: input.categoryId,
-      hsnCode: input.hsnCode,
-      gstRateBp: input.gstRateBp,
-    };
+  const productFields = {
+    name: input.name,
+    slug: input.slug,
+    status: input.status,
+    description: input.description,
+    categoryId: input.categoryId,
+    hsnCode: input.hsnCode,
+    gstRateBp: input.gstRateBp,
+  };
 
-    let productId = input.productId;
-    let skuId: string;
-    let before: unknown = null;
-    if (!productId) {
-      const [p] = await tx
-        .insert(schema.products)
-        .values({ ...productFields, type: 'kit' })
-        .returning();
-      productId = p!.id;
-      const [s] = await tx
-        .insert(schema.skus)
-        .values({ productId, skuCode: input.skuCode, title: 'Kit', mrpPaise: 0, pricePaise: 0 })
-        .returning();
-      skuId = s!.id;
-    } else {
-      const [p] = await tx
-        .select()
-        .from(schema.products)
-        .where(sql`${schema.products.id} = ${productId}`)
-        .for('update');
-      if (!p) throw notFound('kit');
-      if (p.type !== 'kit') throw invalid('not a kit');
-      const [s] = await tx
-        .select()
-        .from(schema.skus)
-        .where(sql`${schema.skus.productId} = ${productId}`)
-        .for('update');
-      if (!s) throw notFound('kit sku');
-      skuId = s.id;
-      const [k] = await tx
-        .select()
-        .from(schema.kits)
-        .where(sql`${schema.kits.skuId} = ${skuId}`);
-      const comps = await tx
-        .select()
-        .from(schema.kitComponents)
-        .where(sql`${schema.kitComponents.kitSkuId} = ${skuId}`);
-      before = { product: p, sku: s, kit: k, components: comps };
-      await tx
-        .update(schema.products)
-        .set({ ...productFields, updatedAt: new Date() })
-        .where(sql`${schema.products.id} = ${productId}`);
-      await tx
-        .update(schema.skus)
-        .set({ skuCode: input.skuCode, updatedAt: new Date() })
-        .where(sql`${schema.skus.id} = ${skuId}`);
-    }
-
-    const kitValues = {
-      stockMode: input.stockMode,
-      pricingMode: input.pricingMode,
-      kitDiscountType:
-        input.pricingMode === 'components_minus_discount' ? input.discount!.type : null,
-      kitDiscountValue:
-        input.pricingMode === 'components_minus_discount' ? input.discount!.value : null,
-      schoolId: input.schoolId ?? null,
-      grade: input.grade ?? null,
-      academicYear: input.academicYear ?? null,
-    };
+  let productId = input.productId;
+  let skuId: string;
+  let before: unknown = null;
+  if (!productId) {
+    const [p] = await tx
+      .insert(schema.products)
+      .values({ ...productFields, type: 'kit' })
+      .returning();
+    productId = p!.id;
+    const [s] = await tx
+      .insert(schema.skus)
+      .values({ productId, skuCode: input.skuCode, title: 'Kit', mrpPaise: 0, pricePaise: 0 })
+      .returning();
+    skuId = s!.id;
+  } else {
+    const [p] = await tx
+      .select()
+      .from(schema.products)
+      .where(sql`${schema.products.id} = ${productId}`)
+      .for('update');
+    if (!p) throw notFound('kit');
+    if (p.type !== 'kit') throw invalid('not a kit');
+    const [s] = await tx
+      .select()
+      .from(schema.skus)
+      .where(sql`${schema.skus.productId} = ${productId}`)
+      .for('update');
+    if (!s) throw notFound('kit sku');
+    skuId = s.id;
+    const [k] = await tx
+      .select()
+      .from(schema.kits)
+      .where(sql`${schema.kits.skuId} = ${skuId}`);
+    const comps = await tx
+      .select()
+      .from(schema.kitComponents)
+      .where(sql`${schema.kitComponents.kitSkuId} = ${skuId}`);
+    before = { product: p, sku: s, kit: k, components: comps };
     await tx
-      .insert(schema.kits)
-      .values({ skuId, ...kitValues })
-      .onConflictDoUpdate({
-        target: schema.kits.skuId,
-        set: { ...kitValues, updatedAt: new Date() },
-      });
-
-    // Replace components (the kit has no stock-ledger history tied to component rows).
-    await tx.delete(schema.kitComponents).where(sql`${schema.kitComponents.kitSkuId} = ${skuId}`);
-    await tx
-      .insert(schema.kitComponents)
-      .values(
-        input.components.map((c, i) => ({
-          kitSkuId: skuId,
-          componentSkuId: c.skuId,
-          quantity: c.quantity,
-          optional: c.optional,
-          sort: i,
-        })),
-      );
-
-    const price = fullKitPrice(
-      {
-        pricingMode: input.pricingMode,
-        fixedPricePaise: input.fixedPricePaise,
-        discount: input.discount,
-        mrpOverride: input.mrpPaise,
-      },
-      await loadComponentPrices(tx, skuId),
-    );
+      .update(schema.products)
+      .set({ ...productFields, updatedAt: new Date() })
+      .where(sql`${schema.products.id} = ${productId}`);
     await tx
       .update(schema.skus)
-      .set({ ...price, updatedAt: new Date() })
+      .set({ skuCode: input.skuCode, updatedAt: new Date() })
       .where(sql`${schema.skus.id} = ${skuId}`);
+  }
 
-    // School + grade tags so the kit shows on the school page.
-    await replaceProductLinks(
-      tx,
-      productId,
-      input.grade != null ? [input.grade] : [],
-      input.schoolId ? [input.schoolId] : [],
-    );
-
-    await audit({
-      action: before ? 'kit.update' : 'kit.create',
-      entityType: 'kit',
-      entityId: skuId,
-      before,
-      after: { ...input, skuId, productId, ...price },
+  const kitValues = {
+    stockMode: input.stockMode,
+    pricingMode: input.pricingMode,
+    kitDiscountType:
+      input.pricingMode === 'components_minus_discount' ? input.discount!.type : null,
+    kitDiscountValue:
+      input.pricingMode === 'components_minus_discount' ? input.discount!.value : null,
+    schoolId: input.schoolId ?? null,
+    grade: input.grade ?? null,
+    academicYear: input.academicYear ?? null,
+  };
+  await tx
+    .insert(schema.kits)
+    .values({ skuId, ...kitValues })
+    .onConflictDoUpdate({
+      target: schema.kits.skuId,
+      set: { ...kitValues, updatedAt: new Date() },
     });
-    return { productId, skuId, ...price };
+
+  // Replace components (the kit has no stock-ledger history tied to component rows).
+  await tx.delete(schema.kitComponents).where(sql`${schema.kitComponents.kitSkuId} = ${skuId}`);
+  await tx.insert(schema.kitComponents).values(
+    input.components.map((c, i) => ({
+      kitSkuId: skuId,
+      componentSkuId: c.skuId,
+      quantity: c.quantity,
+      optional: c.optional,
+      sort: i,
+    })),
+  );
+
+  const price = fullKitPrice(
+    {
+      pricingMode: input.pricingMode,
+      fixedPricePaise: input.fixedPricePaise,
+      discount: input.discount,
+      mrpOverride: input.mrpPaise,
+    },
+    await loadComponentPrices(tx, skuId),
+  );
+  await tx
+    .update(schema.skus)
+    .set({ ...price, updatedAt: new Date() })
+    .where(sql`${schema.skus.id} = ${skuId}`);
+
+  // School + grade tags so the kit shows on the school page.
+  await replaceProductLinks(
+    tx,
+    productId,
+    input.grade != null ? [input.grade] : [],
+    input.schoolId ? [input.schoolId] : [],
+  );
+
+  await audit({
+    action: before ? 'kit.update' : 'kit.create',
+    entityType: 'kit',
+    entityId: skuId,
+    before,
+    after: { ...input, skuId, productId, ...price },
   });
+  return { productId, skuId, ...price };
+}
+
+export async function upsertKit(ctx: AdminContext, raw: KitInput) {
+  const input = kitInputSchema.parse(raw);
+  const result = await adminTx(ctx, 'catalog.write', (tx, audit) => writeKit(tx, audit, input));
   invalidateCatalog([result.skuId]);
   return result;
 }

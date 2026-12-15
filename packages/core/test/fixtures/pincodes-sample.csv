@@ -1,0 +1,8 @@
+CircleName,RegionName,DivisionName,OfficeName,Pincode,OfficeType,Delivery,District,StateName,Latitude,Longitude
+Karnataka Circle,Bangalore HQ Region,Bangalore North Division,Sanjaynagar S.O,560094,S.O,Delivery,BENGALURU URBAN,KARNATAKA,13.0358,77.5843
+Karnataka Circle,Bangalore HQ Region,Bangalore North Division,R M V Extension II Stage B.O,560094,B.O,Delivery,BENGALURU URBAN,KARNATAKA,13.0370,77.5810
+Karnataka Circle,South Karnataka Region,Mysore Division,Kuvempunagar S.O,570023,S.O,Delivery,MYSURU,KARNATAKA,NA,NA
+Karnataka Circle,South Karnataka Region,Mandya Division,Mandya H.O,571401,H.O,Delivery,MANDYA,KARNATAKA,12.5223,76.8970
+Karnataka Circle,South Karnataka Region,Mandya Division,Bad Row,57140,B.O,Delivery,MANDYA,KARNATAKA,12.5,76.8
+Tamilnadu Circle,Chennai City Region,Chennai GPO,Chennai G.P.O.,600001,H.O,Delivery,CHENNAI,TAMIL NADU,13.0878,80.2785
+Tamilnadu Circle,Chennai City Region,Chennai GPO,Bogus coords,600001,B.O,Non-Delivery,CHENNAI,TAMIL NADU,0,0

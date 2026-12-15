@@ -165,6 +165,8 @@ describe('products, SKUs and derived kit prices', () => {
       .select()
       .from(schema.skus)
       .where(sql`${schema.skus.id} = ${sku('geometry-box')}`);
+    const kitAudits = await auditCount('sku.price_change', kitSku);
+    const geoAudits = await auditCount('sku.price_change', geo!.id);
     await upsertSku(catalogAdmin, {
       ...geo!,
       hsnCode: geo!.hsnCode,
@@ -176,8 +178,8 @@ describe('products, SKUs and derived kit prices', () => {
       .from(schema.skus)
       .where(sql`${schema.skus.id} = ${kitSku}`);
     expect(after!.pricePaise - before!.pricePaise).toBe(950); // +₹10 less 5%
-    expect(await auditCount('sku.price_change', kitSku)).toBe(1);
-    expect(await auditCount('sku.price_change', geo!.id)).toBe(1);
+    expect(await auditCount('sku.price_change', kitSku)).toBe(kitAudits + 1);
+    expect(await auditCount('sku.price_change', geo!.id)).toBe(geoAudits + 1);
     // The quote agrees with the stored price.
     expect((await quoteKit(db, 'kit-blr-south-5', [])).pricePaise).toBe(after!.pricePaise);
   });
