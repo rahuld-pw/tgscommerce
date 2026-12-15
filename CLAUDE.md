@@ -5,7 +5,7 @@ Requirements: `docs/SPEC.md`. Plan, schema, state machines: `docs/PLAN.md`. Assu
 
 ## Current status
 
-- Plan approved 2026-12-14. **Phases 1 (Foundation), 2 (Catalog and locations) and 3 (Inventory) done.** Next: Phase 4 (Pricing). QA checklists: `docs/qa/`.
+- Plan approved 2026-12-14. **Phases 1 (Foundation), 2 (Catalog and locations), 3 (Inventory) and 4 (Pricing) done.** Next: Phase 5 (Cart and checkout). QA checklists: `docs/qa/`.
 - Build one phase at a time (SPEC §11). Each phase ends with typecheck + lint + tests, seed refresh, and a manual QA checklist.
 - Open item: real launch cities (seed uses placeholders, DECISIONS D-012).
 
@@ -56,6 +56,16 @@ Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 5
 - Jobs run in the worker (pg-boss) or via `/api/v1/cron/<job>` with `Authorization: Bearer $CRON_SECRET`. Web imports `@gk/jobs/registry` only.
 - UI: store panel `/store/[loc]/…` (stock, SKU, receive, transfers, counts, kits, movements, reorder); admin `/admin/inventory`, `/admin/transfers`. Forms use `runStore()` (store panel) or `runAdmin()`; shared actions in `apps/web/app/actions/inventory.ts`.
 - `pnpm db:reset` then `select app.rebuild_inventory_levels(false)` should return 0; the admin "Check ledger" button runs the same check.
+
+## How things are wired (Phase 4)
+
+- Engine: `quote()` in `packages/pricing` (pure; pass `now`). Order: price → offers per line → coupon (best of both if not stackable) → shipping per shipment → GST per line; order-level amounts apportioned by largest remainder (DECISIONS D-045 to D-052).
+- Server: `quoteCart(db, {lines, couponCode, userId, shipments, checkoutSessionId, now})` in `@gk/core` loads everything from the DB (owner connection: coupons/settings aren't shopper-readable). Checkout (Phase 5) must call it inside its transaction and snapshot the result on order lines; then reserve stock and a `coupon_redemptions` row (`reserved` → `confirmed`/`released`).
+- Shelf prices: `offerPrices()`; `ProductCard`, `SkuView` and `KitQuote` carry `offer` (`OfferBadge`). UI: `<Price offer=…>` shows the label and a countdown in the last 3 days.
+- Pricing config is cached 30 s in-process; call `pricingChanged()` after any direct pricing write (admin services already do; catalogue writes drop SKU pricing via `invalidateCatalogMeta`).
+- Admin: `/admin/offers` (tier builder + calendar), `/admin/coupons`, `/admin/shipping-fees`; actions in `apps/web/app/admin/pricing-actions.ts`. Scope textarea format: `all`, `category: <slug>`, `product: <slug>`, `sku: <code>`, `kit: <code>`, `school: <slug>`, `grade: <n>`.
+- REST: `POST /api/v1/pricing/quote` (coupon checks rate-limited); public shape in `apps/web/server/pricing-view.ts`; coupon messages from `t.pricing.couponErrors`.
+- E2E must not depend on the real calendar: seed offers run Dec 2026 – Mar 2027, so tests create their own campaigns or use categories without seeded offers (accessories, uniforms).
 
 ## Non-negotiable domain rules
 

@@ -1,6 +1,6 @@
 # @gk/core
 
-Server-only domain services: locations & serviceability, `resolveAvailability`, catalogue queries and search, catalogue/location admin, CSV import/export, pincode loader, and inventory (Phase 3). Later phases add checkout, orders and shipments.
+Server-only domain services: locations & serviceability, `resolveAvailability`, catalogue queries and search, catalogue/location admin, CSV import/export, pincode loader, inventory (Phase 3) and pricing (Phase 4). Later phases add checkout, orders and shipments.
 
 ## Inventory (`src/inventory`)
 
@@ -8,5 +8,12 @@ Server-only domain services: locations & serviceability, `resolveAvailability`, 
 - Operations (each checks the actor's role at the location, then runs on the service path with an audit row): `receiveStock`, `adjustStock` (correction/damage), `setReorderLevel`, transfers (`requestTransfer` → `approveTransfer` → `dispatchTransfer` → `receiveTransfer`, `cancelTransfer`), counts (`startCount`, `recordCounts`, `addCountItem`, `submitCount`, `decideCount`), `assembleKits`.
 - Reservations for checkout (Phase 4) run inside the caller's transaction: `expandKitLines`, `reserveStock`, `releaseReservations`; `expireReservations` is the job. Call `stockChanged(skuIds)` after commit.
 - Reads (`locationStock`, `listMovements`, `reorderReport`, `listTransfers`, `transferDetail`, `listCounts`, `countDetail`, `kitBuildOptions`, `inventorySummary`) run under the actor's RLS context. `reconcileInventory(db)` compares levels with the ledger.
+
+## Pricing (`src/pricing`, `src/admin/pricing*.ts`)
+
+- Loaders (`loadOfferCampaigns`, `loadShippingRules`, `loadOfferResolution`, `loadSkuPricing`, `findCoupon`) cache for 30 s; `pricingChanged()` drops them (admin pricing writes call it, catalogue writes drop SKU pricing).
+- `offerPrices(db, skuIds, now)` gives shelf prices; listing cards, product SKUs and kit quotes carry an `offer` badge.
+- `quoteCart(db, {lines, couponCode, userId, shipments, now})` prices a cart from ids and quantities only. `couponUsage` loads the facts coupon rules need.
+- Admin: `saveCampaign` (tiers and scopes replaced as a whole), `setCampaignActive`, `saveCoupon`, `saveShippingRule` (permission `pricing.write`, audited); reads `adminCampaigns`, `adminCampaign`, `adminCoupons`, `adminCoupon`, `adminShippingRules`; `resolveScopeText` / `scopeText` for the scope textarea.
 
 Tests: `pnpm --filter @gk/core test` (needs Postgres; includes a parallel oversell test).
