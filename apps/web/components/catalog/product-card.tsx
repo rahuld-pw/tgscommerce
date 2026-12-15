@@ -32,7 +32,11 @@ export function ProductCard({ product, imageUrl }: { product: Card; imageUrl: st
         <p className="text-xs text-ink-500">{product.categoryName}</p>
         <h3 className="line-clamp-2 text-sm font-medium text-ink-900">{product.name}</h3>
         <div className="mt-auto space-y-1">
-          <Price pricePaise={product.pricePaise} mrpPaise={product.mrpPaise} />
+          <Price
+            pricePaise={product.pricePaise}
+            mrpPaise={product.mrpPaise}
+            offer={product.offer}
+          />
           {product.variantCount > 1 && (
             <p className="text-xs text-ink-500">
               {format(t.catalog.variants, { n: product.variantCount })}

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { Route } from 'next';
 import { notFound } from 'next/navigation';
-import { DomainError, getKitDetail, type KitDetail, resolveAvailability } from '@gk/core';
+import { DomainError, getKitDetail, type KitDetail, quoteKit, resolveAvailability } from '@gk/core';
 import { gradeLabel } from '@gk/validators';
 import { KitConfigurator } from '@/components/catalog/kit-configurator';
 import { format, t } from '@/lib/i18n';
@@ -32,7 +32,7 @@ export default async function KitPage({ params }: PageProps<'/kits/[slug]'>) {
   const availability = loc
     ? await resolveAvailability(db(), [{ skuId: kit.kit.skuId }], loc.pincode)
     : null;
-  const sku = kit.skus[0]!;
+  const initial = await quoteKit(db(), slug, []);
   return (
     <div className="space-y-6">
       <nav aria-label="Breadcrumb" className="text-sm text-ink-500">
@@ -70,7 +70,7 @@ export default async function KitPage({ params }: PageProps<'/kits/[slug]'>) {
         <KitConfigurator
           slug={slug}
           components={kit.kit.components}
-          initial={{ pricePaise: sku.pricePaise, mrpPaise: sku.mrpPaise }}
+          initial={initial}
           initialAvailability={availability?.items[0]}
           pincode={loc?.pincode ?? null}
         />

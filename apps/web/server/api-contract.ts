@@ -1,6 +1,7 @@
 import 'server-only';
 import type { z } from 'zod';
 import type * as core from '@gk/core';
+import type { QuoteTotals } from '@gk/pricing';
 import type * as v from '@gk/validators';
 
 /** Compile-time drift check: core's return types must match the documented API schemas. */
@@ -14,4 +15,6 @@ export type _DriftChecks = [
   Assert<Same<core.AvailabilityResult, z.infer<typeof v.availabilityResultSchema>>>,
   Assert<Same<core.SchoolSummary, z.infer<typeof v.schoolSummarySchema>>>,
   Assert<Same<core.ResolvedLocation, z.infer<typeof v.resolvedLocationSchema>>>,
+  Assert<Same<core.OfferBadge, z.infer<typeof v.offerBadgeSchema>>>,
+  Assert<Same<QuoteTotals, z.infer<typeof v.cartQuoteSchema>['totals']>>,
 ];

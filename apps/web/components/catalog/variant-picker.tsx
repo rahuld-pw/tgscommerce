@@ -44,7 +44,9 @@ export function VariantPicker({ skus, optionAxes, availability, pincode, initial
 
   return (
     <div className="space-y-4">
-      {sku ? <Price pricePaise={sku.pricePaise} mrpPaise={sku.mrpPaise} size="lg" /> : null}
+      {sku ? (
+        <Price pricePaise={sku.pricePaise} mrpPaise={sku.mrpPaise} offer={sku.offer} size="lg" />
+      ) : null}
       <p className="text-xs text-ink-500">{t.catalog.inclGst}</p>
       {axes.map(([axis, values]) => (
         <fieldset key={axis}>

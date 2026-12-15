@@ -11,7 +11,7 @@ import { Price } from './price';
 type Props = {
   slug: string;
   components: KitComponentView[];
-  initial: { pricePaise: number; mrpPaise: number };
+  initial: Pick<KitQuote, 'pricePaise' | 'mrpPaise' | 'offer'>;
   initialAvailability: ItemAvailability | undefined;
   pincode: string | null;
 };
@@ -29,7 +29,7 @@ export function KitConfigurator({
 }: Props) {
   const [removed, setRemoved] = useState<string[]>([]);
   const [quote, setQuote] = useState<
-    Pick<KitQuote, 'pricePaise' | 'mrpPaise' | 'deselectionCreditPaise'>
+    Pick<KitQuote, 'pricePaise' | 'mrpPaise' | 'deselectionCreditPaise' | 'offer'>
   >({ ...initial, deselectionCreditPaise: 0 });
   const [availability, setAvailability] = useState(initialAvailability);
   const [loading, setLoading] = useState(false);
@@ -73,7 +73,12 @@ export function KitConfigurator({
     <div className="space-y-6">
       <div aria-live="polite" aria-busy={loading} className={loading ? 'opacity-60' : ''}>
         <p className="text-sm text-ink-500">{t.catalog.kitPrice}</p>
-        <Price pricePaise={quote.pricePaise} mrpPaise={quote.mrpPaise} size="lg" />
+        <Price
+          pricePaise={quote.pricePaise}
+          mrpPaise={quote.mrpPaise}
+          offer={quote.offer}
+          size="lg"
+        />
         <p className="text-xs text-ink-500">{t.catalog.inclGst}</p>
         {quote.deselectionCreditPaise > 0 && (
           <p className="text-sm text-ink-700" data-testid="kit-credit">

@@ -14,6 +14,7 @@ import {
   listProducts,
   quoteCart,
   quoteKit,
+  resolveScopeText,
   saveCampaign,
   saveCoupon,
   saveShippingRule,
@@ -361,6 +362,25 @@ describe('admin pricing', () => {
     await expect(
       saveCoupon(admin, { ...input, code: 'SEG', allowedSegments: ['vip'] }),
     ).rejects.toMatchObject({ code: 'invalid' });
+  });
+
+  it('scope text round-trips and reports unknown targets by line', async () => {
+    const scopes = await resolveScopeText(
+      admin,
+      'all\ncategory: Textbooks\nsku: book-mathematics-1\nkit: kit-blr-north-1\nschool: gurukulam-bengaluru-north\ngrade: 5',
+    );
+    expect(scopes.map((s) => s.scope)).toEqual([
+      'all',
+      'category',
+      'sku',
+      'kit',
+      'school',
+      'grade',
+    ]);
+    expect(scopes[2]!.refId).toBe(maths1);
+    await expect(resolveScopeText(admin, 'all\ncategory: nope\nbogus')).rejects.toThrow(
+      /line 2.*nope.*line 3|line 3.*line 2/,
+    );
   });
 
   it('shipping rule change applies to the next quote', async () => {
