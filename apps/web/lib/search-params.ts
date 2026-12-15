@@ -1,3 +1,4 @@
+import type { ListFilters } from '@gk/core';
 import { productListQuerySchema, type ProductListQuery } from '@gk/validators';
 
 type Raw = Record<string, string | string[] | undefined>;
@@ -31,4 +32,21 @@ export function withParams(
     if (v !== undefined && v !== '') sp.set(k, String(v));
   const qs = sp.toString();
   return qs ? `${base}?${qs}` : base;
+}
+
+/** API/page query names → core listProducts filters (prices in paise). */
+export function toListFilters(q: Omit<ProductListQuery, 'pincode'>): ListFilters {
+  return {
+    q: q.q,
+    categorySlug: q.category,
+    schoolSlug: q.school,
+    grade: q.grade,
+    minPricePaise: q.minPrice,
+    maxPricePaise: q.maxPrice,
+    mode: q.mode,
+    type: q.type,
+    sort: q.sort,
+    page: q.page,
+    pageSize: q.pageSize,
+  };
 }

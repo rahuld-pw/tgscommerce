@@ -5,9 +5,11 @@ import { forbidden } from './errors';
  * Permission map for central operations (SPEC §3). Store-scoped permissions are checked with
  * canActAtLocation() in the services that need them.
  */
-export type Permission = 'catalog.write' | 'catalog.import' | 'locations.write' | 'schools.write';
+export type Permission =
+  'catalog.read' | 'catalog.write' | 'catalog.import' | 'locations.write' | 'schools.write';
 
 const RULES: Record<Permission, (u: HasRoles) => boolean> = {
+  'catalog.read': isAdmin,
   'catalog.write': isAdmin,
   'catalog.import': isAdmin,
   'schools.write': isAdmin,

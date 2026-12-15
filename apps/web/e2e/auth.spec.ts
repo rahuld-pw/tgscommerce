@@ -1,19 +1,10 @@
-import { expect, test, type Page } from '@playwright/test';
-
-const PASSWORD = process.env.SEED_STAFF_PASSWORD ?? 'Gurukulam@2026';
-
-async function staffLogin(page: Page, email: string, next = '/account') {
-  await page.goto(`/login?next=${encodeURIComponent(next)}`);
-  await page.getByRole('tab', { name: 'Staff login' }).click();
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-}
+import { expect, test } from '@playwright/test';
+import { staffLogin } from './helpers';
 
 test('home page lists seeded categories', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Gurukulam Store', level: 1 })).toBeVisible();
-  await expect(page.getByText('Educational Kits')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Educational Kits' })).toBeVisible();
 });
 
 test('customer logs in with phone OTP and logs out', async ({ page }) => {

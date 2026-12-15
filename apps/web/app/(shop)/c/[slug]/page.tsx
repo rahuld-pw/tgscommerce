@@ -4,7 +4,7 @@ import type { Route } from 'next';
 import { notFound } from 'next/navigation';
 import { getCategoryBySlug, listCategoryTree, listProducts } from '@gk/core';
 import { Listing } from '@/components/catalog/listing';
-import { listingQuery } from '@/lib/search-params';
+import { listingQuery, toListFilters } from '@/lib/search-params';
 import { db } from '@/server/db';
 import { currentLocation } from '@/server/location';
 
@@ -22,7 +22,11 @@ export default async function CategoryPage({ params, searchParams }: PageProps<'
   const query = listingQuery(await searchParams);
   const loc = await currentLocation();
   const [result, tree] = await Promise.all([
-    listProducts(db(), { ...query, categorySlug: slug }, { pincode: loc?.pincode ?? null }),
+    listProducts(
+      db(),
+      { ...toListFilters(query), categorySlug: slug },
+      { pincode: loc?.pincode ?? null },
+    ),
     listCategoryTree(db()),
   ]);
   const root = tree.find((c) => category.path === c.path || category.path.startsWith(`${c.path}/`));

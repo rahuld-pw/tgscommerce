@@ -3,6 +3,7 @@ import { productListQuerySchema } from '@gk/validators';
 import { handleApiError, parseQuery } from '@/server/api';
 import { locationAware } from '@/server/catalog-api';
 import { db } from '@/server/db';
+import { toListFilters } from '@/lib/search-params';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,23 +14,7 @@ export async function GET(req: Request) {
     const q = parseQuery(url, productListQuerySchema);
     if (q instanceof Response) return q;
     const { pincode, respond } = await locationAware(url);
-    const result = await listProducts(
-      db(),
-      {
-        q: q.q,
-        categorySlug: q.category,
-        schoolSlug: q.school,
-        grade: q.grade,
-        minPricePaise: q.minPrice,
-        maxPricePaise: q.maxPrice,
-        mode: q.mode,
-        type: q.type,
-        sort: q.sort,
-        page: q.page,
-        pageSize: q.pageSize,
-      },
-      { pincode },
-    );
+    const result = await listProducts(db(), toListFilters(q), { pincode });
     return respond({ ...result, pincode });
   } catch (e) {
     return handleApiError(e);

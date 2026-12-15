@@ -38,7 +38,7 @@ export default async function AdminDashboard() {
       <Card>
         <CardTitle>Coming next</CardTitle>
         <p className="mt-2 text-sm text-ink-700">
-          Catalogue, locations and service areas arrive in Phase 2; inventory in Phase 3.
+          Inventory, transfers and stock counts arrive in Phase 3.
         </p>
       </Card>
     </div>

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { PanelShell } from '@/components/panel-shell';
+import { t } from '@/lib/i18n';
 import { requirePanel } from '@/server/auth';
 
 export const dynamic = 'force-dynamic';
@@ -7,7 +8,18 @@ export const dynamic = 'force-dynamic';
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   await requirePanel('admin', '/admin');
   return (
-    <PanelShell title="Admin" links={[{ href: '/admin', label: 'Dashboard' }]}>
+    <PanelShell
+      title={t.nav.admin}
+      links={[
+        { href: '/admin', label: t.admin.dashboard },
+        { href: '/admin/products', label: t.admin.products },
+        { href: '/admin/kits', label: t.admin.kits },
+        { href: '/admin/categories', label: t.admin.categories },
+        { href: '/admin/schools', label: t.admin.schools },
+        { href: '/admin/locations', label: t.admin.locations },
+        { href: '/admin/import', label: t.admin.importExport },
+      ]}
+    >
       {children}
     </PanelShell>
   );
