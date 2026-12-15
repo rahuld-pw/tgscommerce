@@ -155,7 +155,7 @@ export const shippingFeeRules = pgTable(
     weightFromG: integer('weight_from_g').notNull().default(0),
     weightToG: integer('weight_to_g'),
     feePaise: integer('fee_paise').notNull(),
-    /** Extra fee per started `step_g` above weight_from_g. */
+    /** fee_paise covers the first `step_g` above weight_from_g; each further started step adds step_fee_paise. */
     stepG: integer('step_g'),
     stepFeePaise: integer('step_fee_paise'),
     freeAbovePaise: integer('free_above_paise'),
