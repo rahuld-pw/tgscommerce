@@ -1,0 +1,31 @@
+# TLS via Let's Encrypt; DOMAIN and ACME_EMAIL come from the compose environment.
+{
+	email {$ACME_EMAIL}
+}
+
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 25MB
+	}
+	reverse_proxy {
+		# Every running web container (Docker DNS), re-resolved every 2 s, so a deploy can
+		# start the new one, wait for its health check and then stop the old one (deploy.sh).
+		dynamic a web 3000 {
+			refresh 2s
+		}
+		lb_policy round_robin
+		lb_try_duration 10s
+		fail_duration 10s
+		# The app trusts X-Real-IP for rate limits (D-097): always overwrite it with the peer.
+		header_up X-Real-IP {remote_host}
+	}
+	log {
+		output stdout
+		format json
+	}
+}

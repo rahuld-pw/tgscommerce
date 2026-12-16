@@ -40,12 +40,23 @@ export const jobs: JobDefinition[] = [
   {
     name: 'system-heartbeat',
     cron: '*/5 * * * *',
-    description: 'Proves the scheduler is alive; prunes expired rate-limit windows.',
-    async run({ db }) {
+    description:
+      'Proves the scheduler is alive (pings HEARTBEAT_URL if set); prunes expired rate-limit windows.',
+    async run({ db, log }) {
       const deleted = await db.execute(
         sql`delete from rate_limits where window_start < now() - interval '1 day'`,
       );
-      return { prunedRateLimits: deleted.count };
+      // Dead-man's switch for uptime monitoring (healthchecks.io style): a missed ping alerts.
+      const url = process.env.HEARTBEAT_URL;
+      let pinged = false;
+      if (url) {
+        try {
+          pinged = (await fetch(url, { signal: AbortSignal.timeout(5_000) })).ok;
+        } catch (err) {
+          log.warn({ err }, 'heartbeat ping failed');
+        }
+      }
+      return { prunedRateLimits: deleted.count, pinged };
     },
   },
   {

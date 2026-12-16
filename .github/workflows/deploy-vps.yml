@@ -1,0 +1,133 @@
+name: Deploy (VPS)
+
+# Builds the web and worker images, pushes them to GHCR and releases them on the VPS with
+# deploy/vps/deploy.sh (zero downtime, health-gated). Manual, per GitHub environment (D-103).
+#
+# Environment secrets: VPS_HOST, VPS_USER, VPS_SSH_KEY (private key), VPS_KNOWN_HOSTS
+#   (ssh-keyscan output), optional SENTRY_AUTH_TOKEN.
+# Environment variables: APP_DOMAIN (for the smoke test), optional NEXT_PUBLIC_SENTRY_DSN,
+#   SUPABASE_URL (image optimizer allow-list), IMAGE_OPTIMIZATION, SENTRY_ORG, SENTRY_PROJECT.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [staging, production]
+        default: staging
+
+concurrency:
+  group: deploy-vps-${{ inputs.environment }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.environment }}
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      image: ${{ steps.meta.outputs.image }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: meta
+        run: |
+          echo "tag=$(git rev-parse --short=12 HEAD)" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Web image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/vps/Dockerfile
+          target: web
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.image }}-web:${{ steps.meta.outputs.tag }}
+            ${{ steps.meta.outputs.image }}-web:${{ inputs.environment }}
+          build-args: |
+            NEXT_PUBLIC_APP_VERSION=${{ steps.meta.outputs.tag }}
+            NEXT_PUBLIC_SENTRY_DSN=${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
+            NEXT_PUBLIC_SENTRY_ENVIRONMENT=${{ inputs.environment }}
+            SUPABASE_URL=${{ vars.SUPABASE_URL }}
+            IMAGE_OPTIMIZATION=${{ vars.IMAGE_OPTIMIZATION || 'on' }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+      - name: Worker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/vps/Dockerfile
+          target: worker
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.image }}-worker:${{ steps.meta.outputs.tag }}
+            ${{ steps.meta.outputs.image }}-worker:${{ inputs.environment }}
+          cache-from: type=gha,scope=worker
+          cache-to: type=gha,mode=max,scope=worker
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      packages: read
+    env:
+      TAG: ${{ needs.build.outputs.tag }}
+      HAS_SENTRY: ${{ secrets.SENTRY_AUTH_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: SSH key
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/id_deploy
+          printf '%s\n' "${{ secrets.VPS_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_deploy ~/.ssh/known_hosts
+          printf 'Host vps\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/id_deploy\n' \
+            "${{ secrets.VPS_HOST }}" "${{ secrets.VPS_USER }}" > ~/.ssh/config
+      - name: Copy deploy files
+        run: |
+          scp deploy/vps/docker-compose.yml deploy/vps/Caddyfile deploy/vps/deploy.sh \
+            deploy/vps/backup.sh deploy/vps/restore.sh vps:/srv/gurukulam/
+      - name: Release
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # The token only lives for this job; it reaches the server on stdin, never as an argument.
+          ssh vps "docker login ghcr.io -u '${{ github.actor }}' --password-stdin" <<< "${REGISTRY_TOKEN}"
+          # TAG is expanded here, on the runner, on purpose.
+          # shellcheck disable=SC2029
+          ssh vps "cd /srv/gurukulam && chmod +x *.sh && ./deploy.sh '${TAG}'; status=\$?; docker logout ghcr.io >/dev/null; exit \$status"
+      - name: Smoke test
+        run: |
+          for _ in $(seq 1 10); do
+            body="$(curl -fsS "https://${{ vars.APP_DOMAIN }}/api/health" || true)"
+            if [[ "$(jq -r .version <<<"${body}" 2>/dev/null)" == "${TAG}" ]]; then
+              echo "${body}"; exit 0
+            fi
+            sleep 3
+          done
+          echo "health check did not report ${TAG}: ${body}" >&2
+          exit 1
+      - name: Sentry release
+        if: env.HAS_SENTRY == 'true'
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+        uses: getsentry/action-release@v3
+        with:
+          environment: ${{ inputs.environment }}
+          release: ${{ env.TAG }}
+          set_commits: skip

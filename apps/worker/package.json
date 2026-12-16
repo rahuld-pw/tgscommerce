@@ -8,7 +8,8 @@
     "start": "tsx src/main.ts",
     "typecheck": "tsc -p .",
     "lint": "eslint .",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "migrate": "tsx src/migrate.ts"
   },
   "dependencies": {
     "@gk/db": "workspace:*",
@@ -17,7 +18,7 @@
     "@gk/notifications": "workspace:*",
     "@gk/payments": "workspace:*",
     "@gk/shipping": "workspace:*",
-    "@sentry/node": "^11.27.0",
+    "@sentry/node": "11.27.0",
     "tsx": "4.23.16"
   },
   "devDependencies": {

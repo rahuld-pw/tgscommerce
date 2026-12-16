@@ -1,0 +1,19 @@
+# Build context for deploy/vps/Dockerfile (repo root).
+**/node_modules
+**/.next
+**/.turbo
+**/dist
+**/coverage
+**/test-results
+**/playwright-report
+.git
+.github
+.env
+.env.*
+!.env.example
+.storage
+.storage-private
+apps/mobile/**
+!apps/mobile/package.json
+docs
+deploy/vps/backups

@@ -10,7 +10,8 @@
     "typecheck": "tsc -p .",
     "lint": "eslint .",
     "test": "vitest run --passWithNoTests",
-    "seed": "tsx src/run.ts"
+    "seed": "tsx src/run.ts",
+    "staff:grant": "tsx src/grant.ts"
   },
   "dependencies": {
     "@gk/auth": "workspace:*",

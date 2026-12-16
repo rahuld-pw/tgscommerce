@@ -1,0 +1,82 @@
+# Gurukulam Store on one Ubuntu VPS (8 GB RAM). See deploy/README.md.
+# Lives in /srv/gurukulam next to .env (copied from deploy/vps/env.example).
+#   docker compose up -d                      # DB option A/B: database elsewhere
+#   docker compose --profile db up -d         # DB option C: Postgres on this host
+name: gurukulam
+
+x-app: &app
+  env_file: [.env]
+  restart: unless-stopped
+  logging:
+    driver: local
+    options: { max-size: 10m, max-file: '5' }
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    <<: *app
+    env_file: []
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    ports: ['80:80', '443:443', '443:443/udp']
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    mem_limit: 256m
+
+  web:
+    image: ${WEB_IMAGE:?set WEB_IMAGE in .env}:${TAG:-latest}
+    <<: *app
+    environment:
+      NODE_OPTIONS: --max-old-space-size=768
+      STORAGE_LOCAL_DIR: /data/storage
+      APP_VERSION: ${TAG:-latest}
+    volumes:
+      - storage:/data
+    expose: ['3000']
+    # Two run side by side for a moment during a deploy (deploy.sh), so budget 2 × 1 GB.
+    mem_limit: 1g
+    stop_grace_period: 20s
+
+  worker:
+    image: ${WORKER_IMAGE:?set WORKER_IMAGE in .env}:${TAG:-latest}
+    <<: *app
+    environment:
+      NODE_OPTIONS: --max-old-space-size=512
+      APP_VERSION: ${TAG:-latest}
+    mem_limit: 768m
+    stop_grace_period: 30s # pg-boss finishes running jobs
+
+  # Option C only: plain Postgres 16 on this host (backups: backup.sh).
+  postgres:
+    image: postgres:16-alpine
+    profiles: [db]
+    <<: *app
+    env_file: []
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-gk}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      POSTGRES_DB: ${POSTGRES_DB:-gurukulam}
+    command: >
+      postgres -c shared_buffers=768MB -c effective_cache_size=2GB -c work_mem=16MB
+      -c maintenance_work_mem=256MB -c max_connections=100 -c wal_compression=on
+      -c log_min_duration_statement=500
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    shm_size: 256m
+    mem_limit: 2560m
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-gk}']
+      interval: 5s
+      retries: 10
+
+# Memory: caddy 0.25 + web 2 × 1 (during a deploy) + worker 0.75 + postgres 2.5 = 5.5 GB,
+# leaving ~2.5 GB for the OS, page cache and backups on an 8 GB host (plus 4 GB swap).
+
+volumes:
+  caddy_data:
+  caddy_config:
+  storage:
+  pgdata:
