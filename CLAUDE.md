@@ -5,9 +5,9 @@ Requirements: `docs/SPEC.md`. Plan, schema, state machines: `docs/PLAN.md`. Assu
 
 ## Current status
 
-- Plan approved 2026-12-14. **Phases 1 (Foundation), 2 (Catalog and locations), 3 (Inventory), 4 (Pricing), 5 (Cart and checkout), 6 (Fulfilment, own stores), 7 (Couriers) and 8 (Mobile app) done.** Next: Phase 9 (Notifications and reports). QA checklists: `docs/qa/`.
+- Plan approved 2026-12-14. **Phases 1 (Foundation), 2 (Catalog and locations), 3 (Inventory), 4 (Pricing), 5 (Cart and checkout), 6 (Fulfilment, own stores), 7 (Couriers), 8 (Mobile app) and 9 (Notifications and reports) done.** Next: Phase 10 (Hardening and deployment). QA checklists: `docs/qa/`.
 - Build one phase at a time (SPEC §11). Each phase ends with typecheck + lint + tests, seed refresh, and a manual QA checklist.
-- Open items: real launch cities (seed uses placeholders, DECISIONS D-012); Shiprocket/Delhivery adapters not yet run against a sandbox (D-078); app store/EAS project setup, real API hosts in `eas.json` and on-device QA (`docs/qa/phase-8.md`) still to do (D-090).
+- Open items: real launch cities (seed uses placeholders, DECISIONS D-012); Shiprocket/Delhivery adapters not yet run against a sandbox (D-078); app store/EAS project setup, real API hosts in `eas.json` and on-device QA (`docs/qa/phase-8.md`) still to do (D-090); MSG91/Resend not run against live accounts and DLT template ids are placeholders (D-091).
 
 ## Stack
 
@@ -107,6 +107,16 @@ Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 5
 - Styling: NativeWind 4 + Tailwind 3.4 with `@gk/ui-tokens` (`tailwind.config.ts`, D-088). Strings: `t.mobile.*` in `packages/i18n`.
 - Builds: `app.config.ts` (`APP_VARIANT`, `EAS_PROJECT_ID`), `eas.json` profiles development/preview/production with `EXPO_PUBLIC_API_BASE_URL`; EAS Update per channel, `runtimeVersion` = app version (D-090). Compile check: `npx expo export --platform android --platform ios` (with `EXPO_NO_TELEMETRY=1 CI=1`).
 - E2E: `e2e/mobile-api.spec.ts` exercises the staff/agent/device/handoff endpoints with bearer tokens.
+
+## How things are wired (Phase 9)
+
+- Customer messages: `enqueueNotices(tx, [{userId, templateKey, payload, phone?}])` in `packages/core/src/notifications/enqueue.ts`, inside the business transaction. It fans out one outbox row per allowed channel (consent rules D-092). Never insert `notifications` rows directly, and never put plain codes in a payload; `queueNotice()` (fulfilment) wraps it.
+- Sending: job `notifications-send` → `sendOutbox(db, {notifier, pepper, appUrl})` (SKIP LOCKED claims, backoff 1m/5m/30m/2h/6h, 6 attempts, D-093). Variables (`name, orderNo, shipmentNo, amount, storeName, collectBy, code, link, message`) are loaded at send time; add a new one in `send.ts` `loadVars` and in `TEMPLATE_VARIABLES`. `JobContext.notify()` gives the sender its deps (worker: `createNotifier(process.env)`; web: `notifyDeps()` in `server/services.ts`).
+- Providers: `packages/notifications` (`createNotifier(env)`; MSG91 SMS/WhatsApp, Resend/SMTP email, Expo push, fake). Env `NOTIFY_SMS|WHATSAPP|EMAIL|PUSH`, `MSG91_AUTH_KEY`, `MSG91_WHATSAPP_NUMBER`, `RESEND_API_KEY`, `SMTP_URL`, `EMAIL_FROM`, `EXPO_ACCESS_TOKEN`.
+- Templates: defaults in `packages/i18n/src/notifications.ts`, seeded into `notification_templates` without overwriting edits; admins edit at `/admin/notifications/templates`. A new message key needs a default template there.
+- Preferences: `profiles.whatsapp_consent`, `marketing_sms_consent`, `email_updates`, `push_updates`; `getPreferences` / `updatePreferences` (audited). Web `/account`, REST `GET/PATCH /api/v1/me/preferences`, app Account tab.
+- Reports: `packages/core/src/reports/` (`salesReport`, `offerReport`, `couponReport`, `refundsSummary`, `stockValuation`, `deadStock`, `fulfilmentSla`, `dashboardStats`, `listAudit`, `reportCsv`), definitions in D-094. They return `{columns: {key, kind}, rows, totals}`; labels come from `t.reports.columns`. Web: `/admin/reports` (+ `/admin/reports/csv`, same query string, via `server/reports.ts`), `/admin/audit`, `/admin/notifications`, dashboard `/admin`. Permissions `reports.read`, `audit.read`, `notifications.manage` (admins).
+- E2E: `e2e/reports.spec.ts`.
 
 ## Non-negotiable domain rules
 

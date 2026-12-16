@@ -10,5 +10,6 @@ Background jobs on pg-boss (Postgres-backed, no Redis). Job handlers are plain f
 | `pickup-expiry`       | hourly at :15  | Reminds about pickups closing within 24 h; cancels and refunds expired ones. |
 | `refund-retry`        | every 10 min   | Resends pending/failed provider refunds whose backoff has passed.            |
 | `courier-tracking`    | every 3 h, :40 | Polls courier providers for active shipments no webhook updated in 2.5 h.    |
+| `notifications-send`  | every minute   | Delivers due outbox messages (SMS, WhatsApp, email, push) with backoff.      |
 
-Add a job: append a `JobDefinition` to `src/registry.ts`. Handlers must be idempotent. Jobs that move orders or money call `ctx.fulfilment()` for payments, pepper and courier providers (the host builds them; `courier-tracking` skips when no providers are set). Web code imports `@gk/jobs/registry` (no pg-boss in the bundle).
+Add a job: append a `JobDefinition` to `src/registry.ts`. Handlers must be idempotent. Jobs that move orders or money call `ctx.fulfilment()` for payments, pepper and courier providers (the host builds them; `courier-tracking` skips when no providers are set). The outbox sender uses `ctx.notify()` (providers, pepper, app URL). Web code imports `@gk/jobs/registry` (no pg-boss in the bundle).

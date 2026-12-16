@@ -2,6 +2,7 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ModeSwitcher } from '../../components/mode-switcher';
+import { PreferencesCard } from '../../components/preferences';
 import { Button, Card, H2, Muted, Notice, Screen } from '../../components/ui';
 import { format, t } from '../../lib/i18n';
 import { registerPush } from '../../lib/push';
@@ -48,6 +49,7 @@ export default function Account() {
               }
             />
           </Card>
+          <PreferencesCard />
           <ModeSwitcher />
           <Button title={t.nav.logout} variant="secondary" onPress={() => void signOut()} />
         </>

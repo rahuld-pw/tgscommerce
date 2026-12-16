@@ -2497,6 +2497,93 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/me/preferences': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Notification choices of the signed-in user */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              preferences: components['schemas']['NotificationPreferences'];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change notification choices (WhatsApp, email, push, marketing) */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            whatsapp?: boolean;
+            email?: boolean;
+            push?: boolean;
+            marketing?: boolean;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              preferences: components['schemas']['NotificationPreferences'];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
   '/devices': {
     parameters: {
       query?: never;
@@ -3736,6 +3823,15 @@ export type components = {
       message: string | null;
       attemptsLeft: number | null;
       lockedUntil: string | null;
+    };
+    NotificationPreferences: {
+      /** @enum {boolean} */
+      sms: true;
+      whatsapp: boolean;
+      email: boolean;
+      push: boolean;
+      marketing: boolean;
+      hasEmail: boolean;
     };
   };
   responses: never;

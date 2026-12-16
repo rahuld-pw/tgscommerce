@@ -11,7 +11,10 @@ export type Permission =
   | 'catalog.import'
   | 'locations.write'
   | 'schools.write'
-  | 'pricing.write';
+  | 'pricing.write'
+  | 'reports.read'
+  | 'audit.read'
+  | 'notifications.manage';
 
 const RULES: Record<Permission, (u: HasRoles) => boolean> = {
   'catalog.read': isAdmin,
@@ -20,6 +23,10 @@ const RULES: Record<Permission, (u: HasRoles) => boolean> = {
   'schools.write': isAdmin,
   // Offers, coupons and shipping fees: central admins (SPEC §3).
   'pricing.write': isAdmin,
+  // Reports, the audit log and the notification outbox/templates: central admins (D-095).
+  'reports.read': isAdmin,
+  'audit.read': isAdmin,
+  'notifications.manage': isAdmin,
   // Locations and service areas are super-admin territory.
   'locations.write': isSuperAdmin,
 };

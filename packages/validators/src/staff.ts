@@ -328,3 +328,24 @@ export const pushTokenRequestSchema = z.object({
 });
 
 export const handoffRequestSchema = z.object({ next: z.string().max(80) });
+
+/** The customer's notification choices (SMS order updates are always on, D-092). */
+export const notificationPreferencesSchema = z
+  .object({
+    sms: z.literal(true),
+    whatsapp: z.boolean(),
+    email: z.boolean(),
+    push: z.boolean(),
+    marketing: z.boolean(),
+    hasEmail: z.boolean(),
+  })
+  .meta({ id: 'NotificationPreferences' });
+
+export const preferencesPatchSchema = z
+  .object({
+    whatsapp: z.boolean().optional(),
+    email: z.boolean().optional(),
+    push: z.boolean().optional(),
+    marketing: z.boolean().optional(),
+  })
+  .strict();

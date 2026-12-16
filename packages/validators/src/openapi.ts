@@ -562,6 +562,21 @@ const paths: Record<string, Record<string, Op>> = {
       response: z.object({ shipment: v.shipmentDetailSchema }),
     },
   },
+  '/me/preferences': {
+    get: {
+      summary: 'Notification choices of the signed-in user',
+      tags: ['auth'],
+      auth: true,
+      response: z.object({ preferences: v.notificationPreferencesSchema }),
+    },
+    patch: {
+      summary: 'Change notification choices (WhatsApp, email, push, marketing)',
+      tags: ['auth'],
+      auth: true,
+      body: v.preferencesPatchSchema,
+      response: z.object({ preferences: v.notificationPreferencesSchema }),
+    },
+  },
   '/devices': {
     post: {
       summary: "Register this device's Expo push token",

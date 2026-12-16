@@ -12,6 +12,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       title={t.nav.admin}
       links={[
         { href: '/admin', label: t.admin.dashboard },
+        { href: '/admin/reports', label: t.reports.title },
         { href: '/admin/orders', label: t.fulfilment.orders },
         { href: '/admin/couriers', label: t.fulfilment.courier.queue },
         { href: '/admin/returns', label: t.fulfilment.returns },
@@ -27,6 +28,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         { href: '/admin/transfers', label: t.inventory.transfers },
         { href: '/admin/locations', label: t.admin.locations },
         { href: '/admin/import', label: t.admin.importExport },
+        { href: '/admin/notifications', label: t.notify.title },
+        { href: '/admin/audit', label: t.audit.title },
       ]}
     >
       {children}
