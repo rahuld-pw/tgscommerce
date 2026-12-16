@@ -1518,6 +1518,978 @@
           }
         }
       }
+    },
+    "/staff/locations": {
+      "get": {
+        "summary": "Locations the signed-in staff member works at (store/agent mode)",
+        "tags": ["staff"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "locations": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/StaffLocation" }
+                    }
+                  },
+                  "required": ["locations"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/locations/{locationId}/shipments": {
+      "get": {
+        "summary": "Fulfilment queue at a location (status: open | all | a shipment status)",
+        "tags": ["staff"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "locationId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 30 }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 60 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "shipments": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/FulfilmentRow" }
+                    }
+                  },
+                  "required": ["shipments"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/locations/{locationId}/stock": {
+      "get": {
+        "summary": "Stock lookup at a location (50 per page)",
+        "tags": ["staff"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "locationId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 60 }
+          },
+          {
+            "name": "low",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["1", "true"] }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 1000 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "rows": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/StockRow" }
+                    },
+                    "total": { "type": "integer" },
+                    "page": { "type": "integer" },
+                    "pageSize": { "type": "integer" }
+                  },
+                  "required": ["rows", "total", "page", "pageSize"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/locations/{locationId}/pickup/verify": {
+      "post": {
+        "summary": "Check a pickup code (keypad, or a scanned GKPICKUP QR); a wrong code is 200 with ok=false",
+        "tags": ["staff"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "locationId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 4,
+                    "maxLength": 120
+                  },
+                  "ref": { "nullable": true, "type": "string", "maxLength": 40 }
+                },
+                "required": ["code"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CodeCheck" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/locations/{locationId}/counts": {
+      "get": {
+        "summary": "Cycle counts at a location",
+        "tags": ["staff"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "locationId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "counts": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/CountRow" }
+                    }
+                  },
+                  "required": ["counts"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Start a cycle count (whole location or one category)",
+        "tags": ["staff"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "locationId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "categoryId": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "note": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "countId": { "type": "string" } },
+                  "required": ["countId"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/counts/{countId}": {
+      "get": {
+        "summary": "One cycle count with its lines",
+        "tags": ["staff"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "countId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CountDetail" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/counts/{countId}/lines": {
+      "put": {
+        "summary": "Save counted quantities (draft counts only)",
+        "tags": ["staff"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "countId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "lines": {
+                    "maxItems": 5000,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "itemId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "countedQty": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100000
+                        }
+                      },
+                      "required": ["itemId", "countedQty"]
+                    }
+                  }
+                },
+                "required": ["lines"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CountDetail" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/staff/counts/{countId}/submit": {
+      "post": {
+        "summary": "Submit a count for a manager to approve",
+        "tags": ["staff"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "countId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CountDetail" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent/drops": {
+      "get": {
+        "summary": "The signed-in agent's drops (open plus today's finished)",
+        "tags": ["agent"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "drops": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/AgentDrop" }
+                    }
+                  },
+                  "required": ["drops"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shipments/{shipmentId}": {
+      "get": {
+        "summary": "One shipment for staff or its agent: items, events, what can be done next",
+        "tags": ["staff"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "shipmentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "shipment": {
+                      "$ref": "#/components/schemas/ShipmentDetail"
+                    }
+                  },
+                  "required": ["shipment"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shipments/{shipmentId}/actions": {
+      "post": {
+        "summary": "Move a shipment: start packing, packed, dispatch to an agent, handed to courier",
+        "tags": ["staff"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "shipmentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "start_packing",
+                      "mark_packed",
+                      "dispatch",
+                      "handed_to_courier"
+                    ]
+                  },
+                  "version": { "nullable": true, "type": "integer" }
+                },
+                "required": ["action"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "shipment": {
+                      "$ref": "#/components/schemas/ShipmentDetail"
+                    }
+                  },
+                  "required": ["shipment"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shipments/{shipmentId}/handover": {
+      "post": {
+        "summary": "Hand over a pickup after the code is re-checked; a wrong code is 200 with ok=false",
+        "tags": ["staff"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "shipmentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": { "type": "string", "pattern": "^\\d{6}$" }
+                },
+                "required": ["code"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CodeCheck" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shipments/{shipmentId}/open-box": {
+      "post": {
+        "summary": "Open-box checklist at the door (agent); each rejected item needs a photo",
+        "tags": ["agent"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "shipmentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "results": {
+                    "type": "string",
+                    "description": "JSON: [{shipmentItemId, ok, reason?}]"
+                  },
+                  "photo.{shipmentItemId}": {
+                    "type": "array",
+                    "items": { "type": "string", "format": "binary" },
+                    "description": "One photo per rejected item (field name per item)"
+                  }
+                },
+                "required": ["results"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "shipment": {
+                      "$ref": "#/components/schemas/ShipmentDetail"
+                    }
+                  },
+                  "required": ["shipment"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shipments/{shipmentId}/deliver": {
+      "post": {
+        "summary": "Complete a delivery with the customer's OTP; a wrong OTP is 200 with ok=false",
+        "tags": ["agent"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "shipmentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "otp": { "type": "string", "pattern": "^\\d{6}$" },
+                  "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+                  "lng": { "type": "number", "minimum": -180, "maximum": 180 },
+                  "photos": {
+                    "type": "array",
+                    "items": { "type": "string", "format": "binary" },
+                    "description": "Proof photos (up to 4, 5 MB each)"
+                  }
+                },
+                "required": ["otp"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DeliveryOutcome" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shipments/{shipmentId}/fail": {
+      "post": {
+        "summary": "Record a failed delivery attempt",
+        "tags": ["agent"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "shipmentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 200
+                  },
+                  "detail": { "type": "string", "maxLength": 500 },
+                  "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+                  "lng": { "type": "number", "minimum": -180, "maximum": 180 },
+                  "photos": {
+                    "type": "array",
+                    "items": { "type": "string", "format": "binary" },
+                    "description": "Proof photos (up to 4, 5 MB each)"
+                  }
+                },
+                "required": ["reason"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "shipment": {
+                      "$ref": "#/components/schemas/ShipmentDetail"
+                    }
+                  },
+                  "required": ["shipment"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shipments/{shipmentId}/resend-otp": {
+      "post": {
+        "summary": "Send the delivery OTP to the customer again",
+        "tags": ["agent"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "shipmentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "shipment": {
+                      "$ref": "#/components/schemas/ShipmentDetail"
+                    }
+                  },
+                  "required": ["shipment"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/devices": {
+      "post": {
+        "summary": "Register this device's Expo push token",
+        "tags": ["auth"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "pattern": "^(ExponentPushToken|ExpoPushToken)\\[[A-Za-z0-9_-]{10,200}\\]$"
+                  },
+                  "platform": { "type": "string", "enum": ["ios", "android"] }
+                },
+                "required": ["token", "platform"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "No content" },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Forget this device's push token",
+        "tags": ["auth"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "pattern": "^(ExponentPushToken|ExpoPushToken)\\[[A-Za-z0-9_-]{10,200}\\]$"
+                  }
+                },
+                "required": ["token"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "No content" },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/handoff": {
+      "post": {
+        "summary": "One-time web sign-in URL for a payment or order page (2 minutes; open it in the browser)",
+        "tags": ["auth"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "next": { "type": "string", "maxLength": 80 } },
+                "required": ["next"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": { "type": "string" },
+                    "expiresAt": { "type": "string" }
+                  },
+                  "required": ["url", "expiresAt"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3137,6 +4109,786 @@
           }
         },
         "required": ["addresses"],
+        "additionalProperties": false
+      },
+      "StaffLocation": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "code": { "type": "string" },
+          "name": { "type": "string" },
+          "type": {
+            "type": "string",
+            "enum": ["central_warehouse", "school_store"]
+          },
+          "city": { "type": "string" },
+          "canManage": { "type": "boolean" }
+        },
+        "required": ["id", "code", "name", "type", "city", "canManage"],
+        "additionalProperties": false
+      },
+      "FulfilmentRow": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "shipmentNo": { "type": "string" },
+          "orderNo": { "type": "string" },
+          "orderId": { "type": "string" },
+          "locationId": { "type": "string" },
+          "locationName": { "type": "string" },
+          "mode": {
+            "type": "string",
+            "enum": ["pickup", "own_delivery", "courier"]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "awaiting_transfer",
+              "confirmed",
+              "packing",
+              "ready_for_pickup",
+              "ready_to_ship",
+              "awb_assigned",
+              "picked_up_by_courier",
+              "in_transit",
+              "out_for_delivery",
+              "delivered",
+              "delivery_failed",
+              "rescheduled",
+              "rejected_at_door",
+              "ndr",
+              "rto_initiated",
+              "rto_delivered",
+              "expired",
+              "cancelled"
+            ]
+          },
+          "placedAt": { "type": "string" },
+          "customerName": { "type": "string" },
+          "customerPhone": { "nullable": true, "type": "string" },
+          "itemCount": { "type": "integer" },
+          "agentId": { "nullable": true, "type": "string" },
+          "agentName": { "nullable": true, "type": "string" },
+          "etaMinDate": { "nullable": true, "type": "string" },
+          "etaMaxDate": { "nullable": true, "type": "string" },
+          "collectBy": { "nullable": true, "type": "string" },
+          "rescheduledFor": { "nullable": true, "type": "string" },
+          "openBox": { "type": "boolean" },
+          "paymentMode": { "type": "string", "enum": ["prepaid", "cod"] },
+          "version": { "type": "integer" }
+        },
+        "required": [
+          "id",
+          "shipmentNo",
+          "orderNo",
+          "orderId",
+          "locationId",
+          "locationName",
+          "mode",
+          "status",
+          "placedAt",
+          "customerName",
+          "customerPhone",
+          "itemCount",
+          "agentId",
+          "agentName",
+          "etaMinDate",
+          "etaMaxDate",
+          "collectBy",
+          "rescheduledFor",
+          "openBox",
+          "paymentMode",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "AgentDrop": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "shipmentNo": { "type": "string" },
+          "orderNo": { "type": "string" },
+          "orderId": { "type": "string" },
+          "locationId": { "type": "string" },
+          "locationName": { "type": "string" },
+          "mode": {
+            "type": "string",
+            "enum": ["pickup", "own_delivery", "courier"]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "awaiting_transfer",
+              "confirmed",
+              "packing",
+              "ready_for_pickup",
+              "ready_to_ship",
+              "awb_assigned",
+              "picked_up_by_courier",
+              "in_transit",
+              "out_for_delivery",
+              "delivered",
+              "delivery_failed",
+              "rescheduled",
+              "rejected_at_door",
+              "ndr",
+              "rto_initiated",
+              "rto_delivered",
+              "expired",
+              "cancelled"
+            ]
+          },
+          "placedAt": { "type": "string" },
+          "customerName": { "type": "string" },
+          "customerPhone": { "nullable": true, "type": "string" },
+          "itemCount": { "type": "integer" },
+          "agentId": { "nullable": true, "type": "string" },
+          "agentName": { "nullable": true, "type": "string" },
+          "etaMinDate": { "nullable": true, "type": "string" },
+          "etaMaxDate": { "nullable": true, "type": "string" },
+          "collectBy": { "nullable": true, "type": "string" },
+          "rescheduledFor": { "nullable": true, "type": "string" },
+          "openBox": { "type": "boolean" },
+          "paymentMode": { "type": "string", "enum": ["prepaid", "cod"] },
+          "version": { "type": "integer" },
+          "address": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "phone": { "type": "string" },
+              "line1": { "type": "string" },
+              "line2": { "nullable": true, "type": "string" },
+              "landmark": { "nullable": true, "type": "string" },
+              "city": { "type": "string" },
+              "state": { "type": "string" },
+              "pincode": { "type": "string" }
+            },
+            "required": [
+              "name",
+              "phone",
+              "line1",
+              "line2",
+              "landmark",
+              "city",
+              "state",
+              "pincode"
+            ],
+            "additionalProperties": false
+          },
+          "addressText": { "type": "string" },
+          "mapUrl": { "nullable": true, "type": "string" },
+          "collectPaise": { "type": "integer" }
+        },
+        "required": [
+          "id",
+          "shipmentNo",
+          "orderNo",
+          "orderId",
+          "locationId",
+          "locationName",
+          "mode",
+          "status",
+          "placedAt",
+          "customerName",
+          "customerPhone",
+          "itemCount",
+          "agentId",
+          "agentName",
+          "etaMinDate",
+          "etaMaxDate",
+          "collectBy",
+          "rescheduledFor",
+          "openBox",
+          "paymentMode",
+          "version",
+          "address",
+          "addressText",
+          "mapUrl",
+          "collectPaise"
+        ],
+        "additionalProperties": false
+      },
+      "ShipmentDetail": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "shipmentNo": { "type": "string" },
+          "orderNo": { "type": "string" },
+          "orderId": { "type": "string" },
+          "locationId": { "type": "string" },
+          "locationName": { "type": "string" },
+          "mode": {
+            "type": "string",
+            "enum": ["pickup", "own_delivery", "courier"]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "awaiting_transfer",
+              "confirmed",
+              "packing",
+              "ready_for_pickup",
+              "ready_to_ship",
+              "awb_assigned",
+              "picked_up_by_courier",
+              "in_transit",
+              "out_for_delivery",
+              "delivered",
+              "delivery_failed",
+              "rescheduled",
+              "rejected_at_door",
+              "ndr",
+              "rto_initiated",
+              "rto_delivered",
+              "expired",
+              "cancelled"
+            ]
+          },
+          "placedAt": { "type": "string" },
+          "customerName": { "type": "string" },
+          "customerPhone": { "nullable": true, "type": "string" },
+          "itemCount": { "type": "integer" },
+          "agentId": { "nullable": true, "type": "string" },
+          "agentName": { "nullable": true, "type": "string" },
+          "etaMinDate": { "nullable": true, "type": "string" },
+          "etaMaxDate": { "nullable": true, "type": "string" },
+          "collectBy": { "nullable": true, "type": "string" },
+          "rescheduledFor": { "nullable": true, "type": "string" },
+          "openBox": { "type": "boolean" },
+          "paymentMode": { "type": "string", "enum": ["prepaid", "cod"] },
+          "version": { "type": "integer" },
+          "address": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "phone": { "type": "string" },
+              "line1": { "type": "string" },
+              "line2": { "nullable": true, "type": "string" },
+              "landmark": { "nullable": true, "type": "string" },
+              "city": { "type": "string" },
+              "state": { "type": "string" },
+              "pincode": { "type": "string" }
+            },
+            "required": [
+              "name",
+              "phone",
+              "line1",
+              "line2",
+              "landmark",
+              "city",
+              "state",
+              "pincode"
+            ],
+            "additionalProperties": false
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "orderItemId": { "type": "string" },
+                "name": { "type": "string" },
+                "skuCode": { "type": "string" },
+                "quantity": { "type": "integer" },
+                "heldQty": { "type": "integer" },
+                "openBoxResult": {
+                  "type": "string",
+                  "enum": ["pending", "ok", "rejected"]
+                },
+                "rejectReason": { "nullable": true, "type": "string" }
+              },
+              "required": [
+                "id",
+                "orderItemId",
+                "name",
+                "skuCode",
+                "quantity",
+                "heldQty",
+                "openBoxResult",
+                "rejectReason"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "nullable": true,
+                  "type": "string",
+                  "enum": [
+                    "awaiting_transfer",
+                    "confirmed",
+                    "packing",
+                    "ready_for_pickup",
+                    "ready_to_ship",
+                    "awb_assigned",
+                    "picked_up_by_courier",
+                    "in_transit",
+                    "out_for_delivery",
+                    "delivered",
+                    "delivery_failed",
+                    "rescheduled",
+                    "rejected_at_door",
+                    "ndr",
+                    "rto_initiated",
+                    "rto_delivered",
+                    "expired",
+                    "cancelled"
+                  ]
+                },
+                "to": {
+                  "type": "string",
+                  "enum": [
+                    "awaiting_transfer",
+                    "confirmed",
+                    "packing",
+                    "ready_for_pickup",
+                    "ready_to_ship",
+                    "awb_assigned",
+                    "picked_up_by_courier",
+                    "in_transit",
+                    "out_for_delivery",
+                    "delivered",
+                    "delivery_failed",
+                    "rescheduled",
+                    "rejected_at_door",
+                    "ndr",
+                    "rto_initiated",
+                    "rto_delivered",
+                    "expired",
+                    "cancelled"
+                  ]
+                },
+                "at": { "type": "string" },
+                "reason": { "nullable": true, "type": "string" },
+                "actorType": { "type": "string" }
+              },
+              "required": ["from", "to", "at", "reason", "actorType"],
+              "additionalProperties": false
+            }
+          },
+          "next": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "awaiting_transfer",
+                "confirmed",
+                "packing",
+                "ready_for_pickup",
+                "ready_to_ship",
+                "awb_assigned",
+                "picked_up_by_courier",
+                "in_transit",
+                "out_for_delivery",
+                "delivered",
+                "delivery_failed",
+                "rescheduled",
+                "rejected_at_door",
+                "ndr",
+                "rto_initiated",
+                "rto_delivered",
+                "expired",
+                "cancelled"
+              ]
+            }
+          },
+          "as": { "type": "array", "items": { "type": "string" } },
+          "codeHint": { "nullable": true, "type": "string" },
+          "codeLockedUntil": { "nullable": true, "type": "string" },
+          "otpSendsLeft": { "nullable": true, "type": "integer" },
+          "agents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "name": { "type": "string" }
+              },
+              "required": ["id", "name"],
+              "additionalProperties": false
+            }
+          },
+          "returns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "returnNo": { "type": "string" },
+                "source": { "type": "string" },
+                "status": { "type": "string" },
+                "refundPaise": { "type": "integer" },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "returnItemId": { "type": "string" },
+                      "name": { "type": "string" },
+                      "quantity": { "type": "integer" },
+                      "condition": { "nullable": true, "type": "string" },
+                      "reason": { "nullable": true, "type": "string" }
+                    },
+                    "required": [
+                      "returnItemId",
+                      "name",
+                      "quantity",
+                      "condition",
+                      "reason"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "returnNo",
+                "source",
+                "status",
+                "refundPaise",
+                "items"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "proofs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": { "type": "string" },
+                "lat": { "nullable": true, "type": "number" },
+                "lng": { "nullable": true, "type": "number" },
+                "photoKeys": { "type": "array", "items": { "type": "string" } },
+                "otpVerified": { "type": "boolean" },
+                "fallbackReason": { "nullable": true, "type": "string" }
+              },
+              "required": [
+                "at",
+                "lat",
+                "lng",
+                "photoKeys",
+                "otpVerified",
+                "fallbackReason"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "consolidation": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "transferId": { "type": "string" },
+                "transferNo": { "type": "string" },
+                "status": { "type": "string" },
+                "from": { "type": "string" }
+              },
+              "required": ["transferId", "transferNo", "status", "from"],
+              "additionalProperties": false
+            }
+          },
+          "courier": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "provider": { "type": "string" },
+              "awb": { "type": "string" },
+              "courierName": { "nullable": true, "type": "string" },
+              "trackingUrl": { "nullable": true, "type": "string" },
+              "pickupScheduledFor": { "nullable": true, "type": "string" },
+              "ndrReason": { "nullable": true, "type": "string" },
+              "ndrAction": { "nullable": true, "type": "string" },
+              "attempts": { "type": "integer" }
+            },
+            "required": [
+              "provider",
+              "awb",
+              "courierName",
+              "trackingUrl",
+              "pickupScheduledFor",
+              "ndrReason",
+              "ndrAction",
+              "attempts"
+            ],
+            "additionalProperties": false
+          },
+          "tracking": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": { "type": "string" },
+                "providerStatus": { "type": "string" },
+                "mapped": {
+                  "nullable": true,
+                  "type": "string",
+                  "enum": [
+                    "awaiting_transfer",
+                    "confirmed",
+                    "packing",
+                    "ready_for_pickup",
+                    "ready_to_ship",
+                    "awb_assigned",
+                    "picked_up_by_courier",
+                    "in_transit",
+                    "out_for_delivery",
+                    "delivered",
+                    "delivery_failed",
+                    "rescheduled",
+                    "rejected_at_door",
+                    "ndr",
+                    "rto_initiated",
+                    "rto_delivered",
+                    "expired",
+                    "cancelled"
+                  ]
+                },
+                "location": { "nullable": true, "type": "string" }
+              },
+              "required": ["at", "providerStatus", "mapped", "location"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "shipmentNo",
+          "orderNo",
+          "orderId",
+          "locationId",
+          "locationName",
+          "mode",
+          "status",
+          "placedAt",
+          "customerName",
+          "customerPhone",
+          "itemCount",
+          "agentId",
+          "agentName",
+          "etaMinDate",
+          "etaMaxDate",
+          "collectBy",
+          "rescheduledFor",
+          "openBox",
+          "paymentMode",
+          "version",
+          "address",
+          "items",
+          "events",
+          "next",
+          "as",
+          "codeHint",
+          "codeLockedUntil",
+          "otpSendsLeft",
+          "agents",
+          "returns",
+          "proofs",
+          "consolidation",
+          "courier",
+          "tracking"
+        ],
+        "additionalProperties": false
+      },
+      "PickupMatch": {
+        "type": "object",
+        "properties": {
+          "shipmentId": { "type": "string" },
+          "shipmentNo": { "type": "string" },
+          "orderNo": { "type": "string" },
+          "customerName": { "nullable": true, "type": "string" },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string" },
+                "quantity": { "type": "integer" }
+              },
+              "required": ["name", "quantity"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "shipmentId",
+          "shipmentNo",
+          "orderNo",
+          "customerName",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "CodeCheck": {
+        "type": "object",
+        "properties": {
+          "ok": { "type": "boolean" },
+          "match": {
+            "nullable": true,
+            "allOf": [{ "$ref": "#/components/schemas/PickupMatch" }]
+          },
+          "message": { "nullable": true, "type": "string" },
+          "attemptsLeft": { "nullable": true, "type": "integer" },
+          "lockedUntil": { "nullable": true, "type": "string" }
+        },
+        "required": ["ok", "match", "message", "attemptsLeft", "lockedUntil"],
+        "additionalProperties": false
+      },
+      "StockRow": {
+        "type": "object",
+        "properties": {
+          "skuId": { "type": "string" },
+          "skuCode": { "type": "string" },
+          "title": { "type": "string" },
+          "productName": { "type": "string" },
+          "isKit": { "type": "boolean" },
+          "onHand": { "type": "integer" },
+          "reserved": { "type": "integer" },
+          "available": { "type": "integer" },
+          "inTransitIn": { "type": "integer" },
+          "reorderLevel": { "type": "integer" },
+          "low": { "type": "boolean" }
+        },
+        "required": [
+          "skuId",
+          "skuCode",
+          "title",
+          "productName",
+          "isKit",
+          "onHand",
+          "reserved",
+          "available",
+          "inTransitIn",
+          "reorderLevel",
+          "low"
+        ],
+        "additionalProperties": false
+      },
+      "CountRow": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["draft", "submitted", "approved", "rejected"]
+          },
+          "scopeNote": { "nullable": true, "type": "string" },
+          "countedByName": { "nullable": true, "type": "string" },
+          "approvedByName": { "nullable": true, "type": "string" },
+          "items": { "type": "integer" },
+          "counted": { "type": "integer" },
+          "variances": { "type": "integer" },
+          "createdAt": { "type": "string" },
+          "submittedAt": { "nullable": true, "type": "string" },
+          "approvedAt": { "nullable": true, "type": "string" }
+        },
+        "required": [
+          "id",
+          "status",
+          "scopeNote",
+          "countedByName",
+          "approvedByName",
+          "items",
+          "counted",
+          "variances",
+          "createdAt",
+          "submittedAt",
+          "approvedAt"
+        ],
+        "additionalProperties": false
+      },
+      "CountDetail": {
+        "type": "object",
+        "properties": {
+          "count": { "$ref": "#/components/schemas/CountRow" },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "skuId": { "type": "string" },
+                "skuCode": { "type": "string" },
+                "title": { "type": "string" },
+                "productName": { "type": "string" },
+                "systemQty": { "type": "integer" },
+                "countedQty": { "nullable": true, "type": "integer" },
+                "variance": { "nullable": true, "type": "integer" }
+              },
+              "required": [
+                "id",
+                "skuId",
+                "skuCode",
+                "title",
+                "productName",
+                "systemQty",
+                "countedQty",
+                "variance"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "can": {
+            "type": "object",
+            "properties": {
+              "edit": { "type": "boolean" },
+              "decide": { "type": "boolean" }
+            },
+            "required": ["edit", "decide"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["count", "items", "can"],
+        "additionalProperties": false
+      },
+      "DeliveryOutcome": {
+        "type": "object",
+        "properties": {
+          "ok": { "type": "boolean" },
+          "status": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "awaiting_transfer",
+              "confirmed",
+              "packing",
+              "ready_for_pickup",
+              "ready_to_ship",
+              "awb_assigned",
+              "picked_up_by_courier",
+              "in_transit",
+              "out_for_delivery",
+              "delivered",
+              "delivery_failed",
+              "rescheduled",
+              "rejected_at_door",
+              "ndr",
+              "rto_initiated",
+              "rto_delivered",
+              "expired",
+              "cancelled"
+            ]
+          },
+          "refundPaise": { "type": "integer" },
+          "message": { "nullable": true, "type": "string" },
+          "attemptsLeft": { "nullable": true, "type": "integer" },
+          "lockedUntil": { "nullable": true, "type": "string" }
+        },
+        "required": [
+          "ok",
+          "status",
+          "refundPaise",
+          "message",
+          "attemptsLeft",
+          "lockedUntil"
+        ],
         "additionalProperties": false
       }
     },

@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from 'node:crypto';
 import {
   and,
   type Database,
@@ -47,6 +48,11 @@ const LIMITS = {
   verifyPerPhone: { limit: 10, window: 900 },
   passwordPerEmail: { limit: 10, window: 900 },
 };
+
+const HANDOFF_TTL_MS = 2 * 60_000;
+/** Pages the app may open signed in: checkout payment and order pages only. */
+const HANDOFF_PATH = /^\/(checkout\/pay\/[0-9a-f-]{36}|orders\/GK-\d{6}-\d{5,})$/;
+const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 
 export function createAuthService(opts: AuthServiceOptions) {
   const { db, provider, sessionSecret } = opts;
@@ -219,6 +225,59 @@ export function createAuthService(opts: AuthServiceOptions) {
         .update(schema.authSessions)
         .set({ revokedAt: new Date() })
         .where(and(eq(schema.authSessions.id, claims.sid), isNull(schema.authSessions.revokedAt)));
+    },
+
+    /**
+     * Mobile → web: a one-time code (2 minutes) for the caller's own session, redeemable once
+     * at /auth/handoff to set the web cookie and land on `nextPath` (D-085).
+     */
+    async createHandoff(token: string | null | undefined, nextPath: string) {
+      const claims = token ? await verifySessionToken(sessionSecret, token) : null;
+      if (!claims) throw new AuthError('unauthenticated');
+      if (!HANDOFF_PATH.test(nextPath)) throw new AuthError('forbidden');
+      const code = randomBytes(24).toString('base64url');
+      const expiresAt = new Date(Date.now() + HANDOFF_TTL_MS);
+      await db.insert(schema.authHandoffs).values({
+        codeHash: sha256(code),
+        sessionId: claims.sid,
+        nextPath,
+        expiresAt,
+      });
+      return { code, expiresAt };
+    },
+
+    /** Use a handoff code: a token for the same (still live) session, and where to go. */
+    async redeemHandoff(code: string) {
+      if (!/^[A-Za-z0-9_-]{20,64}$/.test(code)) return null;
+      const [h] = await db
+        .update(schema.authHandoffs)
+        .set({ usedAt: new Date() })
+        .where(
+          and(
+            eq(schema.authHandoffs.codeHash, sha256(code)),
+            isNull(schema.authHandoffs.usedAt),
+            sql`${schema.authHandoffs.expiresAt} > now()`,
+          ),
+        )
+        .returning();
+      if (!h) return null;
+      const [session] = await db
+        .select()
+        .from(schema.authSessions)
+        .where(
+          and(
+            eq(schema.authSessions.id, h.sessionId),
+            isNull(schema.authSessions.revokedAt),
+            sql`${schema.authSessions.expiresAt} > now()`,
+          ),
+        );
+      if (!session) return null;
+      const token = await signSessionToken(
+        sessionSecret,
+        { sub: session.userId, sid: session.id },
+        session.expiresAt,
+      );
+      return { token, expiresAt: session.expiresAt, nextPath: h.nextPath };
     },
 
     loadRoles,

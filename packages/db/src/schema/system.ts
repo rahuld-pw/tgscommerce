@@ -138,3 +138,19 @@ export const authSessions = pgTable(
   },
   (t) => [index('auth_sessions_user_idx').on(t.userId)],
 );
+
+/**
+ * One-time codes that let the mobile app open a web page (checkout payment) signed in as the
+ * same session, without putting the session token in a URL (DECISIONS D-085). Server-only.
+ */
+export const authHandoffs = pgTable('auth_handoffs', {
+  id: id(),
+  codeHash: text('code_hash').notNull().unique(),
+  sessionId: uuid('session_id')
+    .notNull()
+    .references(() => authSessions.id, { onDelete: 'cascade' }),
+  nextPath: text('next_path').notNull(),
+  expiresAt: tstz('expires_at').notNull(),
+  usedAt: tstz('used_at'),
+  createdAt: createdAt(),
+});

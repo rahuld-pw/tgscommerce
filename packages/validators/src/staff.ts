@@ -1,0 +1,328 @@
+import { z } from 'zod';
+import { shipmentStatusSchema } from './api';
+import { uuidSchema } from './common';
+
+/**
+ * Store mode and agent mode of the mobile app (Phase 8): request bodies and response shapes for
+ * /api/v1/staff/*, /api/v1/agent/* and /api/v1/shipments/{id}/*. Every service re-checks the
+ * caller's role for the shipment or location.
+ */
+
+const int = z.number().int();
+const mode = z.enum(['pickup', 'own_delivery', 'courier']);
+
+const address = z.object({
+  name: z.string(),
+  phone: z.string(),
+  line1: z.string(),
+  line2: z.string().nullable(),
+  landmark: z.string().nullable(),
+  city: z.string(),
+  state: z.string(),
+  pincode: z.string(),
+});
+
+export const staffLocationSchema = z
+  .object({
+    id: z.string(),
+    code: z.string(),
+    name: z.string(),
+    type: z.enum(['central_warehouse', 'school_store']),
+    city: z.string(),
+    canManage: z.boolean(),
+  })
+  .meta({ id: 'StaffLocation' });
+
+export const fulfilmentRowSchema = z
+  .object({
+    id: z.string(),
+    shipmentNo: z.string(),
+    orderNo: z.string(),
+    orderId: z.string(),
+    locationId: z.string(),
+    locationName: z.string(),
+    mode,
+    status: shipmentStatusSchema,
+    placedAt: z.string(),
+    customerName: z.string(),
+    customerPhone: z.string().nullable(),
+    itemCount: int,
+    agentId: z.string().nullable(),
+    agentName: z.string().nullable(),
+    etaMinDate: z.string().nullable(),
+    etaMaxDate: z.string().nullable(),
+    collectBy: z.string().nullable(),
+    rescheduledFor: z.string().nullable(),
+    openBox: z.boolean(),
+    paymentMode: z.enum(['prepaid', 'cod']),
+    version: int,
+  })
+  .meta({ id: 'FulfilmentRow' });
+
+export const agentDropSchema = fulfilmentRowSchema
+  .extend({
+    address: address.nullable(),
+    addressText: z.string(),
+    mapUrl: z.string().nullable(),
+    collectPaise: int,
+  })
+  .meta({ id: 'AgentDrop' });
+
+export const shipmentDetailSchema = fulfilmentRowSchema
+  .extend({
+    address: address.nullable(),
+    items: z.array(
+      z.object({
+        id: z.string(),
+        orderItemId: z.string(),
+        name: z.string(),
+        skuCode: z.string(),
+        quantity: int,
+        heldQty: int,
+        openBoxResult: z.enum(['pending', 'ok', 'rejected']),
+        rejectReason: z.string().nullable(),
+      }),
+    ),
+    events: z.array(
+      z.object({
+        from: shipmentStatusSchema.nullable(),
+        to: shipmentStatusSchema,
+        at: z.string(),
+        reason: z.string().nullable(),
+        actorType: z.string(),
+      }),
+    ),
+    next: z.array(shipmentStatusSchema),
+    as: z.array(z.string()),
+    codeHint: z.string().nullable(),
+    codeLockedUntil: z.string().nullable(),
+    otpSendsLeft: int.nullable(),
+    agents: z.array(z.object({ id: z.string(), name: z.string() })),
+    returns: z.array(
+      z.object({
+        id: z.string(),
+        returnNo: z.string(),
+        source: z.string(),
+        status: z.string(),
+        refundPaise: int,
+        items: z.array(
+          z.object({
+            returnItemId: z.string(),
+            name: z.string(),
+            quantity: int,
+            condition: z.string().nullable(),
+            reason: z.string().nullable(),
+          }),
+        ),
+      }),
+    ),
+    proofs: z.array(
+      z.object({
+        at: z.string(),
+        lat: z.number().nullable(),
+        lng: z.number().nullable(),
+        photoKeys: z.array(z.string()),
+        otpVerified: z.boolean(),
+        fallbackReason: z.string().nullable(),
+      }),
+    ),
+    consolidation: z.array(
+      z.object({
+        transferId: z.string(),
+        transferNo: z.string(),
+        status: z.string(),
+        from: z.string(),
+      }),
+    ),
+    courier: z
+      .object({
+        provider: z.string(),
+        awb: z.string(),
+        courierName: z.string().nullable(),
+        trackingUrl: z.string().nullable(),
+        pickupScheduledFor: z.string().nullable(),
+        ndrReason: z.string().nullable(),
+        ndrAction: z.string().nullable(),
+        attempts: int,
+      })
+      .nullable(),
+    tracking: z.array(
+      z.object({
+        at: z.string(),
+        providerStatus: z.string(),
+        mapped: shipmentStatusSchema.nullable(),
+        location: z.string().nullable(),
+      }),
+    ),
+  })
+  .meta({ id: 'ShipmentDetail' });
+
+export const pickupMatchSchema = z
+  .object({
+    shipmentId: z.string(),
+    shipmentNo: z.string(),
+    orderNo: z.string(),
+    customerName: z.string().nullable(),
+    items: z.array(z.object({ name: z.string(), quantity: int })),
+  })
+  .meta({ id: 'PickupMatch' });
+
+/** A wrong code is a 200 with `ok: false` (the attempt is logged; a lock may follow). */
+export const codeCheckSchema = z
+  .object({
+    ok: z.boolean(),
+    match: pickupMatchSchema.nullable(),
+    message: z.string().nullable(),
+    attemptsLeft: int.nullable(),
+    lockedUntil: z.string().nullable(),
+  })
+  .meta({ id: 'CodeCheck' });
+
+export const stockRowSchema = z
+  .object({
+    skuId: z.string(),
+    skuCode: z.string(),
+    title: z.string(),
+    productName: z.string(),
+    isKit: z.boolean(),
+    onHand: int,
+    reserved: int,
+    available: int,
+    inTransitIn: int,
+    reorderLevel: int,
+    low: z.boolean(),
+  })
+  .meta({ id: 'StockRow' });
+
+export const countRowSchema = z
+  .object({
+    id: z.string(),
+    status: z.enum(['draft', 'submitted', 'approved', 'rejected']),
+    scopeNote: z.string().nullable(),
+    countedByName: z.string().nullable(),
+    approvedByName: z.string().nullable(),
+    items: int,
+    counted: int,
+    variances: int,
+    createdAt: z.string(),
+    submittedAt: z.string().nullable(),
+    approvedAt: z.string().nullable(),
+  })
+  .meta({ id: 'CountRow' });
+
+export const countDetailSchema = z
+  .object({
+    count: countRowSchema,
+    items: z.array(
+      z.object({
+        id: z.string(),
+        skuId: z.string(),
+        skuCode: z.string(),
+        title: z.string(),
+        productName: z.string(),
+        systemQty: int,
+        countedQty: int.nullable(),
+        variance: int.nullable(),
+      }),
+    ),
+    can: z.object({ edit: z.boolean(), decide: z.boolean() }),
+  })
+  .meta({ id: 'CountDetail' });
+
+// ---------------------------------------------------------------- requests
+
+export const shipmentActionSchema = z.object({
+  action: z.enum(['start_packing', 'mark_packed', 'dispatch', 'handed_to_courier']),
+  version: int.nullish(),
+});
+
+export const pickupVerifyRequestSchema = z.object({
+  code: z.string().trim().min(4).max(120),
+  /** Shipment or order number (from a QR scan or the list); optional. */
+  ref: z.string().trim().max(40).nullish(),
+});
+
+export const handoverRequestSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/),
+});
+
+export const staffQueueQuerySchema = z.object({
+  status: z.string().max(30).optional(),
+  q: z.string().trim().max(60).optional(),
+});
+
+export const stockQuerySchema = z.object({
+  q: z.string().trim().max(60).optional(),
+  low: z.enum(['1', 'true']).optional(),
+  page: z.coerce.number().int().min(1).max(1000).optional(),
+});
+
+export const countStartRequestSchema = z.object({
+  categoryId: uuidSchema.nullish(),
+  note: z.string().trim().max(500).nullish(),
+});
+
+export const countLinesRequestSchema = z.object({
+  lines: z
+    .array(
+      z.object({ itemId: uuidSchema, countedQty: z.number().int().min(0).max(100_000).nullable() }),
+    )
+    .max(5_000),
+});
+
+/** Multipart fields of POST /shipments/{id}/deliver (photos as repeated `photos` files). */
+export const deliverFieldsSchema = z.object({
+  otp: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/),
+  lat: z.coerce.number().min(-90).max(90).optional(),
+  lng: z.coerce.number().min(-180).max(180).optional(),
+});
+
+/** Multipart fields of POST /shipments/{id}/fail. */
+export const failFieldsSchema = z.object({
+  reason: z.string().trim().min(2).max(200),
+  detail: z.string().trim().max(500).optional(),
+  lat: z.coerce.number().min(-90).max(90).optional(),
+  lng: z.coerce.number().min(-180).max(180).optional(),
+});
+
+/**
+ * Multipart `results` field of POST /shipments/{id}/open-box (JSON); a rejected item's photo is
+ * the file field `photo.<shipmentItemId>`.
+ */
+export const openBoxResultsSchema = z
+  .array(
+    z.object({
+      shipmentItemId: uuidSchema,
+      ok: z.boolean(),
+      reason: z.string().trim().max(300).nullish(),
+    }),
+  )
+  .min(1)
+  .max(100);
+
+export const deliveryOutcomeSchema = z
+  .object({
+    ok: z.boolean(),
+    status: shipmentStatusSchema.nullable(),
+    refundPaise: int,
+    message: z.string().nullable(),
+    attemptsLeft: int.nullable(),
+    lockedUntil: z.string().nullable(),
+  })
+  .meta({ id: 'DeliveryOutcome' });
+
+export const pushTokenRequestSchema = z.object({
+  token: z
+    .string()
+    .trim()
+    .regex(/^(ExponentPushToken|ExpoPushToken)\[[A-Za-z0-9_-]{10,200}\]$/),
+  platform: z.enum(['ios', 'android']),
+});
+
+export const handoffRequestSchema = z.object({ next: z.string().max(80) });

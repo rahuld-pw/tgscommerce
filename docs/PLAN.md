@@ -121,6 +121,8 @@ Every user implicitly has `customer`; staff may also shop.
 
 **push_tokens** `id`, `user_id`, `token unique`, `platform`, `last_seen_at`.
 
+**auth_handoffs** (Phase 8, D-085) `id`, `code_hash unique`, `session_id → auth_sessions`, `next_path`, `expires_at`, `used_at`. One-time mobile → web sign-in codes; server-only.
+
 ### B.3 Locations and serviceability
 
 **pincodes** (reference, seeded from public India Post dataset)
@@ -284,7 +286,7 @@ pg-boss creates its own `pgboss` schema.
 | coupon_redemptions                                                                                                                                        | own (read)                                                                  | none                                                                            | none                                                                  | all                             | all         |
 | invoices                                                                                                                                                  | own order's                                                                 | own locations                                                                   | none                                                                  | all                             | all         |
 | notifications, notification_templates                                                                                                                     | own notifications (read)                                                    | none                                                                            | none                                                                  | all                             | all         |
-| audit_logs, webhook_events, rate_limits, settings                                                                                                         | none                                                                        | none                                                                            | none                                                                  | read                            | all         |
+| audit_logs, webhook_events, rate_limits, settings, auth_handoffs                                                                                          | none                                                                        | none                                                                            | none                                                                  | read                            | all         |
 
 Store users never see other stores' data; tested per role in Phase 10 (and a smoke subset from Phase 1).
 

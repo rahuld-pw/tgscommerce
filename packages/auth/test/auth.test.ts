@@ -142,3 +142,50 @@ describe('failure-only limits', () => {
     ).rejects.toMatchObject({ code: 'rate_limited' });
   });
 });
+
+describe('mobile → web handoff', () => {
+  const login = async () => {
+    const p = phone();
+    await service.requestOtp(p);
+    return service.verifyOtp(p, '246810', { client: 'mobile' });
+  };
+
+  it('a code is redeemed once for a token of the same session', async () => {
+    const s = await login();
+    const h = await service.createHandoff(s.token, '/orders/GK-261216-00001');
+    const r = await service.redeemHandoff(h.code);
+    expect(r?.nextPath).toBe('/orders/GK-261216-00001');
+    expect((await service.getSessionUser(r!.token))?.userId).toBe(s.user.userId);
+    expect(await service.redeemHandoff(h.code)).toBeNull();
+    // Logging out on the phone ends the web session too (same session row).
+    await service.logout(s.token);
+    expect(await service.getSessionUser(r!.token)).toBeNull();
+  });
+
+  it('only payment and order pages; needs a valid token', async () => {
+    const s = await login();
+    await expect(service.createHandoff(s.token, '/admin')).rejects.toMatchObject({
+      code: 'forbidden',
+    });
+    await expect(service.createHandoff(s.token, 'https://evil.example/x')).rejects.toMatchObject({
+      code: 'forbidden',
+    });
+    await expect(
+      service.createHandoff('bad', '/checkout/pay/00000000-0000-4000-8000-000000000000'),
+    ).rejects.toMatchObject({ code: 'unauthenticated' });
+  });
+
+  it('expired codes and codes of revoked sessions do nothing', async () => {
+    const s = await login();
+    const a = await service.createHandoff(s.token, '/orders/GK-261216-00002');
+    await db
+      .update(schema.authHandoffs)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(eq(schema.authHandoffs.nextPath, '/orders/GK-261216-00002'));
+    expect(await service.redeemHandoff(a.code)).toBeNull();
+    const b = await service.createHandoff(s.token, '/orders/GK-261216-00003');
+    await service.logout(s.token);
+    expect(await service.redeemHandoff(b.code)).toBeNull();
+    expect(await service.redeemHandoff('short')).toBeNull();
+  });
+});

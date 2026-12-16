@@ -44,9 +44,25 @@ type Op = {
   query?: z.ZodObject;
   path?: string[];
   body?: z.ZodType;
+  /** multipart/form-data body: text fields from a Zod object, plus file fields (name → description). */
+  form?: { fields: z.ZodObject; files?: Record<string, string> };
   response?: z.ZodType;
   status?: number;
 };
+
+function formSchema(form: NonNullable<Op['form']>) {
+  const base = schemaOf(form.fields, 'input') as {
+    properties?: Record<string, unknown>;
+    required?: string[];
+  };
+  const files = Object.fromEntries(
+    Object.entries(form.files ?? {}).map(([name, description]) => [
+      name,
+      { type: 'array', items: { type: 'string', format: 'binary' }, description },
+    ]),
+  );
+  return { ...base, type: 'object', properties: { ...base.properties, ...files } };
+}
 
 function operation(op: Op) {
   const parameters: unknown[] = [];
@@ -77,6 +93,14 @@ function operation(op: Op) {
           requestBody: {
             required: true,
             content: { 'application/json': { schema: schemaOf(op.body, 'input') } },
+          },
+        }
+      : {}),
+    ...(op.form
+      ? {
+          requestBody: {
+            required: true,
+            content: { 'multipart/form-data': { schema: formSchema(op.form) } },
           },
         }
       : {}),
@@ -365,6 +389,203 @@ const paths: Record<string, Record<string, Op>> = {
       tags: ['orders'],
       auth: true,
       path: ['orderNo', 'shipmentId'],
+    },
+  },
+  '/staff/locations': {
+    get: {
+      summary: 'Locations the signed-in staff member works at (store/agent mode)',
+      tags: ['staff'],
+      auth: true,
+      response: z.object({ locations: z.array(v.staffLocationSchema) }),
+    },
+  },
+  '/staff/locations/{locationId}/shipments': {
+    get: {
+      summary: 'Fulfilment queue at a location (status: open | all | a shipment status)',
+      tags: ['staff'],
+      auth: true,
+      path: ['locationId'],
+      query: v.staffQueueQuerySchema,
+      response: z.object({ shipments: z.array(v.fulfilmentRowSchema) }),
+    },
+  },
+  '/staff/locations/{locationId}/stock': {
+    get: {
+      summary: 'Stock lookup at a location (50 per page)',
+      tags: ['staff'],
+      auth: true,
+      path: ['locationId'],
+      query: v.stockQuerySchema,
+      response: z.object({
+        rows: z.array(v.stockRowSchema),
+        total: z.number().int(),
+        page: z.number().int(),
+        pageSize: z.number().int(),
+      }),
+    },
+  },
+  '/staff/locations/{locationId}/pickup/verify': {
+    post: {
+      summary:
+        'Check a pickup code (keypad, or a scanned GKPICKUP QR); a wrong code is 200 with ok=false',
+      tags: ['staff'],
+      auth: true,
+      path: ['locationId'],
+      body: v.pickupVerifyRequestSchema,
+      response: v.codeCheckSchema,
+    },
+  },
+  '/staff/locations/{locationId}/counts': {
+    get: {
+      summary: 'Cycle counts at a location',
+      tags: ['staff'],
+      auth: true,
+      path: ['locationId'],
+      response: z.object({ counts: z.array(v.countRowSchema) }),
+    },
+    post: {
+      summary: 'Start a cycle count (whole location or one category)',
+      tags: ['staff'],
+      auth: true,
+      path: ['locationId'],
+      body: v.countStartRequestSchema,
+      response: z.object({ countId: z.string() }),
+    },
+  },
+  '/staff/counts/{countId}': {
+    get: {
+      summary: 'One cycle count with its lines',
+      tags: ['staff'],
+      auth: true,
+      path: ['countId'],
+      response: v.countDetailSchema,
+    },
+  },
+  '/staff/counts/{countId}/lines': {
+    put: {
+      summary: 'Save counted quantities (draft counts only)',
+      tags: ['staff'],
+      auth: true,
+      path: ['countId'],
+      body: v.countLinesRequestSchema,
+      response: v.countDetailSchema,
+    },
+  },
+  '/staff/counts/{countId}/submit': {
+    post: {
+      summary: 'Submit a count for a manager to approve',
+      tags: ['staff'],
+      auth: true,
+      path: ['countId'],
+      response: v.countDetailSchema,
+    },
+  },
+  '/agent/drops': {
+    get: {
+      summary: "The signed-in agent's drops (open plus today's finished)",
+      tags: ['agent'],
+      auth: true,
+      response: z.object({ drops: z.array(v.agentDropSchema) }),
+    },
+  },
+  '/shipments/{shipmentId}': {
+    get: {
+      summary: 'One shipment for staff or its agent: items, events, what can be done next',
+      tags: ['staff'],
+      auth: true,
+      path: ['shipmentId'],
+      response: z.object({ shipment: v.shipmentDetailSchema }),
+    },
+  },
+  '/shipments/{shipmentId}/actions': {
+    post: {
+      summary: 'Move a shipment: start packing, packed, dispatch to an agent, handed to courier',
+      tags: ['staff'],
+      auth: true,
+      path: ['shipmentId'],
+      body: v.shipmentActionSchema,
+      response: z.object({ shipment: v.shipmentDetailSchema }),
+    },
+  },
+  '/shipments/{shipmentId}/handover': {
+    post: {
+      summary: 'Hand over a pickup after the code is re-checked; a wrong code is 200 with ok=false',
+      tags: ['staff'],
+      auth: true,
+      path: ['shipmentId'],
+      body: v.handoverRequestSchema,
+      response: v.codeCheckSchema,
+    },
+  },
+  '/shipments/{shipmentId}/open-box': {
+    post: {
+      summary: 'Open-box checklist at the door (agent); each rejected item needs a photo',
+      tags: ['agent'],
+      auth: true,
+      path: ['shipmentId'],
+      form: {
+        fields: z.object({ results: z.string().describe('JSON: [{shipmentItemId, ok, reason?}]') }),
+        files: { 'photo.{shipmentItemId}': 'One photo per rejected item (field name per item)' },
+      },
+      response: z.object({ shipment: v.shipmentDetailSchema }),
+    },
+  },
+  '/shipments/{shipmentId}/deliver': {
+    post: {
+      summary: "Complete a delivery with the customer's OTP; a wrong OTP is 200 with ok=false",
+      tags: ['agent'],
+      auth: true,
+      path: ['shipmentId'],
+      form: {
+        fields: v.deliverFieldsSchema,
+        files: { photos: 'Proof photos (up to 4, 5 MB each)' },
+      },
+      response: v.deliveryOutcomeSchema,
+    },
+  },
+  '/shipments/{shipmentId}/fail': {
+    post: {
+      summary: 'Record a failed delivery attempt',
+      tags: ['agent'],
+      auth: true,
+      path: ['shipmentId'],
+      form: { fields: v.failFieldsSchema, files: { photos: 'Proof photos (up to 4, 5 MB each)' } },
+      response: z.object({ shipment: v.shipmentDetailSchema }),
+    },
+  },
+  '/shipments/{shipmentId}/resend-otp': {
+    post: {
+      summary: 'Send the delivery OTP to the customer again',
+      tags: ['agent'],
+      auth: true,
+      path: ['shipmentId'],
+      response: z.object({ shipment: v.shipmentDetailSchema }),
+    },
+  },
+  '/devices': {
+    post: {
+      summary: "Register this device's Expo push token",
+      tags: ['auth'],
+      auth: true,
+      body: v.pushTokenRequestSchema,
+      status: 204,
+    },
+    delete: {
+      summary: "Forget this device's push token",
+      tags: ['auth'],
+      auth: true,
+      body: v.pushTokenRequestSchema.pick({ token: true }),
+      status: 204,
+    },
+  },
+  '/auth/handoff': {
+    post: {
+      summary:
+        'One-time web sign-in URL for a payment or order page (2 minutes; open it in the browser)',
+      tags: ['auth'],
+      auth: true,
+      body: v.handoffRequestSchema,
+      response: z.object({ url: z.string(), expiresAt: z.string() }),
     },
   },
 };

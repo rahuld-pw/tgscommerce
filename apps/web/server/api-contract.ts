@@ -19,5 +19,11 @@ export type _DriftChecks = [
   Assert<Same<core.CheckoutState, z.infer<typeof v.checkoutStateSchema>>>,
   Assert<Same<core.OrderSummary, z.infer<typeof v.orderSummarySchema>>>,
   Assert<Same<core.OrderDetail, z.infer<typeof v.orderDetailSchema>>>,
+  Assert<Same<core.FulfilmentRow, z.infer<typeof v.fulfilmentRowSchema>>>,
+  Assert<Same<core.AgentDrop, z.infer<typeof v.agentDropSchema>>>,
+  Assert<Same<core.ShipmentDetailView, z.infer<typeof v.shipmentDetailSchema>>>,
+  Assert<Same<core.PickupMatch, z.infer<typeof v.pickupMatchSchema>>>,
+  Assert<Same<core.StockRow, z.infer<typeof v.stockRowSchema>>>,
+  Assert<Same<core.InventoryLocation, z.infer<typeof v.staffLocationSchema>>>,
   Assert<Same<QuoteTotals, z.infer<typeof v.cartQuoteSchema>['totals']>>,
 ];
