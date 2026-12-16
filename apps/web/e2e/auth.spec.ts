@@ -3,7 +3,12 @@ import { staffLogin } from './helpers';
 
 test('home page lists seeded categories', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Gurukulam Store', level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole('heading', {
+      name: 'Everything your child needs for school, in one place',
+      level: 1,
+    }),
+  ).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Educational Kits' })).toBeVisible();
 });
 

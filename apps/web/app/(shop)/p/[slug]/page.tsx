@@ -10,6 +10,7 @@ import { db } from '@/server/db';
 import { currentLocation } from '@/server/location';
 import { storage } from '@/server/services';
 import { ProductImage } from '@/components/catalog/product-image';
+import { placeholderEmoji } from '@/components/catalog/product-card';
 
 export const dynamic = 'force-dynamic';
 
@@ -63,7 +64,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
       </nav>
       <div className="grid gap-8 md:grid-cols-2">
         <div className="space-y-2">
-          <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-ink-100">
+          <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-accent-50 via-white to-brand-100 ring-1 ring-ink-300/60">
             {product.images[0] ? (
               <ProductImage
                 src={s.publicUrl(product.images[0].key)}
@@ -72,8 +73,12 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
                 priority
               />
             ) : (
-              <span aria-hidden className="text-6xl text-ink-300">
-                📘
+              <span aria-hidden className="text-8xl drop-shadow-sm">
+                {placeholderEmoji({
+                  type: 'standard',
+                  name: product.name,
+                  categoryName: product.category.name,
+                })}
               </span>
             )}
           </div>

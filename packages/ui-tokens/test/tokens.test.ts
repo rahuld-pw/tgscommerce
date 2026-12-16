@@ -6,6 +6,6 @@ describe('cssVariables', () => {
     const vars = cssVariables();
     expect(vars['--gk-brand-500']).toBe('#ea7a12');
     expect(vars['--gk-danger']).toBe('#b91c1c');
-    expect(vars['--gk-radius-md']).toBe('10px');
+    expect(vars['--gk-radius-md']).toBe('12px');
   });
 });

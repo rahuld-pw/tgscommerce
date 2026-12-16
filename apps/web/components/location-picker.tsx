@@ -83,7 +83,7 @@ export function LocationPicker({
       <button
         type="button"
         onClick={() => dialog.current?.showModal()}
-        className={`flex items-center gap-1 rounded-full border px-3 py-1 text-sm ${hasLocation ? 'border-ink-300 text-ink-700' : 'border-brand-600 font-medium text-brand-700'}`}
+        className={`flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors ${hasLocation ? 'border-ink-300 bg-white text-ink-700 hover:border-brand-500' : 'border-brand-300 bg-brand-50 font-medium text-brand-700 hover:bg-brand-100'}`}
         data-testid="location-chip"
         aria-haspopup="dialog"
       >
@@ -93,7 +93,7 @@ export function LocationPicker({
       <dialog
         ref={dialog}
         aria-labelledby="loc-title"
-        className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-lg p-0 backdrop:bg-black/40"
+        className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl p-0 shadow-2xl backdrop:bg-ink-900/50 backdrop:backdrop-blur-sm"
         onClick={(e) => e.target === dialog.current && dialog.current?.close()}
       >
         <div className="space-y-4 p-6">

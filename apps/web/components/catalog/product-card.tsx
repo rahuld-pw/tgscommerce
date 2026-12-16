@@ -10,17 +10,41 @@ export function productHref(p: { slug: string; type: 'standard' | 'kit' }): Rout
   return (p.type === 'kit' ? `/kits/${p.slug}` : `/p/${p.slug}`) as Route;
 }
 
+/** Placeholder picture when a product has no photo, guessed from its category name. */
+const PLACEHOLDERS: Array<[RegExp, string]> = [
+  [/note ?book|diar/i, '📓'],
+  [/writ|draw|pen|pencil|colou?r|art/i, '✏️'],
+  [/geometry|math|instrument/i, '📐'],
+  [/uniform|dress|shirt|sock|shoe/i, '👕'],
+  [/bag|accessor|bottle|lunch/i, '🎒'],
+  [/atlas|reference|map/i, '🗺️'],
+  [/book|text/i, '📘'],
+];
+
+export function placeholderEmoji(p: {
+  type: 'standard' | 'kit';
+  categoryName: string;
+  name: string;
+}) {
+  if (p.type === 'kit') return '🎒';
+  for (const text of [p.name, p.categoryName])
+    for (const [re, emoji] of PLACEHOLDERS) if (re.test(text)) return emoji;
+  return '📦';
+}
+
 export function ProductCard({ product, imageUrl }: { product: Card; imageUrl: string | null }) {
   return (
     <article
-      className="flex h-full flex-col rounded-lg border border-ink-300 bg-white p-3 shadow-sm"
+      className="group flex h-full flex-col rounded-2xl border border-ink-300/70 bg-white p-2.5 shadow-[var(--shadow-card)] transition duration-200 hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-[var(--shadow-lift)]"
       data-testid="product-card"
     >
       <Link
         href={productHref(product)}
-        className="flex flex-1 flex-col gap-2 focus-visible:outline-2 focus-visible:outline-brand-600"
+        className="flex flex-1 flex-col gap-2 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
       >
-        <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-md bg-ink-100">
+        <div
+          className={`relative flex aspect-square items-center justify-center overflow-hidden rounded-xl ${product.type === 'kit' ? 'bg-gradient-to-br from-brand-50 via-brand-100 to-brand-200' : 'bg-gradient-to-br from-accent-50 via-white to-accent-100'}`}
+        >
           {imageUrl ? (
             <ProductImage
               src={imageUrl}
@@ -28,14 +52,23 @@ export function ProductCard({ product, imageUrl }: { product: Card; imageUrl: st
               sizes="(min-width: 1024px) 240px, (min-width: 640px) 33vw, 50vw"
             />
           ) : (
-            <span aria-hidden className="text-3xl text-ink-300">
-              {product.type === 'kit' ? '🎒' : '📘'}
+            <span
+              aria-hidden
+              className="text-5xl drop-shadow-sm transition-transform duration-300 group-hover:scale-110"
+            >
+              {placeholderEmoji(product)}
             </span>
           )}
         </div>
-        <p className="text-xs text-ink-500">{product.categoryName}</p>
-        <h3 className="line-clamp-2 text-sm font-medium text-ink-900">{product.name}</h3>
-        <div className="mt-auto space-y-1">
+        <div className="space-y-1 px-1.5 pt-1">
+          <p className="text-[11px] font-semibold tracking-wide text-brand-700 uppercase">
+            {product.categoryName}
+          </p>
+          <h3 className="line-clamp-2 font-sans text-sm leading-snug font-semibold text-ink-900">
+            {product.name}
+          </h3>
+        </div>
+        <div className="mt-auto space-y-1 px-1.5 pb-1">
           <Price
             pricePaise={product.pricePaise}
             mrpPaise={product.mrpPaise}
