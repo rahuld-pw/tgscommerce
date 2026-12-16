@@ -26,7 +26,10 @@ export const webhookEvents = pgTable(
     processedAt: tstz('processed_at'),
     error: text('error'),
   },
-  (t) => [uniqueIndex('webhook_events_source_event_unique').on(t.source, t.eventId)],
+  (t) => [
+    uniqueIndex('webhook_events_source_event_unique').on(t.source, t.eventId),
+    index('webhook_events_received_idx').on(t.receivedAt),
+  ],
 );
 
 export const notificationTemplates = pgTable(

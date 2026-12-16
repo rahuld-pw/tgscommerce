@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { type Executor, schema, sql } from '@gk/db';
 import { uuidArray } from '../sql';
 import { TtlCache } from '../cache';
@@ -64,13 +65,15 @@ export async function serviceableSkus(
   pincode: string,
   opts: ResolveOptions = {},
 ): Promise<ReadonlyMap<string, SkuModes>> {
+  const context = await getServiceContext(db, pincode, { fresh: opts.fresh });
+  // The answer depends only on the candidate locations (modes, ETAs, hours), stock and the time
+  // of day, not on the pincode itself: pincodes served the same way share one entry (D-100).
   const minute = Math.floor((opts.now ?? new Date()).getTime() / 60_000);
-  const key = `${pincode}:${minute}`; // pickup readiness depends on time of day
+  const key = `${minute}:${createHash('sha1').update(JSON.stringify(context.candidates)).digest('base64')}`;
   if (!opts.fresh) {
     const hit = serviceableCache.get(key);
     if (hit) return hit;
   }
-  const context = await getServiceContext(db, pincode, { fresh: opts.fresh });
   const result = new Map<string, SkuModes>();
   if (context.known && context.candidates.length > 0) {
     const locationIds = context.candidates.map((c) => c.locationId);

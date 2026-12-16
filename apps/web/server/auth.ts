@@ -7,6 +7,7 @@ import {
   type SessionUser,
   SESSION_COOKIE,
   createAuthProvider,
+  clientIpFromHeaders,
   createAuthService,
   hasAnyRole,
   panelAccess,
@@ -49,7 +50,7 @@ export const currentUser = cache(async (): Promise<SessionUser | null> => {
 export async function clientInfo() {
   const h = await headers();
   return {
-    ip: h.get('x-forwarded-for')?.split(',')[0]?.trim() ?? h.get('x-real-ip') ?? null,
+    ip: clientIpFromHeaders(h),
     userAgent: h.get('user-agent'),
   };
 }

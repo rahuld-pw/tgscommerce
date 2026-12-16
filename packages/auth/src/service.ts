@@ -40,13 +40,15 @@ export interface IssuedSession {
 
 /**
  * OTP send: 5 per phone per 15 min, 20 per IP per hour (every send costs an SMS).
- * Verify / password: 10 FAILED attempts per phone/email per 15 min (successes don't count).
+ * Verify / password: 10 FAILED attempts per phone/email per 15 min (successes don't count), and
+ * 50 failed attempts per IP per hour across all phones/emails (stops spraying many accounts).
  */
 const LIMITS = {
   otpPerPhone: { limit: 5, window: 900 },
   otpPerIp: { limit: 20, window: 3600 },
   verifyPerPhone: { limit: 10, window: 900 },
   passwordPerEmail: { limit: 10, window: 900 },
+  failuresPerIp: { limit: 50, window: 3600 },
 };
 
 const HANDOFF_TTL_MS = 2 * 60_000;
@@ -171,7 +173,12 @@ export function createAuthService(opts: AuthServiceOptions) {
       const identity = await limitFailures(
         `otp-verify:phone:${parsed.data}`,
         LIMITS.verifyPerPhone,
-        () => provider.verifyPhoneOtp(parsed.data, otp),
+        () =>
+          info.ip
+            ? limitFailures(`auth-fail:ip:${info.ip}`, LIMITS.failuresPerIp, () =>
+                provider.verifyPhoneOtp(parsed.data, otp),
+              )
+            : provider.verifyPhoneOtp(parsed.data, otp),
       );
       return issueSession(identity, info);
     },
@@ -182,7 +189,12 @@ export function createAuthService(opts: AuthServiceOptions) {
       const identity = await limitFailures(
         `pw:email:${parsed.data.email}`,
         LIMITS.passwordPerEmail,
-        () => provider.signInWithPassword(parsed.data.email, parsed.data.password),
+        () =>
+          info.ip
+            ? limitFailures(`auth-fail:ip:${info.ip}`, LIMITS.failuresPerIp, () =>
+                provider.signInWithPassword(parsed.data.email, parsed.data.password),
+              )
+            : provider.signInWithPassword(parsed.data.email, parsed.data.password),
       );
       return issueSession(identity, info);
     },

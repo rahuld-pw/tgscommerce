@@ -79,6 +79,7 @@ export const inventoryMovements = pgTable(
   },
   (t) => [
     index('inventory_movements_sku_loc_idx').on(t.skuId, t.locationId, t.id),
+    index('inventory_movements_loc_idx').on(t.locationId, t.id),
     index('inventory_movements_ref_idx').on(t.refType, t.refId),
     index('inventory_movements_created_idx').on(t.createdAt),
   ],

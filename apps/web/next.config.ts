@@ -6,6 +6,53 @@ import type { NextConfig } from 'next';
 const rootEnv = new URL('../../.env', import.meta.url).pathname;
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
+const dev = process.env.NODE_ENV === 'development';
+
+/**
+ * Content Security Policy (DECISIONS D-098). Scripts only from us and Razorpay Checkout; no
+ * framing of our pages; images from us or any https origin (catalogue images live in the
+ * storage bucket, whose host differs per environment). Next.js needs inline scripts for its
+ * bootstrap ('unsafe-inline' without nonces keeps pages statically cacheable), and eval in dev.
+ */
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline' https://checkout.razorpay.com${dev ? " 'unsafe-eval'" : ''}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  `connect-src 'self' https://*.razorpay.com${dev ? ' ws:' : ''}`,
+  'frame-src https://api.razorpay.com https://checkout.razorpay.com',
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
+/**
+ * Catalogue images go through the Next.js optimizer (D-100): local storage under /api/v1/media,
+ * or the Supabase public bucket. Keys are unique per upload, so optimised copies can be cached
+ * for a long time. IMAGE_OPTIMIZATION=off (read at build time) serves the originals, e.g. when
+ * a CDN in front already resizes them or the host's optimizer quota is a concern.
+ */
+const supabaseHost = process.env.SUPABASE_URL ? new URL(process.env.SUPABASE_URL) : null;
+const images: NextConfig['images'] = {
+  unoptimized: process.env.IMAGE_OPTIMIZATION === 'off',
+  formats: ['image/avif', 'image/webp'],
+  deviceSizes: [360, 640, 828, 1080, 1280, 1920],
+  imageSizes: [64, 96, 128, 256, 384],
+  minimumCacheTTL: 31 * 86_400,
+  localPatterns: [{ pathname: '/api/v1/media/**' }],
+  remotePatterns: supabaseHost
+    ? [
+        {
+          protocol: supabaseHost.protocol.replace(':', '') as 'http' | 'https',
+          hostname: supabaseHost.hostname,
+          pathname: '/storage/v1/object/public/**',
+        },
+      ]
+    : [],
+};
+
 const nextConfig: NextConfig = {
   // Same build runs on Vercel and in Docker on the VPS (deploy/vps).
   output: 'standalone',
@@ -30,6 +77,7 @@ const nextConfig: NextConfig = {
   ],
   serverExternalPackages: ['pino', 'postgres', 'nodemailer'],
   poweredByHeader: false,
+  images,
   typedRoutes: true,
   async headers() {
     return [
@@ -40,6 +88,11 @@ const nextConfig: NextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self)' },
+          { key: 'Content-Security-Policy', value: csp },
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
+          ...(dev
+            ? []
+            : [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' }]),
         ],
       },
     ];

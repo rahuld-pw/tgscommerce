@@ -129,9 +129,9 @@ export function Listing({
       </details>
 
       <section aria-live="polite">
-        <p className="mb-3 text-sm text-ink-500" data-testid="result-count">
+        <h2 className="mb-3 text-sm font-normal text-ink-500" data-testid="result-count">
           {format(t.catalog.results, { n: result.total })}
-        </p>
+        </h2>
         {result.items.length === 0 ? (
           <p className="rounded-md bg-ink-100 p-6 text-ink-700">
             {result.locationFiltered && pincode

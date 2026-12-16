@@ -9,6 +9,7 @@ import { t } from '@/lib/i18n';
 import { db } from '@/server/db';
 import { currentLocation } from '@/server/location';
 import { storage } from '@/server/services';
+import { ProductImage } from '@/components/catalog/product-image';
 
 export const dynamic = 'force-dynamic';
 
@@ -62,13 +63,13 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
       </nav>
       <div className="grid gap-8 md:grid-cols-2">
         <div className="space-y-2">
-          <div className="flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-ink-100">
+          <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-ink-100">
             {product.images[0] ? (
-              // eslint-disable-next-line @next/next/no-img-element -- storage URLs vary by adapter
-              <img
+              <ProductImage
                 src={s.publicUrl(product.images[0].key)}
                 alt={product.images[0].alt || product.name}
-                className="h-full w-full object-cover"
+                sizes="(min-width: 768px) 50vw, 100vw"
+                priority
               />
             ) : (
               <span aria-hidden className="text-6xl text-ink-300">
@@ -79,13 +80,11 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
           {product.images.length > 1 && (
             <ul className="flex gap-2">
               {product.images.slice(1, 5).map((img) => (
-                <li key={img.key} className="h-16 w-16 overflow-hidden rounded-md bg-ink-100">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- storage URLs vary by adapter */}
-                  <img
-                    src={s.publicUrl(img.key)}
-                    alt={img.alt}
-                    className="h-full w-full object-cover"
-                  />
+                <li
+                  key={img.key}
+                  className="relative h-16 w-16 overflow-hidden rounded-md bg-ink-100"
+                >
+                  <ProductImage src={s.publicUrl(img.key)} alt={img.alt} sizes="64px" />
                 </li>
               ))}
             </ul>

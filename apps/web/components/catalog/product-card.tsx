@@ -4,6 +4,7 @@ import type { ProductCard as Card } from '@gk/core';
 import { format, t } from '@/lib/i18n';
 import { AvailabilityBadge } from './availability-badge';
 import { Price } from './price';
+import { ProductImage } from './product-image';
 
 export function productHref(p: { slug: string; type: 'standard' | 'kit' }): Route {
   return (p.type === 'kit' ? `/kits/${p.slug}` : `/p/${p.slug}`) as Route;
@@ -19,10 +20,13 @@ export function ProductCard({ product, imageUrl }: { product: Card; imageUrl: st
         href={productHref(product)}
         className="flex flex-1 flex-col gap-2 focus-visible:outline-2 focus-visible:outline-brand-600"
       >
-        <div className="flex aspect-square items-center justify-center overflow-hidden rounded-md bg-ink-100">
+        <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-md bg-ink-100">
           {imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- storage URLs vary by adapter
-            <img src={imageUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
+            <ProductImage
+              src={imageUrl}
+              alt=""
+              sizes="(min-width: 1024px) 240px, (min-width: 640px) 33vw, 50vw"
+            />
           ) : (
             <span aria-hidden className="text-3xl text-ink-300">
               {product.type === 'kit' ? '🎒' : '📘'}

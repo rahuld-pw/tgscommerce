@@ -110,7 +110,7 @@ export function Field({
       <Text className="text-sm font-medium text-ink-700">{label}</Text>
       <TextInput
         accessibilityLabel={label}
-        placeholderTextColor="#78716c"
+        placeholderTextColor="#6f6863"
         className="min-h-12 rounded-md border border-ink-300 bg-surface px-3 text-base text-ink-900"
         {...input}
       />

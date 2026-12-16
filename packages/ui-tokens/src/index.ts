@@ -3,8 +3,8 @@
  * by `cssVariables()`); mobile consumes `nativewindTheme` in its tailwind config.
  */
 export const colors = {
-  brand: { 50: '#fff7ed', 100: '#ffedd5', 500: '#ea7a12', 600: '#c96208', 700: '#9f4b09' },
-  ink: { 900: '#1c1917', 700: '#44403c', 500: '#78716c', 300: '#d6d3d1', 100: '#f5f5f4' },
+  brand: { 50: '#fff7ed', 100: '#ffedd5', 500: '#ea7a12', 600: '#b45309', 700: '#9f4b09' },
+  ink: { 900: '#1c1917', 700: '#44403c', 500: '#6f6863', 300: '#d6d3d1', 100: '#f5f5f4' },
   surface: '#ffffff',
   success: '#15803d',
   warning: '#b45309',

@@ -10,7 +10,8 @@
     "typecheck": "next typegen && tsc -p . --noEmit",
     "lint": "eslint .",
     "test": "vitest run --passWithNoTests",
-    "e2e": "playwright test --trace off"
+    "e2e": "playwright test --trace off",
+    "lighthouse": "node scripts/lighthouse.mjs"
   },
   "dependencies": {
     "@gk/auth": "workspace:*",

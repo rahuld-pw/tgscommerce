@@ -99,6 +99,10 @@ export const orders = pgTable(
   (t) => [
     index('orders_user_placed_idx').on(t.userId, t.placedAt.desc()),
     index('orders_status_idx').on(t.status, t.placedAt),
+    index('orders_placed_idx').on(t.placedAt),
+    index('orders_coupon_idx')
+      .on(t.couponId)
+      .where(sql`${t.couponId} is not null`),
   ],
 );
 
@@ -136,6 +140,7 @@ export const orderItems = pgTable(
   },
   (t) => [
     index('order_items_order_idx').on(t.orderId),
+    index('order_items_sku_idx').on(t.skuId),
     check('order_items_qty', sql`${t.quantity} > 0`),
   ],
 );
@@ -189,6 +194,9 @@ export const shipments = pgTable(
   (t) => [
     index('shipments_location_status_idx').on(t.locationId, t.status),
     index('shipments_order_idx').on(t.orderId),
+    index('shipments_consolidation_idx')
+      .on(t.consolidationTransferId)
+      .where(sql`${t.consolidationTransferId} is not null`),
     index('shipments_agent_status_idx').on(t.agentId, t.status),
     index('shipments_awb_idx').on(t.provider, t.awb),
     index('shipments_active_courier_idx')
@@ -225,6 +233,7 @@ export const shipmentItems = pgTable(
   },
   (t) => [
     index('shipment_items_shipment_idx').on(t.shipmentId),
+    index('shipment_items_order_item_idx').on(t.orderItemId),
     check('shipment_items_qty', sql`${t.quantity} > 0`),
     check('shipment_items_held', sql`${t.heldQty} >= 0 and ${t.heldQty} <= ${t.quantity}`),
   ],
@@ -312,7 +321,10 @@ export const verificationAttempts = pgTable(
     ip: text('ip'),
     createdAt: createdAt(),
   },
-  (t) => [index('verification_attempts_code_idx').on(t.verificationCodeId)],
+  (t) => [
+    index('verification_attempts_code_idx').on(t.verificationCodeId),
+    index('verification_attempts_created_idx').on(t.createdAt),
+  ],
 );
 
 export const deliveryProofs = pgTable(
@@ -382,7 +394,11 @@ export const returns = pgTable(
     receivedBy: uuid('received_by').references(() => profiles.id),
     ...timestamps(),
   },
-  (t) => [index('returns_order_idx').on(t.orderId), index('returns_status_idx').on(t.status)],
+  (t) => [
+    index('returns_order_idx').on(t.orderId),
+    index('returns_status_idx').on(t.status),
+    index('returns_shipment_idx').on(t.shipmentId),
+  ],
 );
 
 export const returnItems = pgTable(
@@ -412,6 +428,7 @@ export const returnItems = pgTable(
   },
   (t) => [
     index('return_items_return_idx').on(t.returnId),
+    index('return_items_order_item_idx').on(t.orderItemId),
     check('return_items_qty', sql`${t.quantity} > 0`),
   ],
 );
@@ -442,6 +459,7 @@ export const refunds = pgTable(
   },
   (t) => [
     index('refunds_order_idx').on(t.orderId),
+    index('refunds_shipment_idx').on(t.shipmentId),
     index('refunds_retry_idx').on(t.status, t.nextAttemptAt),
     check('refunds_amount', sql`${t.amountPaise} > 0`),
     check('refunds_method', sql`${t.method} in ('provider', 'manual')`),

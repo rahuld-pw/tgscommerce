@@ -14,6 +14,7 @@ import { cartOwner } from '@/server/cart';
 import { db } from '@/server/db';
 import { currentLocation } from '@/server/location';
 import { storage } from '@/server/services';
+import { ProductImage } from '@/components/catalog/product-image';
 
 export const metadata: Metadata = { title: 'Cart' };
 export const dynamic = 'force-dynamic';
@@ -70,15 +71,8 @@ export default async function CartPage() {
                 data-testid="cart-line"
                 data-sku={l.skuCode}
               >
-                <div className="h-20 w-20 shrink-0 overflow-hidden rounded-md bg-ink-100">
-                  {l.imageKey && (
-                    // eslint-disable-next-line @next/next/no-img-element -- storage URLs vary by adapter
-                    <img
-                      src={s.publicUrl(l.imageKey)}
-                      alt=""
-                      className="h-full w-full object-cover"
-                    />
-                  )}
+                <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-md bg-ink-100">
+                  {l.imageKey && <ProductImage src={s.publicUrl(l.imageKey)} alt="" sizes="80px" />}
                 </div>
                 <div className="min-w-0 flex-1 space-y-2">
                   <div className="flex flex-wrap justify-between gap-2">

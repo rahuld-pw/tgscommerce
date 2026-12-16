@@ -37,7 +37,7 @@ export function renderEmailHtml(template: string, vars: Record<string, string>, 
     .map((p) => p.replace(/(https:\/\/[^\s<]+)/g, '<a href="$1">$1</a>').replace(/\n/g, '<br>'))
     .map((p) => `<p style="margin:0 0 12px">${p}</p>`)
     .join('');
-  return `<!doctype html><html><body style="font-family:system-ui,sans-serif;color:#1c1917;line-height:1.5"><div style="max-width:560px;margin:0 auto;padding:16px"><h1 style="font-size:18px;color:#9f4b09">${escapeHtml(title)}</h1>${paras}<p style="font-size:12px;color:#78716c">Gurukulam Store</p></div></body></html>`;
+  return `<!doctype html><html><body style="font-family:system-ui,sans-serif;color:#1c1917;line-height:1.5"><div style="max-width:560px;margin:0 auto;padding:16px"><h1 style="font-size:18px;color:#9f4b09">${escapeHtml(title)}</h1>${paras}<p style="font-size:12px;color:#6f6863">Gurukulam Store</p></div></body></html>`;
 }
 
 /** Remove secrets (codes) from provider error text before it is stored or logged. */

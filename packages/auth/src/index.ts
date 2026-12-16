@@ -8,6 +8,7 @@ export * from './types';
 export * from './roles';
 export * from './session';
 export * from './service';
+export { clientIpFromHeaders } from './client-ip';
 export { hmacCode, safeEqualHex, randomDigits, hashPassword, verifyPassword } from './crypto';
 export { createFakeAuthProvider } from './fake';
 export { createSupabaseAuthProvider } from './supabase';
