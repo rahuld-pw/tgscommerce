@@ -5,9 +5,9 @@ Requirements: `docs/SPEC.md`. Plan, schema, state machines: `docs/PLAN.md`. Assu
 
 ## Current status
 
-- Plan approved 2026-12-14. **Phases 1 (Foundation), 2 (Catalog and locations), 3 (Inventory), 4 (Pricing), 5 (Cart and checkout), 6 (Fulfilment, own stores), 7 (Couriers), 8 (Mobile app) and 9 (Notifications and reports) done.** Next: Phase 10 (Hardening and deployment). QA checklists: `docs/qa/`.
+- Plan approved 2026-12-14. **Phases 1 (Foundation), 2 (Catalog and locations), 3 (Inventory), 4 (Pricing), 5 (Cart and checkout), 6 (Fulfilment, own stores), 7 (Couriers), 8 (Mobile app), 9 (Notifications and reports) and 10 (Hardening and deployment) done.** All planned phases are built; next is the go-live checklist (`docs/SECURITY.md`, `docs/qa/phase-10.md`). QA checklists: `docs/qa/`.
 - Build one phase at a time (SPEC §11). Each phase ends with typecheck + lint + tests, seed refresh, and a manual QA checklist.
-- Open items: real launch cities (seed uses placeholders, DECISIONS D-012); Shiprocket/Delhivery adapters not yet run against a sandbox (D-078); app store/EAS project setup, real API hosts in `eas.json` and on-device QA (`docs/qa/phase-8.md`) still to do (D-090); MSG91/Resend not run against live accounts and DLT template ids are placeholders (D-091).
+- Open items: real launch cities (seed uses placeholders, DECISIONS D-012); Shiprocket/Delhivery adapters not yet run against a sandbox (D-078); app store/EAS project setup, real API hosts in `eas.json` and on-device QA (`docs/qa/phase-8.md`) still to do (D-090); MSG91/Resend not run against live accounts and DLT template ids are placeholders (D-091); legal pages are drafts that need a lawyer's review and real business details (D-102); no real staging/production deploy has been run yet, and the VPS images were checked without a Docker daemon (D-103).
 
 ## Stack
 
@@ -117,6 +117,15 @@ Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 5
 - Preferences: `profiles.whatsapp_consent`, `marketing_sms_consent`, `email_updates`, `push_updates`; `getPreferences` / `updatePreferences` (audited). Web `/account`, REST `GET/PATCH /api/v1/me/preferences`, app Account tab.
 - Reports: `packages/core/src/reports/` (`salesReport`, `offerReport`, `couponReport`, `refundsSummary`, `stockValuation`, `deadStock`, `fulfilmentSla`, `dashboardStats`, `listAudit`, `reportCsv`), definitions in D-094. They return `{columns: {key, kind}, rows, totals}`; labels come from `t.reports.columns`. Web: `/admin/reports` (+ `/admin/reports/csv`, same query string, via `server/reports.ts`), `/admin/audit`, `/admin/notifications`, dashboard `/admin`. Permissions `reports.read`, `audit.read`, `notifications.manage` (admins).
 - E2E: `e2e/reports.spec.ts`.
+
+## How things are wired (Phase 10)
+
+- Security: `docs/SECURITY.md` (ASVS review, go-live checklist). CSP/HSTS/COOP headers in `apps/web/next.config.ts` (D-098). Client IP via `clientIpFromHeaders` (X-Real-IP, else last XFF hop). Grants under RLS in migration 0015 (D-099); `packages/core/test/rls-matrix.int.test.ts` checks every role against every table — extend it when adding a table.
+- Performance: `docs/PERFORMANCE.md`; indexes in migration 0016. Images via `ProductImage` (next/image; `IMAGE_OPTIMIZATION=off` to disable, D-100). Budget: `pnpm --filter @gk/web lighthouse <base> [paths]` (4G, perf ≥ 0.9, LCP ≤ 2.5 s).
+- Errors: Sentry only when `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` are set (`instrumentation.ts`, `instrumentation-client.ts`, tunnel `/api/monitoring`); scrub with `@gk/logger/scrub`. Report caught errors with `reportError()` (`server/report-error.ts`).
+- Retention: `purgeExpiredData` (`packages/core/src/retention.ts`, job `data-retention`); periods in `docs/DATA-RETENTION.md`. Legal pages `/privacy`, `/terms` (strings `t.legal`, business details from `LEGAL_*` / `SUPPORT_*` env).
+- Deploy: `deploy/README.md`. Vercel: `apps/web/vercel.json` (crons in UTC must match the IST worker schedule; `packages/jobs/test/vercel-crons.test.ts`). VPS: `deploy/vps/` (compose, `setup.sh`, `deploy.sh <tag>|rollback`, `backup.sh`, `restore.sh drill`), workflow `.github/workflows/deploy-vps.yml`. A new job needs a `vercel.json` cron too.
+- Staff accounts in production: `pnpm --filter @gk/seed staff:grant <email|+91phone> <role> [locationCode]` (audited); never run the seed there.
 
 ## Non-negotiable domain rules
 
