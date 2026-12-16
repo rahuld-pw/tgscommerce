@@ -19,11 +19,11 @@ export interface DbHandle {
  * (Supabase Supavisor / PgBouncer) as well as direct connections, so the same code runs on
  * Vercel and on the VPS.
  */
-export function createDb(url: string, opts: { max?: number } = {}): DbHandle {
+export function createDb(url: string, opts: { max?: number; idleTimeout?: number } = {}): DbHandle {
   const client = postgres(url, {
     max: opts.max ?? 10,
     prepare: false,
-    idle_timeout: 20,
+    idle_timeout: opts.idleTimeout ?? 20,
     connect_timeout: 10,
     onnotice: () => {},
   });
@@ -57,8 +57,12 @@ export function getDb(): Database {
   if (!globalForDb.__gkDb) {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error('DATABASE_URL is not set');
-    globalForDb.__gkDb = createDb(runtimeDatabaseUrl(url, process.env.DATABASE_POOL_MODE), {
+    const mode = process.env.DATABASE_POOL_MODE;
+    // The session pooler has a small fixed number of client slots shared by every serverless
+    // instance, so idle connections are handed back quickly there (D-106).
+    globalForDb.__gkDb = createDb(runtimeDatabaseUrl(url, mode), {
       max: Number(process.env.DATABASE_POOL_MAX ?? 10),
+      idleTimeout: mode === 'session' ? 5 : 20,
     });
   }
   return globalForDb.__gkDb.db;
