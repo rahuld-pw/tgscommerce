@@ -1,14 +1,39 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "cd ../.. && pnpm --filter @gk/worker migrate && if [ \"$SEED_DEMO_DATA\" = \"true\" ]; then pnpm db:seed; fi && pnpm --filter @gk/web build",
   "regions": ["bom1"],
   "crons": [
-    { "path": "/api/v1/cron/system-heartbeat", "schedule": "*/5 * * * *" },
-    { "path": "/api/v1/cron/reservation-expiry", "schedule": "* * * * *" },
-    { "path": "/api/v1/cron/inventory-reconcile", "schedule": "0 21 * * *" },
-    { "path": "/api/v1/cron/pickup-expiry", "schedule": "45 * * * *" },
-    { "path": "/api/v1/cron/refund-retry", "schedule": "*/10 * * * *" },
-    { "path": "/api/v1/cron/courier-tracking", "schedule": "10 1-22/3 * * *" },
-    { "path": "/api/v1/cron/notifications-send", "schedule": "* * * * *" },
-    { "path": "/api/v1/cron/data-retention", "schedule": "10 22 * * *" }
+    {
+      "path": "/api/v1/cron/system-heartbeat",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/v1/cron/reservation-expiry",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/v1/cron/inventory-reconcile",
+      "schedule": "0 21 * * *"
+    },
+    {
+      "path": "/api/v1/cron/pickup-expiry",
+      "schedule": "45 * * * *"
+    },
+    {
+      "path": "/api/v1/cron/refund-retry",
+      "schedule": "*/10 * * * *"
+    },
+    {
+      "path": "/api/v1/cron/courier-tracking",
+      "schedule": "10 1-22/3 * * *"
+    },
+    {
+      "path": "/api/v1/cron/notifications-send",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/v1/cron/data-retention",
+      "schedule": "10 22 * * *"
+    }
   ]
 }
