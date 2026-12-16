@@ -30,6 +30,7 @@
     "@gk/ui": "workspace:*",
     "@gk/ui-tokens": "workspace:*",
     "@gk/validators": "workspace:*",
+    "@sentry/nextjs": "^11.27.0",
     "next": "16.5.1",
     "qrcode": "1.5.4",
     "react": "19.3.1",

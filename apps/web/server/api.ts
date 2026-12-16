@@ -5,6 +5,7 @@ import { DomainError } from '@gk/core';
 import { isAuthError, type SessionUser } from '@gk/auth';
 import { logger } from '@gk/logger';
 import { currentUser } from './auth';
+import { reportError } from './report-error';
 
 /** Uniform JSON error body for the REST API: `{ error: { code, message } }`. */
 export function apiError(
@@ -99,5 +100,6 @@ export function handleApiError(err: unknown): Response {
     );
   }
   logger.error({ err }, 'unhandled API error');
+  void reportError(err, { area: 'api' });
   return apiError(500, 'internal_error');
 }

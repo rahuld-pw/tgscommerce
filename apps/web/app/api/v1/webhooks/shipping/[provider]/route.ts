@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { handleShippingWebhook } from '@gk/core';
 import { logger } from '@gk/logger';
 import { fulfilmentDeps } from '@/server/fulfilment';
+import { reportError } from '@/server/report-error';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,6 +42,7 @@ export async function POST(
     return NextResponse.json({ status: r.status });
   } catch (e) {
     logger.error({ err: e, provider }, 'shipping webhook failed');
+    void reportError(e, { area: 'webhook', source: provider });
     return NextResponse.json(
       { error: { code: 'internal_error', message: 'retry later' } },
       { status: 500 },

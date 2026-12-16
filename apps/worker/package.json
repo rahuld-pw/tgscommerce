@@ -17,6 +17,7 @@
     "@gk/notifications": "workspace:*",
     "@gk/payments": "workspace:*",
     "@gk/shipping": "workspace:*",
+    "@sentry/node": "^11.27.0",
     "tsx": "4.23.16"
   },
   "devDependencies": {

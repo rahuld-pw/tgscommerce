@@ -13,6 +13,21 @@ import { logger } from '@gk/logger';
 const rootEnv = new URL('../../../.env', import.meta.url).pathname;
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
+// Error reporting only when SENTRY_DSN is set (D-101); events are scrubbed like the web's.
+const sentry = process.env.SENTRY_DSN ? await import('@sentry/node') : null;
+if (sentry) {
+  const { scrubEvent } = await import('@gk/logger/scrub');
+  sentry.init({
+    dsn: process.env.SENTRY_DSN,
+    environment: process.env.SENTRY_ENVIRONMENT ?? process.env.NODE_ENV,
+    release: process.env.APP_VERSION || undefined,
+    serverName: 'worker',
+    tracesSampleRate: 0,
+    dataCollection: { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [] },
+    beforeSend: (event) => scrubEvent(event),
+  });
+}
+
 const url = process.env.DATABASE_URL_DIRECT || process.env.DATABASE_URL;
 if (!url) throw new Error('DATABASE_URL is required');
 
@@ -43,6 +58,7 @@ const stop = await startScheduler({
     pepper,
     appUrl: process.env.APP_URL ?? 'http://localhost:3000',
   }),
+  onError: (err, job) => sentry?.captureException(err, { tags: { job: job ?? 'pg-boss' } }),
 });
 logger.info('worker started');
 
@@ -54,6 +70,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     logger.info({ signal }, 'worker stopping');
     await stop();
     await handle.close();
+    await sentry?.close(2_000);
     process.exit(0);
   });
 }

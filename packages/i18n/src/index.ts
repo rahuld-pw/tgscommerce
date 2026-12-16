@@ -21,3 +21,4 @@ export function format(template: string, values: Record<string, string | number>
   return template.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
 }
 export * from './notifications';
+export type { LegalSection } from './messages/en-legal';

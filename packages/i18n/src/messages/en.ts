@@ -1,4 +1,5 @@
 /** English catalog. Every other locale must provide exactly these keys. */
+import { legal } from './en-legal';
 export const en = {
   app: {
     name: 'Gurukulam Store',
@@ -1072,5 +1073,11 @@ export const en = {
     save: 'Save choices',
     saved: 'Your choices are saved.',
   },
-  common: { loading: 'Loading…', error: 'Something went wrong', retry: 'Retry' },
+  legal,
+  common: {
+    loading: 'Loading…',
+    error: 'Something went wrong',
+    retry: 'Retry',
+    skipToContent: 'Skip to content',
+  },
 } as const;

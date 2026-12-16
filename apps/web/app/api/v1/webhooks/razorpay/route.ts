@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { handlePaymentWebhook } from '@gk/core';
 import { logger } from '@gk/logger';
 import { checkoutDeps } from '@/server/cart';
+import { reportError } from '@/server/report-error';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,6 +29,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ status: r.status });
   } catch (e) {
     logger.error({ err: e }, 'payment webhook failed');
+    void reportError(e, { area: 'webhook', source: 'razorpay' });
     return NextResponse.json(
       { error: { code: 'internal_error', message: 'retry later' } },
       { status: 500 },

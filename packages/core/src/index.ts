@@ -20,6 +20,7 @@ export * from './pricing';
 export * from './admin/pricing';
 export * from './admin/pricing-queries';
 export * from './settings';
+export * from './retention';
 export * from './cart';
 export * from './checkout/allocate';
 export * from './checkout/plan';

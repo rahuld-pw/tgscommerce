@@ -5,6 +5,7 @@
  *   node scripts/lighthouse.mjs [baseUrl] [path ...]
  * Needs Chrome (CHROME_PATH) and network access to fetch lighthouse through npx.
  */
+/* eslint-disable no-console -- a CLI report */
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

@@ -21,6 +21,7 @@ import { clientInfo, requireUser } from './auth';
 import { db } from './db';
 import { env } from './env';
 import { payments, shipping, storage } from './services';
+import { reportError } from './report-error';
 
 export function fulfilmentDeps(): FulfilmentDeps {
   return { db: db(), payments: payments(), pepper: env().CODE_PEPPER, shipping: shipping() };
@@ -77,6 +78,7 @@ export async function runFx(
         at: Date.now(),
       };
     logger.error({ err: e, who }, 'fulfilment action failed');
+    void reportError(e, { area: 'fulfilment' });
     return { ok: false, message: 'Something went wrong', at: Date.now() };
   }
 }

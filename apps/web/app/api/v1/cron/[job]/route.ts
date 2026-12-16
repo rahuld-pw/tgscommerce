@@ -6,6 +6,7 @@ import { db } from '@/server/db';
 import { env } from '@/server/env';
 import { fulfilmentDeps } from '@/server/fulfilment';
 import { notifyDeps } from '@/server/services';
+import { reportError } from '@/server/report-error';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -41,6 +42,7 @@ async function run(req: Request, ctx: RouteContext<'/api/v1/cron/[job]'>) {
     return Response.json({ job: job.name, ok: true, result: result ?? null });
   } catch (err) {
     log.error({ err }, 'job failed');
+    await reportError(err, { job: job.name });
     return apiError(500, 'job_failed');
   }
 }

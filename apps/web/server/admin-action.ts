@@ -5,6 +5,7 @@ import { type AdminContext, DomainError } from '@gk/core';
 import { logger } from '@gk/logger';
 import { requirePanel } from './auth';
 import { adminContext } from './services';
+import { reportError } from './report-error';
 
 export type FormState = { ok: boolean; message: string; errors?: string[]; at: number } | null;
 
@@ -48,6 +49,7 @@ async function runPanelAction(
         at: Date.now(),
       };
     logger.error({ err: e, panel }, 'panel action failed');
+    void reportError(e, { area: 'panel', panel });
     return { ok: false, message: 'Something went wrong', at: Date.now() };
   }
 }

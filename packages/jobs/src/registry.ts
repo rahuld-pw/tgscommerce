@@ -2,6 +2,7 @@ import {
   expirePickups,
   expireReservations,
   pollCourierTracking,
+  purgeExpiredData,
   reconcileInventory,
   retryRefunds,
   sendOutbox,
@@ -112,6 +113,17 @@ export const jobs: JobDefinition[] = [
       const res = await sendOutbox(db, { ...notify(), now, limit: 200 });
       if (res.claimed) log.info(res, 'notifications sent');
       return { ...res };
+    },
+  },
+  {
+    name: 'data-retention',
+    cron: '40 3 * * *',
+    description:
+      'Deletes operational data past its retention period: webhooks, old messages, sessions, guest carts (D-102).',
+    async run({ db, now, log }) {
+      const res = await purgeExpiredData(db, { now });
+      log.info(res, 'retention purge done');
+      return res;
     },
   },
 ];
