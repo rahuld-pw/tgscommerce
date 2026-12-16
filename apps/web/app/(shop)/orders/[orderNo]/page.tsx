@@ -1,5 +1,6 @@
 import type { Metadata, Route } from 'next';
 import Link from 'next/link';
+import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import QRCode from 'qrcode';
 import { DomainError, getMyOrder, type OrderDetail } from '@gk/core';
@@ -39,6 +40,8 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
         }),
       );
   const itemById = new Map(order.items.map((i) => [i.id, i]));
+  // Opened from the mobile app through a handoff (D-085): offer the way back.
+  const fromApp = (await cookies()).get('gk_app')?.value === '1';
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
@@ -50,6 +53,15 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
         >
           {t.orders.placed}
         </p>
+      )}
+      {fromApp && (
+        <a
+          href={`gurukulam://orders/${order.orderNo}`}
+          className="block rounded-md bg-brand-600 p-3 text-center font-semibold text-white"
+          data-testid="back-to-app"
+        >
+          {t.orders.backToApp}
+        </a>
       )}
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-2xl font-semibold" data-testid="order-no">

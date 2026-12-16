@@ -62,6 +62,11 @@ jobs:
 
       - run: pnpm test
 
+      - name: Bundle mobile app (Android + iOS)
+        working-directory: apps/mobile
+        env: { EXPO_NO_TELEMETRY: '1', CI: '1' }
+        run: npx expo export --platform android --platform ios --output-dir ../../.expo-export && rm -rf ../../.expo-export
+
       - name: Build web
         run: pnpm --filter @gk/web build
 

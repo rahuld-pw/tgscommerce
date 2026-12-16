@@ -1,7 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { AuthError } from '@gk/auth';
+import { isAuthError } from '@gk/auth';
 import {
   authService,
   clearSessionCookie,
@@ -20,7 +20,7 @@ export interface ActionState {
 }
 
 const messageFor = (err: unknown): string => {
-  if (err instanceof AuthError) {
+  if (isAuthError(err)) {
     switch (err.code) {
       case 'invalid_phone':
         return t.auth.invalidPhone;

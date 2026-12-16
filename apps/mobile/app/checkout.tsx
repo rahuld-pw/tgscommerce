@@ -1,0 +1,201 @@
+import { formatInr } from '@gk/api-client';
+import { Stack, router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { AddressForm, addressText } from '../components/address-form';
+import { CartSummary } from '../components/cart-summary';
+import {
+  Button,
+  Card,
+  Chips,
+  ErrorBox,
+  H2,
+  Loading,
+  Muted,
+  Notice,
+  Screen,
+} from '../components/ui';
+import { api, call, errorText, type Schemas, ApiError } from '../lib/api';
+import { format, t } from '../lib/i18n';
+import { useLocation } from '../lib/location';
+import { idempotencyKey, routeForUrl } from '../lib/logic';
+import { useLoad } from '../lib/use-load';
+import { openSignedIn } from '../lib/web';
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export default function Checkout() {
+  const { pincode } = useLocation();
+  const [key] = useState(() => idempotencyKey());
+  const r = useLoad(async () => {
+    const [cart, addresses] = await Promise.all([
+      call(api.GET('/cart', { params: { query: pincode ? { pincode } : {} } })),
+      call(api.GET('/addresses')),
+    ]);
+    return { cart: cart.cart, addresses: addresses.addresses };
+  }, [pincode]);
+  const [addressId, setAddressId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [mode, setMode] = useState<'prepaid' | 'cod'>('prepaid');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [session, setSession] = useState<Schemas['CheckoutState'] | null>(null);
+
+  const needsAddress = !!r.data?.cart.lines.some((l) => l.fulfilment === 'delivery');
+  useEffect(() => {
+    if (!r.data || addressId) return;
+    const match =
+      r.data.addresses.find((a) => a.isDefault && (!pincode || a.pincode === pincode)) ??
+      r.data.addresses.find((a) => a.pincode === pincode) ??
+      r.data.addresses[0];
+    if (match) setAddressId(match.id);
+  }, [r.data, addressId, pincode]);
+
+  const done = (orderNo: string) => router.replace(`/orders/${orderNo}`);
+
+  /** Poll the session after the browser closes; the server places the order (webhook/callback). */
+  const settle = async (id: string) => {
+    for (let i = 0; i < 8; i++) {
+      const s = await call(
+        api.GET('/checkout/{sessionId}', { params: { path: { sessionId: id } } }),
+      );
+      setSession(s);
+      if (s.orderNo) return done(s.orderNo);
+      if (s.status === 'expired') return setError(t.checkout.expired);
+      if (s.status === 'failed') return setError(t.checkout.failed);
+      await sleep(1500);
+    }
+  };
+
+  const pay = async (id: string) => {
+    setError(null);
+    try {
+      const back = await openSignedIn(`/checkout/pay/${id}`);
+      const route = routeForUrl(back);
+      if (route?.startsWith('/orders/')) return router.replace(route as never);
+      await settle(id);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  const place = async () => {
+    if (!r.data?.cart.quote) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const s = await call(
+        api.POST('/checkout', {
+          body: {
+            addressId: needsAddress ? addressId : null,
+            paymentMode: mode,
+            idempotencyKey: key,
+            expectedTotalPaise: r.data.cart.quote.totals.totalPaise,
+          },
+        }),
+      );
+      setSession(s);
+      if (s.orderNo) return done(s.orderNo);
+      await pay(s.sessionId);
+    } catch (e) {
+      const code = e instanceof ApiError ? e.code : '';
+      const known = t.checkout.errors[code as keyof typeof t.checkout.errors];
+      setError(known ?? errorText(e));
+      if (['cart_changed', 'price_changed', 'coupon_invalid'].includes(code)) void r.reload();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (r.loading && !r.data) return <Loading />;
+  const cart = r.data?.cart;
+  return (
+    <Screen>
+      <Stack.Screen options={{ title: t.mobile.checkout.title }} />
+      {r.error ? <ErrorBox message={r.error} onRetry={r.reload} /> : null}
+      {error ? <ErrorBox message={error} /> : null}
+      {session && !session.orderNo ? (
+        <Card>
+          <Notice message={t.mobile.checkout.waiting} />
+          <Button title={t.mobile.checkout.openAgain} onPress={() => void pay(session.sessionId)} />
+          <Button
+            title={t.mobile.checkout.checkStatus}
+            variant="secondary"
+            onPress={() => void settle(session.sessionId).catch((e) => setError(errorText(e)))}
+          />
+        </Card>
+      ) : null}
+      {cart && !session ? (
+        <>
+          <Card>
+            <H2>{t.checkout.address}</H2>
+            {!needsAddress ? <Muted>{t.checkout.pickupOnly}</Muted> : null}
+            {needsAddress
+              ? r.data!.addresses.map((a) => (
+                  <Pressable
+                    key={a.id}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: a.id === addressId }}
+                    onPress={() => setAddressId(a.id)}
+                    className={`rounded-md border p-3 ${
+                      a.id === addressId ? 'border-brand-600 bg-brand-50' : 'border-ink-300'
+                    }`}
+                  >
+                    <Text className="text-sm font-medium text-ink-900">{a.name}</Text>
+                    <Text className="text-sm text-ink-700">{addressText(a)}</Text>
+                  </Pressable>
+                ))
+              : null}
+            {needsAddress && adding ? (
+              <AddressForm
+                defaultPincode={pincode}
+                onSaved={(a) => {
+                  setAdding(false);
+                  setAddressId(a.id);
+                  void r.reload();
+                }}
+              />
+            ) : null}
+            {needsAddress && !adding ? (
+              <Button
+                title={t.checkout.addAddress}
+                variant="secondary"
+                onPress={() => setAdding(true)}
+              />
+            ) : null}
+          </Card>
+          <Card>
+            <H2>{t.checkout.payment}</H2>
+            <Chips
+              options={[
+                { value: 'prepaid', label: t.checkout.payOnline },
+                { value: 'cod', label: t.checkout.cod },
+              ]}
+              value={mode}
+              onChange={setMode}
+            />
+            {mode === 'prepaid' ? <Muted>{t.mobile.checkout.payInBrowser}</Muted> : null}
+          </Card>
+          {cart.quote ? <CartSummary quote={cart.quote} /> : null}
+          {!cart.ready ? <ErrorBox message={t.cart.fixProblems} /> : null}
+          <View className="gap-2">
+            <Button
+              testID="place-order"
+              busy={busy}
+              disabled={!cart.ready || !cart.quote || (needsAddress && !addressId)}
+              title={
+                cart.quote
+                  ? format(mode === 'cod' ? t.checkout.placeOrderCod : t.checkout.placeOrder, {
+                      amount: formatInr(cart.quote.totals.totalPaise),
+                    })
+                  : t.checkout.title
+              }
+              onPress={() => void place()}
+            />
+            <Button title={t.checkout.review} variant="ghost" onPress={() => router.back()} />
+          </View>
+        </>
+      ) : null}
+    </Screen>
+  );
+}

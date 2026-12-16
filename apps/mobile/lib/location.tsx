@@ -1,0 +1,78 @@
+import * as Location from 'expo-location';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { api, call, type Schemas } from './api';
+import { kv } from './store';
+
+type Resolved = Schemas['ResolvedLocation'];
+
+interface LocationState {
+  pincode: string | null;
+  city: string | null;
+  setPincode: (pincode: string) => Promise<Resolved>;
+  /** Ask for permission, read GPS once and resolve the nearest pincode. */
+  useCurrent: () => Promise<Resolved>;
+}
+
+const Ctx = createContext<LocationState | null>(null);
+
+export class LocationProblem extends Error {
+  constructor(readonly kind: 'denied' | 'unavailable') {
+    super(kind);
+  }
+}
+
+export function LocationProvider({ children }: { children: React.ReactNode }) {
+  const [pincode, setPin] = useState<string | null>(null);
+  const [city, setCity] = useState<string | null>(null);
+
+  useEffect(() => {
+    void kv.get('pincode').then((p) => {
+      if (!p) return;
+      const [pin, c] = p.split('|');
+      setPin(pin ?? null);
+      setCity(c || null);
+    });
+  }, []);
+
+  const save = useCallback(async (loc: Resolved) => {
+    setPin(loc.pincode);
+    setCity(loc.city);
+    await kv.set('pincode', `${loc.pincode}|${loc.city}`);
+    // The cart prices delivery for this pincode too.
+    await call(api.PATCH('/cart', { body: { pincode: loc.pincode } })).catch(() => undefined);
+    return loc;
+  }, []);
+
+  const value = useMemo<LocationState>(
+    () => ({
+      pincode,
+      city,
+      setPincode: async (p) =>
+        save((await call(api.POST('/location/resolve', { body: { pincode: p } }))).location),
+      useCurrent: async () => {
+        const perm = await Location.requestForegroundPermissionsAsync();
+        if (perm.status !== 'granted') throw new LocationProblem('denied');
+        let pos: Location.LocationObject;
+        try {
+          pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        } catch {
+          throw new LocationProblem('unavailable');
+        }
+        const r = await call(
+          api.POST('/location/resolve', {
+            body: { lat: pos.coords.latitude, lng: pos.coords.longitude },
+          }),
+        );
+        return save(r.location);
+      },
+    }),
+    [pincode, city, save],
+  );
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useLocation(): LocationState {
+  const s = useContext(Ctx);
+  if (!s) throw new Error('useLocation outside LocationProvider');
+  return s;
+}

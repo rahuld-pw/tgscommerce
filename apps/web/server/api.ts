@@ -2,7 +2,7 @@ import 'server-only';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { DomainError } from '@gk/core';
-import { AuthError, type SessionUser } from '@gk/auth';
+import { isAuthError, type SessionUser } from '@gk/auth';
 import { logger } from '@gk/logger';
 import { currentUser } from './auth';
 
@@ -90,7 +90,7 @@ export function handleApiError(err: unknown): Response {
       'validation_error',
       err.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
     );
-  if (err instanceof AuthError) {
+  if (isAuthError(err)) {
     return apiError(
       AUTH_STATUS[err.code] ?? 400,
       err.code,

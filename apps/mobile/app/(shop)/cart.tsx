@@ -1,0 +1,264 @@
+import { formatInr } from '@gk/api-client';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, Switch, Text, View } from 'react-native';
+import { CartSummary } from '../../components/cart-summary';
+import {
+  Badge,
+  Body,
+  Button,
+  Card,
+  Chips,
+  Empty,
+  ErrorBox,
+  Field,
+  Loading,
+  Muted,
+  Screen,
+} from '../../components/ui';
+import { api, call, errorText, type Schemas } from '../../lib/api';
+import { format, t } from '../../lib/i18n';
+import { useLocation } from '../../lib/location';
+import { istDate } from '../../lib/logic';
+import { useSession } from '../../lib/session';
+import { useLoad, useReloadOnFocus } from '../../lib/use-load';
+
+type Cart = Schemas['Cart'];
+
+function Line({ l, onChange }: { l: Cart['lines'][number]; onChange: (c: Cart) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const patch = async (body: {
+    quantity?: number;
+    fulfilment?: 'pickup' | 'delivery';
+    pickupLocationId?: string | null;
+  }) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await call(
+        api.PATCH('/cart/items/{itemId}', { params: { path: { itemId: l.id } }, body }),
+      );
+      onChange(r.cart);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const remove = async () => {
+    setBusy(true);
+    try {
+      onChange(
+        (await call(api.DELETE('/cart/items/{itemId}', { params: { path: { itemId: l.id } } })))
+          .cart,
+      );
+    } catch (e) {
+      setError(errorText(e));
+      setBusy(false);
+    }
+  };
+  const choices = [
+    ...(l.delivery ? [{ value: 'delivery', label: t.cart.delivery }] : []),
+    ...l.pickupOptions.map((o) => ({
+      value: o.locationId,
+      label: format(t.cart.pickupAt, { name: o.name }),
+    })),
+  ];
+  const current = l.fulfilment === 'delivery' ? 'delivery' : (l.pickupLocationId ?? '');
+  return (
+    <Card testID="cart-line">
+      <Text className="text-base font-medium text-ink-900">{l.productName}</Text>
+      {l.title !== l.productName ? <Muted>{l.title}</Muted> : null}
+      {l.unitPricePaise != null ? (
+        <Body>
+          {formatInr(l.unitPricePaise * l.quantity)}
+          {l.quantity > 1
+            ? `  (${format(t.cart.each, { amount: formatInr(l.unitPricePaise) })})`
+            : ''}
+        </Body>
+      ) : null}
+      {l.offerLabel ? <Badge label={l.offerLabel} tone="brand" /> : null}
+      {l.priceChange ? (
+        <Badge
+          tone="warning"
+          label={format(t.cart.priceChanged, {
+            from: formatInr(l.priceChange.fromPaise),
+            to: formatInr(l.priceChange.toPaise),
+          })}
+        />
+      ) : null}
+      {l.problem ? (
+        <Text className="text-sm text-danger">
+          {l.problemMessage ?? t.cart.problems[l.problem]}
+        </Text>
+      ) : null}
+      {choices.length > 1 ? (
+        <Chips
+          options={choices}
+          value={current}
+          onChange={(v) =>
+            void patch(
+              v === 'delivery'
+                ? { fulfilment: 'delivery' }
+                : { fulfilment: 'pickup', pickupLocationId: v },
+            )
+          }
+        />
+      ) : null}
+      <View className="flex-row items-center gap-3">
+        <Pressable
+          accessibilityLabel="Decrease quantity"
+          disabled={busy || l.quantity <= 1}
+          onPress={() => void patch({ quantity: l.quantity - 1 })}
+          className="h-10 w-10 items-center justify-center rounded-md border border-ink-300"
+        >
+          <Text className="text-lg">−</Text>
+        </Pressable>
+        <Text className="text-base font-semibold" accessibilityLabel={t.cart.quantity}>
+          {l.quantity}
+        </Text>
+        <Pressable
+          accessibilityLabel="Increase quantity"
+          disabled={busy || (l.maxQuantity != null && l.quantity >= l.maxQuantity)}
+          onPress={() => void patch({ quantity: l.quantity + 1 })}
+          className="h-10 w-10 items-center justify-center rounded-md border border-ink-300"
+        >
+          <Text className="text-lg">+</Text>
+        </Pressable>
+        <View className="flex-1" />
+        <Button title={t.cart.remove} variant="ghost" onPress={() => void remove()} />
+      </View>
+      {error ? <Text className="text-sm text-danger">{error}</Text> : null}
+    </Card>
+  );
+}
+
+export default function CartScreen() {
+  const { pincode } = useLocation();
+  const { user } = useSession();
+  const r = useLoad(
+    async () =>
+      (await call(api.GET('/cart', { params: { query: pincode ? { pincode } : {} } }))).cart,
+    [pincode],
+  );
+  useReloadOnFocus(r.reload);
+  const [coupon, setCoupon] = useState('');
+  const [optError, setOptError] = useState<string | null>(null);
+  const setOptions = async (body: { shipTogether?: boolean; couponCode?: string | null }) => {
+    setOptError(null);
+    try {
+      r.setData((await call(api.PATCH('/cart', { body }))).cart);
+    } catch (e) {
+      setOptError(errorText(e));
+    }
+  };
+
+  const cart = r.data;
+  if (r.loading && !cart) return <Loading />;
+  return (
+    <Screen refreshing={r.refreshing} onRefresh={r.refresh}>
+      {r.error ? <ErrorBox message={r.error} onRetry={r.reload} /> : null}
+      {cart && cart.lines.length === 0 ? (
+        <>
+          <Empty message={t.cart.empty} />
+          <Button
+            title={t.cart.continueShopping}
+            variant="secondary"
+            onPress={() => router.push('/')}
+          />
+        </>
+      ) : null}
+      {cart?.lines.map((l) => (
+        <Line key={l.id} l={l} onChange={r.setData} />
+      ))}
+      {cart && cart.lines.length ? (
+        <>
+          <Card>
+            <Text className="text-sm text-ink-700">
+              {cart.shipments.length === 1
+                ? t.cart.oneShipment
+                : format(t.cart.shipments, { n: cart.shipments.length })}
+            </Text>
+            {cart.shipments.map((s) => (
+              <Muted key={s.key}>
+                {s.mode === 'pickup'
+                  ? format(t.cart.shipmentPickup, {
+                      name: s.locationName,
+                      date: s.readyDate ? istDate(s.readyDate) : '',
+                    })
+                  : format(t.cart.shipmentDelivery, {
+                      mode: s.mode === 'courier' ? t.catalog.courier : t.catalog.ownDelivery,
+                      name: s.locationName,
+                      eta:
+                        s.etaMinDays === s.etaMaxDays
+                          ? format(t.catalog.deliveryInExact, { n: s.etaMinDays })
+                          : format(t.catalog.deliveryIn, { min: s.etaMinDays, max: s.etaMaxDays }),
+                    })}
+              </Muted>
+            ))}
+            <View className="flex-row items-center justify-between gap-3">
+              <View className="flex-1">
+                <Text className="text-sm font-medium text-ink-900">{t.cart.shipTogether}</Text>
+                <Muted>{t.cart.shipTogetherHint}</Muted>
+              </View>
+              <Switch
+                accessibilityLabel={t.cart.shipTogether}
+                value={cart.shipTogether}
+                onValueChange={(v) => void setOptions({ shipTogether: v })}
+              />
+            </View>
+          </Card>
+          <Card>
+            {cart.couponCode ? (
+              <View className="flex-row items-center justify-between">
+                <Text className="text-sm text-success">
+                  {cart.quote?.coupon
+                    ? format(t.cart.couponApplied, {
+                        code: cart.couponCode,
+                        amount: formatInr(
+                          cart.quote.coupon.discountPaise + cart.quote.coupon.shippingDiscountPaise,
+                        ),
+                      })
+                    : cart.couponCode}
+                </Text>
+                <Button
+                  title={t.cart.removeCoupon}
+                  variant="ghost"
+                  onPress={() => void setOptions({ couponCode: null })}
+                />
+              </View>
+            ) : (
+              <>
+                <Field
+                  label={t.cart.coupon}
+                  value={coupon}
+                  onChangeText={(v) => setCoupon(v.toUpperCase())}
+                  autoCapitalize="characters"
+                />
+                <Button
+                  title={t.cart.applyCoupon}
+                  variant="secondary"
+                  disabled={!coupon.trim()}
+                  onPress={() => void setOptions({ couponCode: coupon.trim() })}
+                />
+              </>
+            )}
+            {cart.quote?.couponProblem ? (
+              <Text className="text-sm text-danger">{cart.quote.couponProblem.message}</Text>
+            ) : null}
+            {optError ? <Text className="text-sm text-danger">{optError}</Text> : null}
+          </Card>
+          {cart.quote ? <CartSummary quote={cart.quote} /> : null}
+          {!cart.ready ? <ErrorBox message={t.cart.fixProblems} /> : null}
+          <Button
+            testID="checkout"
+            title={user ? t.cart.checkout : t.cart.loginToCheckout}
+            disabled={!cart.ready}
+            onPress={() => router.push(user ? '/checkout' : '/login')}
+          />
+        </>
+      ) : null}
+    </Screen>
+  );
+}

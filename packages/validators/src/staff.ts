@@ -232,8 +232,10 @@ export const countDetailSchema = z
 // ---------------------------------------------------------------- requests
 
 export const shipmentActionSchema = z.object({
-  action: z.enum(['start_packing', 'mark_packed', 'dispatch', 'handed_to_courier']),
+  action: z.enum(['start_packing', 'mark_packed', 'assign_agent', 'dispatch', 'handed_to_courier']),
   version: int.nullish(),
+  /** assign_agent only; null unassigns. */
+  agentId: uuidSchema.nullish(),
 });
 
 export const pickupVerifyRequestSchema = z.object({

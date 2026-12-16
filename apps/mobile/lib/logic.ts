@@ -1,0 +1,98 @@
+/**
+ * Pure helpers (no React Native imports) so they can be unit-tested with Vitest.
+ */
+
+export type AppMode = 'customer' | 'store' | 'agent';
+export interface Grant {
+  role: string;
+  locationId: string | null;
+}
+
+const STORE_ROLES = ['store_staff', 'store_manager'];
+const ADMIN_ROLES = ['central_admin', 'super_admin'];
+
+/** Which modes a signed-in user may switch to. Everyone can shop. */
+export function availableModes(roles: readonly Grant[]): AppMode[] {
+  const has = (list: string[]) => roles.some((r) => list.includes(r.role));
+  const modes: AppMode[] = ['customer'];
+  if (has(STORE_ROLES) || has(ADMIN_ROLES)) modes.push('store');
+  if (roles.some((r) => r.role === 'delivery_agent')) modes.push('agent');
+  return modes;
+}
+
+/** The mode to open in: the saved one if still allowed, else staff mode first for staff. */
+export function initialMode(saved: string | null, roles: readonly Grant[]): AppMode {
+  const modes = availableModes(roles);
+  if (saved && (modes as string[]).includes(saved)) return saved as AppMode;
+  if (modes.includes('agent') && !modes.includes('store')) return 'agent';
+  if (modes.includes('store') && !roles.some((r) => ADMIN_ROLES.includes(r.role))) return 'store';
+  return 'customer';
+}
+
+/** What the customer's pickup QR encodes (same as the web, apps/web/lib/order-format.ts). */
+export const pickupQrPayload = (shipmentNo: string, code: string) =>
+  `GKPICKUP:${shipmentNo}:${code}`;
+
+/** A scanned QR: the pickup payload, or a bare 6-digit code. */
+export function parsePickupScan(raw: string): { ref: string | null; code: string } | null {
+  const s = raw.trim();
+  const m = /^GKPICKUP:([A-Z0-9-]{6,40}):(\d{6})$/.exec(s);
+  if (m) return { ref: m[1]!, code: m[2]! };
+  if (/^\d{6}$/.test(s)) return { ref: null, code: s };
+  return null;
+}
+
+/**
+ * Map a deep link or notification URL to an in-app route. Accepts `gurukulam://orders/GK-…`,
+ * `https://<host>/orders/GK-…` and bare paths; anything else returns null (ignored).
+ */
+export function routeForUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  let path = url.trim();
+  const scheme = /^[a-z][a-z0-9+.-]*:\/\/(?:[^/]*)(\/.*)?$/i.exec(path);
+  if (scheme) {
+    // gurukulam://orders/X parses with host "orders"; keep it as the first segment.
+    const custom = /^gurukulam:\/\/(.*)$/i.exec(path);
+    path = custom ? `/${custom[1]}` : (scheme[1] ?? '/');
+  }
+  path = path.split(/[?#]/)[0]!.replace(/\/+$/, '') || '/';
+  if (/^\/orders\/GK-\d{6}-\d{5,}$/.test(path)) return path;
+  if (path === '/orders' || path === '/account/orders') return '/orders';
+  if (/^\/(product|kit|school|category)\/[a-z0-9-]{1,120}$/.test(path)) return path;
+  if (/^\/agent\/[0-9a-f-]{36}$/.test(path)) return path;
+  if (/^\/shipment\/[0-9a-f-]{36}$/.test(path)) return path;
+  return null;
+}
+
+/** "Ready today / tomorrow / on 18 Dec" style day words from an IST date (YYYY-MM-DD). */
+export function istDate(d: string | Date): string {
+  return new Intl.DateTimeFormat('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'Asia/Kolkata',
+  }).format(typeof d === 'string' ? new Date(d.length === 10 ? `${d}T12:00:00+05:30` : d) : d);
+}
+
+export function istDateTime(iso: string): string {
+  return new Intl.DateTimeFormat('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'Asia/Kolkata',
+  }).format(new Date(iso));
+}
+
+/** Random idempotency key for checkout (A–Z, a–z, 0–9; 24 chars). */
+export function idempotencyKey(rand: () => number = Math.random): string {
+  const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  let s = '';
+  for (let i = 0; i < 24; i++) s += abc[Math.floor(rand() * abc.length)];
+  return s;
+}
+
+/** Normalise what the user typed as a phone number to 10 digits, or null. */
+export function tenDigitPhone(input: string): string | null {
+  const d = input.replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '');
+  return /^[6-9]\d{9}$/.test(d) ? d : null;
+}

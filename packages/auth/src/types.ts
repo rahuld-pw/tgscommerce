@@ -58,3 +58,16 @@ export class AuthError extends Error {
     this.name = 'AuthError';
   }
 }
+
+/**
+ * `instanceof AuthError` fails when a bundler includes this package twice (Next.js can put a
+ * module in more than one server chunk), so check the shape instead.
+ */
+export function isAuthError(err: unknown): err is AuthError {
+  return (
+    err instanceof AuthError ||
+    (err instanceof Error &&
+      err.name === 'AuthError' &&
+      typeof (err as { code?: unknown }).code === 'string')
+  );
+}

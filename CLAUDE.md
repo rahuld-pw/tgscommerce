@@ -5,9 +5,9 @@ Requirements: `docs/SPEC.md`. Plan, schema, state machines: `docs/PLAN.md`. Assu
 
 ## Current status
 
-- Plan approved 2026-12-14. **Phases 1 (Foundation), 2 (Catalog and locations), 3 (Inventory), 4 (Pricing), 5 (Cart and checkout), 6 (Fulfilment, own stores) and 7 (Couriers) done.** Next: Phase 8 (Mobile app). QA checklists: `docs/qa/`.
+- Plan approved 2026-12-14. **Phases 1 (Foundation), 2 (Catalog and locations), 3 (Inventory), 4 (Pricing), 5 (Cart and checkout), 6 (Fulfilment, own stores), 7 (Couriers) and 8 (Mobile app) done.** Next: Phase 9 (Notifications and reports). QA checklists: `docs/qa/`.
 - Build one phase at a time (SPEC §11). Each phase ends with typecheck + lint + tests, seed refresh, and a manual QA checklist.
-- Open items: real launch cities (seed uses placeholders, DECISIONS D-012); Shiprocket/Delhivery adapters not yet run against a sandbox (D-078).
+- Open items: real launch cities (seed uses placeholders, DECISIONS D-012); Shiprocket/Delhivery adapters not yet run against a sandbox (D-078); app store/EAS project setup, real API hosts in `eas.json` and on-device QA (`docs/qa/phase-8.md`) still to do (D-090).
 
 ## Stack
 
@@ -97,6 +97,16 @@ Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 5
 - Env: `SHIPPING_PROVIDERS` (fake|shiprocket|delhivery, comma list, first = default), `SHIPROCKET_EMAIL/PASSWORD/WEBHOOK_TOKEN/BASE_URL`, `DELHIVERY_API_TOKEN/WEBHOOK_TOKEN/BASE_URL`.
 - Web: webhook `POST /api/v1/webhooks/shipping/[provider]` (`rocket` = Shiprocket, D-083); label `GET /api/v1/shipments/[id]/label`; `CourierCard` in the shipment panel (`courierPanelData()`); admin `/admin/couriers` (NDR/RTO queue); customer order page "Courier tracking". Dev "Simulate courier scan" (admin, fake provider) plays scans through the real webhook path.
 - Seed: warehouse staff `staff.cwh-blr@…`, `manager.cwh-blr@…` (D-084). E2E: `e2e/courier.spec.ts` (Mumbai pincode 400001).
+
+## How things are wired (Phase 8)
+
+- App: `apps/mobile` (Expo Router file routes in `app/`: `(shop)` tabs, `store/[loc]` tabs, `agent`, `shipment/[id]`, `count/[countId]`, `orders/[orderNo]` …). It only uses REST via `@gk/api-client`; never compute prices or availability in the app. Pure helpers in `lib/logic.ts` (modes, QR parse, deep-link allowlist) have Vitest tests.
+- Auth: bearer token in `expo-secure-store` (`lib/store.ts`); cart token in `X-Cart-Token`. Modes from roles (`availableModes`). Web handoff for payment/order pages: `POST /api/v1/auth/handoff` → `/auth/handoff?code=` (one-time, 2 min, `auth_handoffs`, same session; D-085). Web order page shows "Back to the app" when cookie `gk_app=1`.
+- Staff/agent REST: `/api/v1/staff/locations[/{id}/shipments|stock|pickup/verify|counts]`, `/staff/counts/{id}[/lines|/submit]`, `/agent/drops`, `/shipments/{id}` (+ `actions`, `handover`, multipart `open-box`/`deliver`/`fail`, `resend-otp`). Helpers in `apps/web/server/api-fx.ts` (`fxRoute`). Wrong codes are 200 with `ok:false`. Push tokens: `POST/DELETE /api/v1/devices` (D-086). Images: `/api/v1/media/<key>` redirects to the bucket on Supabase (D-087).
+- OpenAPI: `Op.form` documents multipart bodies. After schema changes regenerate the api-client; drift checks in `api-contract.ts` cover the staff types.
+- Styling: NativeWind 4 + Tailwind 3.4 with `@gk/ui-tokens` (`tailwind.config.ts`, D-088). Strings: `t.mobile.*` in `packages/i18n`.
+- Builds: `app.config.ts` (`APP_VARIANT`, `EAS_PROJECT_ID`), `eas.json` profiles development/preview/production with `EXPO_PUBLIC_API_BASE_URL`; EAS Update per channel, `runtimeVersion` = app version (D-090). Compile check: `npx expo export --platform android --platform ios` (with `EXPO_NO_TELEMETRY=1 CI=1`).
+- E2E: `e2e/mobile-api.spec.ts` exercises the staff/agent/device/handoff endpoints with bearer tokens.
 
 ## Non-negotiable domain rules
 

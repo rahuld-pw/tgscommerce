@@ -2062,11 +2062,18 @@
                     "enum": [
                       "start_packing",
                       "mark_packed",
+                      "assign_agent",
                       "dispatch",
                       "handed_to_courier"
                     ]
                   },
-                  "version": { "nullable": true, "type": "integer" }
+                  "version": { "nullable": true, "type": "integer" },
+                  "agentId": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
                 },
                 "required": ["action"]
               }

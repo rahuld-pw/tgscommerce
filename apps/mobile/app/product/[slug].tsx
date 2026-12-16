@@ -1,0 +1,170 @@
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
+import { Image, ScrollView, Text, View } from 'react-native';
+import { FulfilmentPicker, defaultChoice, type Choice } from '../../components/fulfilment-picker';
+import { LocationChip } from '../../components/location-chip';
+import {
+  Body,
+  Button,
+  Card,
+  Chips,
+  ErrorBox,
+  H1,
+  H2,
+  Loading,
+  Muted,
+  Notice,
+  Price,
+  Row,
+  Screen,
+} from '../../components/ui';
+import { api, call, errorText } from '../../lib/api';
+import { mediaUrl } from '../../lib/config';
+import { t } from '../../lib/i18n';
+import { useLocation } from '../../lib/location';
+import { useLoad } from '../../lib/use-load';
+
+export default function Product() {
+  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const { pincode } = useLocation();
+  const r = useLoad(
+    async () =>
+      call(
+        api.GET('/products/{slug}', {
+          params: { path: { slug }, query: pincode ? { pincode } : {} },
+        }),
+      ),
+    [slug, pincode],
+  );
+  const [opts, setOpts] = useState<Record<string, string>>({});
+  const [choice, setChoice] = useState<Choice | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const product = r.data?.product;
+  const sku = useMemo(() => {
+    if (!product) return null;
+    return (
+      product.skus.find((s) => Object.entries(opts).every(([k, v]) => s.options[k] === v)) ??
+      product.skus[0] ??
+      null
+    );
+  }, [product, opts]);
+  const availability = r.data?.availability?.items.find((i) => i.skuId === sku?.id);
+  useEffect(() => setChoice(defaultChoice(availability)), [availability]);
+
+  if (r.loading && !r.data) return <Loading />;
+  if (r.error || !product || !sku)
+    return (
+      <Screen>
+        <ErrorBox message={r.error ?? t.common.error} onRetry={r.reload} />
+      </Screen>
+    );
+
+  const add = async () => {
+    if (!choice) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      await call(
+        api.POST('/cart/items', {
+          body: {
+            skuId: sku.id,
+            quantity: 1,
+            fulfilment: choice.fulfilment,
+            pickupLocationId: choice.fulfilment === 'pickup' ? choice.locationId : null,
+            deselectedComponentIds: [],
+            seenPricePaise: sku.offer?.pricePaise ?? sku.pricePaise,
+          },
+        }),
+      );
+      setMsg({ ok: true, text: t.mobile.product.added });
+    } catch (e) {
+      setMsg({ ok: false, text: errorText(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Screen refreshing={r.refreshing} onRefresh={r.refresh}>
+      <Stack.Screen options={{ title: product.category.name }} />
+      {product.images.length ? (
+        <ScrollView horizontal pagingEnabled className="-mx-4">
+          {product.images.map((im) => (
+            <Image
+              key={im.key}
+              accessibilityLabel={im.alt}
+              source={{ uri: mediaUrl(im.key)! }}
+              className="h-72 w-screen"
+              resizeMode="contain"
+            />
+          ))}
+        </ScrollView>
+      ) : null}
+      <H1>{product.name}</H1>
+      <Price
+        paise={sku.offer?.pricePaise ?? sku.pricePaise}
+        mrpPaise={sku.mrpPaise}
+        label={sku.offer?.label}
+      />
+      <Muted>{t.catalog.inclGst}</Muted>
+      {Object.entries(product.optionAxes).map(([axis, values]) => (
+        <View key={axis} className="gap-1">
+          <Text className="text-sm font-medium capitalize text-ink-700">{axis}</Text>
+          <Chips
+            options={values.map((v) => ({ value: v, label: v }))}
+            value={opts[axis] ?? sku.options[axis] ?? ''}
+            onChange={(v) => setOpts({ ...sku.options, ...opts, [axis]: v })}
+          />
+        </View>
+      ))}
+      <Card>
+        <H2>{t.catalog.howToGet}</H2>
+        <LocationChip />
+        <FulfilmentPicker
+          availability={availability}
+          value={choice}
+          onChange={setChoice}
+          pincode={pincode}
+        />
+      </Card>
+      {msg ? (
+        msg.ok ? (
+          <Notice tone="success" message={msg.text} />
+        ) : (
+          <ErrorBox message={msg.text} />
+        )
+      ) : null}
+      <Button
+        testID="add-to-cart"
+        title={t.catalog.addToCart}
+        busy={busy}
+        disabled={!choice}
+        onPress={() => void add()}
+      />
+      {msg?.ok ? (
+        <Button title={t.cart.viewCart} variant="secondary" onPress={() => router.push('/cart')} />
+      ) : null}
+      {product.description ? (
+        <Card>
+          <H2>{t.catalog.description}</H2>
+          <Body>{product.description}</Body>
+        </Card>
+      ) : null}
+      <Card>
+        <H2>{t.catalog.details}</H2>
+        {product.brand ? <Row label={t.catalog.brand} value={product.brand} /> : null}
+        {product.board ? <Row label={t.catalog.board} value={product.board} /> : null}
+        {product.subject ? <Row label={t.catalog.subject} value={product.subject} /> : null}
+        {product.language ? <Row label={t.catalog.language} value={product.language} /> : null}
+        {product.grades.length ? (
+          <Row label={t.catalog.classes} value={product.grades.join(', ')} />
+        ) : null}
+        {product.schools.length ? (
+          <Row label={t.catalog.schools} value={product.schools.map((s) => s.name).join(', ')} />
+        ) : null}
+      </Card>
+    </Screen>
+  );
+}

@@ -2183,8 +2183,11 @@ export type paths = {
         content: {
           'application/json': {
             /** @enum {string} */
-            action: 'start_packing' | 'mark_packed' | 'dispatch' | 'handed_to_courier';
+            action:
+              'start_packing' | 'mark_packed' | 'assign_agent' | 'dispatch' | 'handed_to_courier';
             version?: number | null;
+            /** Format: uuid */
+            agentId?: string | null;
           };
         };
       };

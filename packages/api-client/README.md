@@ -15,3 +15,5 @@ const { data } = await api.GET('/products', {
   params: { query: { q: 'geometry', pincode: '560094' } },
 });
 ```
+
+Staff and agent endpoints (`/staff/*`, `/agent/drops`, `/shipments/{id}/*`), push tokens (`/devices`) and the web handoff (`/auth/handoff`) are included. Multipart endpoints (open-box, deliver, fail) are documented as `multipart/form-data`; the app posts them with `fetch` and `FormData` because `openapi-fetch` is used for JSON here.

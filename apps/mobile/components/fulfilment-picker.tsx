@@ -1,0 +1,77 @@
+import { Text } from 'react-native';
+import type { Schemas } from '../lib/api';
+import { format, t } from '../lib/i18n';
+import { istDate } from '../lib/logic';
+import { Chips, Muted } from './ui';
+
+export type Choice = { fulfilment: 'delivery' } | { fulfilment: 'pickup'; locationId: string };
+export const choiceKey = (c: Choice | null) =>
+  !c ? '' : c.fulfilment === 'delivery' ? 'delivery' : c.locationId;
+
+/** Default: delivery when possible, else the first pickup store. */
+export function defaultChoice(a: Schemas['ItemAvailability'] | undefined): Choice | null {
+  if (!a) return null;
+  if (a.bestDelivery) return { fulfilment: 'delivery' };
+  const p = a.pickupLocations[0];
+  return p ? { fulfilment: 'pickup', locationId: p.locationId } : null;
+}
+
+/** Pickup stores and home delivery for one SKU at the chosen pincode. */
+export function FulfilmentPicker({
+  availability,
+  value,
+  onChange,
+  pincode,
+}: {
+  availability: Schemas['ItemAvailability'] | undefined;
+  value: Choice | null;
+  onChange: (c: Choice) => void;
+  pincode: string | null;
+}) {
+  if (!pincode) return <Muted>{t.catalog.chooseLocationFirst}</Muted>;
+  if (!availability) return null;
+  if (!availability.serviceable)
+    return (
+      <Text className="text-sm text-danger">
+        {availability.reason === 'out_of_stock'
+          ? t.catalog.outOfStock
+          : format(t.catalog.unavailableHere, { pincode })}
+      </Text>
+    );
+  const d = availability.bestDelivery;
+  const options = [
+    ...(d
+      ? [
+          {
+            value: 'delivery',
+            label: `${t.catalog.deliverToMe} · ${
+              d.etaMinDays === d.etaMaxDays
+                ? format(t.catalog.deliveryInExact, { n: d.etaMinDays })
+                : format(t.catalog.deliveryIn, { min: d.etaMinDays, max: d.etaMaxDays })
+            }`,
+          },
+        ]
+      : []),
+    ...availability.pickupLocations.map((p) => ({
+      value: p.locationId,
+      label: `${format(t.catalog.pickupHere, { name: p.name })} · ${
+        p.ready.when === 'today'
+          ? t.catalog.today
+          : p.ready.when === 'tomorrow'
+            ? t.catalog.tomorrow
+            : format(t.catalog.onDate, { date: istDate(p.ready.date) })
+      }`,
+    })),
+  ];
+  return (
+    <Chips
+      options={options}
+      value={choiceKey(value)}
+      onChange={(v) =>
+        onChange(
+          v === 'delivery' ? { fulfilment: 'delivery' } : { fulfilment: 'pickup', locationId: v },
+        )
+      }
+    />
+  );
+}

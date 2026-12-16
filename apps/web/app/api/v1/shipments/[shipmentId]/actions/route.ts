@@ -1,4 +1,5 @@
 import {
+  assignAgent,
   dispatchDelivery,
   markHandedToCourier,
   markPacked,
@@ -12,8 +13,8 @@ import { badId, fxRoute, notFoundResponse } from '@/server/api-fx';
 export const dynamic = 'force-dynamic';
 
 /**
- * Store-mode shipment moves: start packing, packed (ready for pickup / ready to ship), out for
- * delivery, handed to courier. `version` is the optimistic lock from the detail response.
+ * Store-mode shipment moves: start packing, packed (ready for pickup / ready to ship), assign an
+ * agent, out for delivery (store or the agent), handed to courier. `version` is the optimistic lock from the detail response.
  */
 export async function POST(
   req: Request,
@@ -27,6 +28,11 @@ export async function POST(
     const input = { shipmentId, expectVersion: body.version ?? null };
     if (body.action === 'start_packing') await startPacking(deps, actor, input);
     else if (body.action === 'mark_packed') await markPacked(deps, actor, input);
+    else if (body.action === 'assign_agent')
+      await assignAgent(deps, actor, {
+        shipmentId,
+        agentId: body.agentId ?? null,
+      });
     else if (body.action === 'dispatch') await dispatchDelivery(deps, actor, input);
     else await markHandedToCourier(deps, actor, input);
     return {
