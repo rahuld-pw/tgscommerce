@@ -10,3 +10,9 @@ export function uuidArray(ids: readonly string[]): SQL {
   for (const id of ids) if (!UUID_RE.test(id)) throw new TypeError(`Not a UUID: ${id}`);
   return sql`${`{${ids.join(',')}}`}::uuid[]`;
 }
+
+/** Bind a list of strings as ONE `text[]` parameter (elements are quoted and escaped). */
+export function textArray(values: readonly string[]): SQL {
+  const lit = values.map((v) => `"${v.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`).join(',');
+  return sql`${`{${lit}}`}::text[]`;
+}

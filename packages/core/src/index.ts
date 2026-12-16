@@ -33,6 +33,7 @@ export * from './fulfilment/machine';
 export * from './fulfilment/refund-math';
 export * from './fulfilment/context';
 export * from './fulfilment/transition';
+export * from './notifications';
 export * from './fulfilment/verify';
 export * from './fulfilment/refunds';
 export * from './fulfilment/returns';

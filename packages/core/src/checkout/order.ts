@@ -3,6 +3,7 @@ import { apportion } from '@gk/pricing';
 import { applyMoves, type LedgerActor, loadSkus, type Move } from '../inventory/ledger';
 import { expandKitLines } from '../inventory/reservations';
 import type { CartQuote } from '../pricing/quote';
+import { enqueueNotices, type Notice } from '../notifications/enqueue';
 import { isPositiveInt, readSetting } from '../settings';
 import { uuidArray } from '../sql';
 import { addDaysIst, istParts } from '../time';
@@ -292,7 +293,7 @@ export async function placeOrder(
     : { name: profile?.name ?? '', phone: profile?.phone ?? '', address: null };
 
   const shipmentIds: string[] = [];
-  const notifications: (typeof schema.notifications.$inferInsert)[] = [];
+  const notices: Notice[] = [];
   let n = 0;
   for (const s of used) {
     n += 1;
@@ -370,13 +371,12 @@ export async function placeOrder(
         codeCipher: code.codeCipher,
       });
       if (buyer.phone)
-        notifications.push({
+        notices.push({
           userId: session.userId,
-          channel: 'sms',
           templateKey: 'pickup.code',
           // The sender decrypts the code at send time; it is never stored in clear.
           payload: { orderNo, shipmentId },
-          toAddress: buyer.phone,
+          phone: buyer.phone,
         });
     }
 
@@ -440,15 +440,13 @@ export async function placeOrder(
     .update(schema.carts)
     .set({ couponCode: null, updatedAt: sql`now()` })
     .where(sql`${schema.carts.id} = ${session.cartId}`);
-  if (buyer.phone)
-    notifications.unshift({
-      userId: session.userId,
-      channel: 'sms',
-      templateKey: 'order.placed',
-      payload: { orderNo, totalPaise: quote.totals.totalPaise },
-      toAddress: buyer.phone,
-    });
-  if (notifications.length) await tx.insert(schema.notifications).values(notifications);
+  notices.unshift({
+    userId: session.userId,
+    templateKey: 'order.placed',
+    payload: { orderNo, totalPaise: quote.totals.totalPaise },
+    phone: buyer.phone,
+  });
+  await enqueueNotices(tx, notices);
   await writeAudit(tx, {
     actorType: ctx.actor.actorType,
     actorId: ctx.actor.actorId ?? null,

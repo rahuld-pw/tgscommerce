@@ -50,6 +50,16 @@ export const serverEnvSchema = z
     DELHIVERY_API_TOKEN: z.string().optional(),
     DELHIVERY_WEBHOOK_TOKEN: z.string().optional(),
     DELHIVERY_BASE_URL: z.url().optional(),
+    NOTIFY_SMS: z.enum(['fake', 'msg91', 'none']).default('fake'),
+    NOTIFY_WHATSAPP: z.enum(['fake', 'msg91', 'none']).default('none'),
+    NOTIFY_EMAIL: z.enum(['fake', 'resend', 'smtp', 'none']).default('fake'),
+    NOTIFY_PUSH: z.enum(['fake', 'expo', 'none']).default('fake'),
+    MSG91_AUTH_KEY: z.string().optional(),
+    MSG91_WHATSAPP_NUMBER: z.string().optional(),
+    RESEND_API_KEY: z.string().optional(),
+    SMTP_URL: z.string().optional(),
+    EMAIL_FROM: z.string().optional(),
+    EXPO_ACCESS_TOKEN: z.string().optional(),
     FAKE_OTP_CODE: z
       .string()
       .regex(/^\d{6}$/)
@@ -99,6 +109,29 @@ export const serverEnvSchema = z
           });
       }
     }
+    const notifyNeeds: [boolean, string, readonly (keyof typeof env)[]][] = [
+      [env.NOTIFY_SMS === 'msg91', 'NOTIFY_SMS=msg91', ['MSG91_AUTH_KEY']],
+      [
+        env.NOTIFY_WHATSAPP === 'msg91',
+        'NOTIFY_WHATSAPP=msg91',
+        ['MSG91_AUTH_KEY', 'MSG91_WHATSAPP_NUMBER'],
+      ],
+      [env.NOTIFY_EMAIL === 'resend', 'NOTIFY_EMAIL=resend', ['RESEND_API_KEY', 'EMAIL_FROM']],
+      [env.NOTIFY_EMAIL === 'smtp', 'NOTIFY_EMAIL=smtp', ['SMTP_URL', 'EMAIL_FROM']],
+    ];
+    for (const [on, label, keys] of notifyNeeds)
+      if (on)
+        for (const key of keys)
+          if (!env[key])
+            ctx.addIssue({ code: 'custom', path: [key], message: `required when ${label}` });
+    if (env.NODE_ENV === 'production' && !env.FAKE_AUTH_ALLOW_IN_PRODUCTION)
+      for (const key of ['NOTIFY_SMS', 'NOTIFY_WHATSAPP', 'NOTIFY_EMAIL', 'NOTIFY_PUSH'] as const)
+        if (env[key] === 'fake')
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: 'fake notifications are not allowed in production',
+          });
     const couriers = env.SHIPPING_PROVIDERS.split(',').map((x) => x.trim());
     const need: [string, readonly (keyof typeof env)[]][] = [
       ['shiprocket', ['SHIPROCKET_EMAIL', 'SHIPROCKET_PASSWORD', 'SHIPROCKET_WEBHOOK_TOKEN']],

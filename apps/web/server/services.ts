@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { AdminContext } from '@gk/core';
 import { createGeoProvider, type GeoProvider } from '@gk/geo';
 import type { SessionUser } from '@gk/auth';
+import { createNotifier, type Notifier } from '@gk/notifications';
 import { createPayments, type PaymentProvider } from '@gk/payments';
 import { createShipping, type Shipping } from '@gk/shipping';
 import { createStorage, type StorageProvider } from '@gk/storage';
@@ -16,6 +17,7 @@ const g = globalThis as unknown as {
   __gkStorage?: StorageProvider;
   __gkPayments?: PaymentProvider;
   __gkShipping?: Shipping;
+  __gkNotifier?: Notifier;
 };
 
 /** Repo root (holds pnpm-workspace.yaml); relative STORAGE_LOCAL_DIR resolves against it. */
@@ -46,6 +48,16 @@ export function payments(): PaymentProvider {
 export function shipping(): Shipping {
   g.__gkShipping ??= createShipping(env());
   return g.__gkShipping;
+}
+
+export function notifier(): Notifier {
+  g.__gkNotifier ??= createNotifier(env());
+  return g.__gkNotifier;
+}
+
+/** What the outbox sender needs (job `notifications-send`). */
+export function notifyDeps() {
+  return { notifier: notifier(), pepper: env().CODE_PEPPER, appUrl: env().APP_URL };
 }
 
 /** Admin-service context for the signed-in staff user (permissions are checked by the service). */

@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { createDb } from '@gk/db';
 import { startScheduler } from '@gk/jobs';
+import { createNotifier } from '@gk/notifications';
 import { createPayments } from '@gk/payments';
 import { createShipping } from '@gk/shipping';
 import { logger } from '@gk/logger';
@@ -21,6 +22,7 @@ if (!pepper || pepper.length < 32) throw new Error('CODE_PEPPER (32+ chars) is r
 const sessionSecret = process.env.SESSION_SECRET ?? '';
 let paymentsProvider: ReturnType<typeof createPayments> | undefined;
 let shippingProviders: ReturnType<typeof createShipping> | undefined;
+let notifier: ReturnType<typeof createNotifier> | undefined;
 const stop = await startScheduler({
   connectionString: url,
   db: handle.db,
@@ -35,6 +37,11 @@ const stop = await startScheduler({
       ...process.env,
       SESSION_SECRET: sessionSecret,
     })),
+  }),
+  notify: () => ({
+    notifier: (notifier ??= createNotifier(process.env)),
+    pepper,
+    appUrl: process.env.APP_URL ?? 'http://localhost:3000',
   }),
 });
 logger.info('worker started');

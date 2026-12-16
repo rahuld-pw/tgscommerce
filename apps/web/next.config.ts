@@ -26,8 +26,9 @@ const nextConfig: NextConfig = {
     '@gk/payments',
     '@gk/documents',
     '@gk/shipping',
+    '@gk/notifications',
   ],
-  serverExternalPackages: ['pino', 'postgres'],
+  serverExternalPackages: ['pino', 'postgres', 'nodemailer'],
   poweredByHeader: false,
   typedRoutes: true,
   async headers() {

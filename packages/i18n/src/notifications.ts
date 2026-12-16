@@ -1,0 +1,110 @@
+/**
+ * Default notification templates (English). The seed copies them into `notification_templates`;
+ * admins edit the live copies at /admin/notifications. Placeholders use `{{var}}` and are filled
+ * by the outbox sender at send time (`@gk/core` notifications/vars.ts):
+ * name, orderNo, shipmentNo, amount, storeName, collectBy, code, link.
+ *
+ * SMS bodies must match the DLT-registered text exactly; `dlt` is a placeholder template id to be
+ * replaced with the registered one (DECISIONS D-091). WhatsApp uses the `wa` template name.
+ */
+export interface DefaultTemplate {
+  key: string;
+  /** Promotional: needs marketing consent and is off until an admin enables it. */
+  marketing?: boolean;
+  subject: string;
+  sms: string;
+  /** Longer copy for email, WhatsApp and push; defaults to the SMS text. */
+  body?: string;
+  /** No push for one-time codes: lock screens would show them. */
+  push?: false;
+}
+
+export const NOTIFICATION_TEMPLATES: DefaultTemplate[] = [
+  {
+    key: 'order.placed',
+    subject: 'Order {{orderNo}} placed',
+    sms: 'Gurukulam Store: order {{orderNo}} is placed. Total Rs {{amount}}. Track it at {{link}}',
+    body: 'Hi {{name}}, thank you for your order {{orderNo}}. Total paid or payable: Rs {{amount}}. We will tell you as each part of it moves. Track it at {{link}}',
+  },
+  {
+    key: 'pickup.code',
+    subject: 'Pickup code for order {{orderNo}}',
+    sms: 'Gurukulam Store: your pickup code for order {{orderNo}} is {{code}}. Show it at {{storeName}} when you collect. Do not share it with anyone else.',
+    push: false,
+  },
+  {
+    key: 'pickup.reminder',
+    subject: 'Please collect order {{orderNo}}',
+    sms: 'Gurukulam Store: order {{orderNo}} is waiting at {{storeName}}. Please collect it by {{collectBy}} or it will be cancelled and refunded.',
+  },
+  {
+    key: 'delivery.otp',
+    subject: 'Delivery code for order {{orderNo}}',
+    sms: 'Gurukulam Store: share code {{code}} with the delivery agent only when you receive order {{orderNo}}.',
+    push: false,
+  },
+  {
+    key: 'refund.processed',
+    subject: 'Refund for order {{orderNo}}',
+    sms: 'Gurukulam Store: a refund of Rs {{amount}} for order {{orderNo}} has been processed. It may take 5-7 working days to reach you.',
+  },
+  {
+    key: 'shipment.ready_for_pickup',
+    subject: 'Order {{orderNo}} is ready for pickup',
+    sms: 'Gurukulam Store: order {{orderNo}} is ready at {{storeName}}. Collect it by {{collectBy}} with your pickup code. Details: {{link}}',
+  },
+  {
+    key: 'shipment.out_for_delivery',
+    subject: 'Order {{orderNo}} is out for delivery',
+    sms: 'Gurukulam Store: order {{orderNo}} is out for delivery today. Keep your delivery code ready. Details: {{link}}',
+  },
+  {
+    key: 'shipment.picked_up_by_courier',
+    subject: 'Order {{orderNo}} has shipped',
+    sms: 'Gurukulam Store: order {{orderNo}} has been handed to the courier. Track it at {{link}}',
+  },
+  {
+    key: 'shipment.ndr',
+    subject: 'Delivery attempt for order {{orderNo}} failed',
+    sms: 'Gurukulam Store: the courier could not deliver order {{orderNo}}. They will try again. Details: {{link}}',
+  },
+  {
+    key: 'shipment.rto_initiated',
+    subject: 'Order {{orderNo}} is returning to us',
+    sms: 'Gurukulam Store: order {{orderNo}} could not be delivered and is coming back to us. We will refund you once it arrives. Details: {{link}}',
+  },
+  {
+    key: 'shipment.delivered',
+    subject: 'Order {{orderNo}} delivered',
+    sms: 'Gurukulam Store: order {{orderNo}} has been delivered. Thank you for shopping with us. Details: {{link}}',
+  },
+  {
+    key: 'shipment.delivery_failed',
+    subject: 'We could not deliver order {{orderNo}}',
+    sms: 'Gurukulam Store: we could not deliver order {{orderNo}} today. We will contact you to arrange another attempt. Details: {{link}}',
+  },
+  {
+    key: 'shipment.rejected_at_door',
+    subject: 'Order {{orderNo}} was not accepted',
+    sms: 'Gurukulam Store: part of order {{orderNo}} was not accepted at delivery. Any refund due will be processed. Details: {{link}}',
+  },
+  {
+    key: 'shipment.cancelled',
+    subject: 'Part of order {{orderNo}} cancelled',
+    sms: 'Gurukulam Store: part of order {{orderNo}} has been cancelled. Any amount paid for it will be refunded. Details: {{link}}',
+  },
+  {
+    key: 'shipment.expired',
+    subject: 'Pickup for order {{orderNo}} expired',
+    sms: 'Gurukulam Store: order {{orderNo}} was not collected in time and has been cancelled. Your refund is on its way. Details: {{link}}',
+  },
+  {
+    key: 'promo.announcement',
+    marketing: true,
+    subject: 'News from Gurukulam Store',
+    sms: 'Gurukulam Store: {{message}} Shop at {{link}} . Reply STOP to opt out.',
+  },
+];
+
+/** Subject line used by the email wrapper when a template has none. */
+export const NOTIFICATION_BRAND = 'Gurukulam Store';

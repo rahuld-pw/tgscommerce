@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { AuthProvider } from '@gk/auth';
 import { type Database, eq, schema, sql } from '@gk/db';
+import { NOTIFICATION_TEMPLATES } from '@gk/i18n';
 import { logger } from '@gk/logger';
 import type { AppRole } from '@gk/validators';
 import { categories, kits, products } from './data/catalog';
@@ -701,6 +702,48 @@ export async function seed({
       .onConflictDoNothing();
   }
   say('pricing + settings seeded');
+
+  // ---------- Notification templates (never overwrite an admin's edits) ----------
+  const templateRows: (typeof schema.notificationTemplates.$inferInsert)[] = [];
+  for (const t of NOTIFICATION_TEMPLATES) {
+    const slug = t.key.replace(/\./g, '_');
+    const long = t.body ?? t.sms;
+    const common = { key: t.key, locale: 'en', marketing: !!t.marketing, active: !t.marketing };
+    templateRows.push(
+      // DLT template ids are placeholders until the real ones are registered (DECISIONS D-091).
+      {
+        ...common,
+        id: sid(`tpl:${t.key}:sms`),
+        channel: 'sms',
+        body: t.sms,
+        providerTemplateId: `DLT-${slug}`,
+      },
+      {
+        ...common,
+        id: sid(`tpl:${t.key}:whatsapp`),
+        channel: 'whatsapp',
+        body: long,
+        providerTemplateId: `gk_${slug}`,
+      },
+      {
+        ...common,
+        id: sid(`tpl:${t.key}:email`),
+        channel: 'email',
+        subject: t.subject,
+        body: long,
+      },
+    );
+    if (t.push !== false)
+      templateRows.push({
+        ...common,
+        id: sid(`tpl:${t.key}:push`),
+        channel: 'push',
+        subject: t.subject,
+        body: long,
+      });
+  }
+  await db.insert(schema.notificationTemplates).values(templateRows).onConflictDoNothing();
+  say(`notification templates: ${templateRows.length}`);
 
   return { locations: locations.length, skus: skuCount, kits: kits.length, users };
 }

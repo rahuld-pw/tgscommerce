@@ -1,6 +1,7 @@
 import { type Database, schema, sql, writeAudit } from '@gk/db';
 import { logger } from '@gk/logger';
 import { DomainError } from '../errors';
+import { enqueueNotices } from '../notifications/enqueue';
 import type { FulfilmentDeps, FxContext } from './context';
 import type { OrderRow } from './transition';
 
@@ -205,15 +206,15 @@ async function settleRefund(tx: Executor, refundId: string) {
     })
     .from(schema.orders)
     .where(sql`${schema.orders.id} = ${r.orderId}`);
-  const phone = (o?.address as { phone?: string } | null)?.phone;
-  if (o && phone)
-    await tx.insert(schema.notifications).values({
-      userId: o.userId,
-      channel: 'sms',
-      templateKey: 'refund.processed',
-      payload: { orderNo: o.orderNo, refundId: r.id, amountPaise: r.amountPaise },
-      toAddress: phone,
-    });
+  if (o)
+    await enqueueNotices(tx, [
+      {
+        userId: o.userId,
+        templateKey: 'refund.processed',
+        payload: { orderNo: o.orderNo, refundId: r.id, amountPaise: r.amountPaise },
+        phone: (o.address as { phone?: string } | null)?.phone,
+      },
+    ]);
 }
 
 /** A return is `refunded` once its goods are in (or never left) and its refunds are all paid. */

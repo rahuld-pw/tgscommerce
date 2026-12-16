@@ -24,6 +24,9 @@ export const profiles = pgTable('profiles', {
   defaultAddressId: uuid('default_address_id'),
   marketingSmsConsent: boolean('marketing_sms_consent').notNull().default(false),
   whatsappConsent: boolean('whatsapp_consent').notNull().default(false),
+  /** Order updates by email / push; on by default, the customer can turn them off. */
+  emailUpdates: boolean('email_updates').notNull().default(true),
+  pushUpdates: boolean('push_updates').notNull().default(true),
   consentUpdatedAt: tstz('consent_updated_at'),
   isBlocked: boolean('is_blocked').notNull().default(false),
   ...timestamps(),

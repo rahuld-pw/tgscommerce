@@ -39,6 +39,8 @@ export const notificationTemplates = pgTable(
     subject: text('subject'),
     body: text('body').notNull(),
     providerTemplateId: text('provider_template_id'),
+    /** Promotional message: needs marketing consent (D-092). */
+    marketing: boolean('marketing').notNull().default(false),
     active: boolean('active').notNull().default(true),
     ...timestamps(),
   },
@@ -60,10 +62,15 @@ export const notifications = pgTable(
     providerMessageId: text('provider_message_id'),
     error: text('error'),
     sentAt: tstz('sent_at'),
+    /** When the sender may next try this row (backoff, D-093). */
+    nextAttemptAt: tstz('next_attempt_at').notNull().defaultNow(),
+    /** Set while a sender works on the row; stale claims are retaken. */
+    claimedAt: tstz('claimed_at'),
     ...timestamps(),
   },
   (t) => [
     index('notifications_status_idx').on(t.status, t.createdAt),
+    index('notifications_due_idx').on(t.status, t.nextAttemptAt),
     index('notifications_user_idx').on(t.userId),
   ],
 );

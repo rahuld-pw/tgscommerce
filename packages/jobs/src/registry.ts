@@ -4,7 +4,9 @@ import {
   pollCourierTracking,
   reconcileInventory,
   retryRefunds,
+  sendOutbox,
   type FulfilmentDeps,
+  type SendOptions,
 } from '@gk/core';
 import type { Database } from '@gk/db';
 import { sql } from '@gk/db';
@@ -16,6 +18,8 @@ export interface JobContext {
   now: Date;
   /** Payments provider + code pepper for jobs that move orders or money (built lazily by the host). */
   fulfilment: () => FulfilmentDeps;
+  /** Notification providers, code pepper and public URL for the outbox sender (built lazily). */
+  notify: () => Pick<SendOptions, 'notifier' | 'pepper' | 'appUrl'>;
 }
 
 export interface JobDefinition {
@@ -28,7 +32,7 @@ export interface JobDefinition {
 }
 
 /**
- * All scheduled jobs. Phase 9 adds the notification outbox.
+ * All scheduled jobs.
  * Keep handlers idempotent: they may run twice (cron + retry).
  */
 export const jobs: JobDefinition[] = [
@@ -97,6 +101,17 @@ export const jobs: JobDefinition[] = [
       const res = await pollCourierTracking(deps, { now });
       if (res.checked) log.info(res, 'courier tracking polled');
       return res;
+    },
+  },
+  {
+    name: 'notifications-send',
+    cron: '* * * * *',
+    description:
+      'Delivers due outbox messages (SMS, WhatsApp, email, push) with retries and backoff (D-093).',
+    async run({ db, notify, now, log }) {
+      const res = await sendOutbox(db, { ...notify(), now, limit: 200 });
+      if (res.claimed) log.info(res, 'notifications sent');
+      return { ...res };
     },
   },
 ];

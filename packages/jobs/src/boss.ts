@@ -2,7 +2,7 @@ import { PgBoss } from 'pg-boss';
 import type { FulfilmentDeps } from '@gk/core';
 import type { Database } from '@gk/db';
 import { childLogger } from '@gk/logger';
-import { jobs } from './registry';
+import { type JobContext, jobs } from './registry';
 
 export const BUSINESS_TZ = 'Asia/Kolkata';
 
@@ -14,6 +14,7 @@ export async function startScheduler(opts: {
   connectionString: string;
   db: Database;
   fulfilment: () => FulfilmentDeps;
+  notify: JobContext['notify'];
 }): Promise<() => Promise<void>> {
   const log = childLogger({ component: 'scheduler' });
   const boss = new PgBoss({ connectionString: opts.connectionString, schema: 'pgboss' });
@@ -31,6 +32,7 @@ export async function startScheduler(opts: {
         log: jobLog,
         now: new Date(),
         fulfilment: opts.fulfilment,
+        notify: opts.notify,
       });
       jobLog.info({ ms: Date.now() - started, result }, 'job finished');
     });

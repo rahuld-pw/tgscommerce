@@ -15,6 +15,7 @@
   "dependencies": {
     "@gk/auth": "workspace:*",
     "@gk/db": "workspace:*",
+    "@gk/i18n": "workspace:*",
     "@gk/logger": "workspace:*",
     "@gk/validators": "workspace:*"
   },

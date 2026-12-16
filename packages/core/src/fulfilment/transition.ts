@@ -1,5 +1,6 @@
 import { schema, sql } from '@gk/db';
 import { DomainError, forbidden, notFound } from '../errors';
+import { enqueueNotices } from '../notifications/enqueue';
 import { applyMoves, type Move } from '../inventory/ledger';
 import { uuidArray } from '../sql';
 import { type FxContext, ledgerActor, rolesFor } from './context';
@@ -315,7 +316,7 @@ const NOTICES = new Set([
   'shipment.expired',
 ]);
 
-/** Queue an SMS for the customer (sent in Phase 9). Payloads never carry codes in clear. */
+/** Queue a customer notice on every channel they allow (outbox). Payloads never carry codes in clear. */
 export async function queueNotice(
   fx: FxContext,
   order: OrderRow,
@@ -325,22 +326,14 @@ export async function queueNotice(
   opts: { always?: boolean } = {},
 ) {
   if (!opts.always && !NOTICES.has(templateKey)) return;
-  const phone =
-    (order.addressSnapshot as { phone?: string } | null)?.phone ??
-    (
-      await fx.tx
-        .select({ phone: schema.profiles.phone })
-        .from(schema.profiles)
-        .where(sql`${schema.profiles.id} = ${order.userId}`)
-    )[0]?.phone;
-  if (!phone) return;
-  await fx.tx.insert(schema.notifications).values({
-    userId: order.userId,
-    channel: 'sms',
-    templateKey,
-    payload: { orderNo: order.orderNo, shipmentId: s.id, shipmentNo: s.shipmentNo, ...extra },
-    toAddress: phone,
-  });
+  await enqueueNotices(fx.tx, [
+    {
+      userId: order.userId,
+      templateKey,
+      payload: { orderNo: order.orderNo, shipmentId: s.id, shipmentNo: s.shipmentNo, ...extra },
+      phone: (order.addressSnapshot as { phone?: string } | null)?.phone,
+    },
+  ]);
 }
 
 /**

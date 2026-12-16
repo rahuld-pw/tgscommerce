@@ -20,3 +20,4 @@ export function getMessages(locale: string | undefined): Messages {
 export function format(template: string, values: Record<string, string | number> = {}): string {
   return template.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
 }
+export * from './notifications';
