@@ -164,3 +164,36 @@ export const authHandoffs = pgTable('auth_handoffs', {
   usedAt: tstz('used_at'),
   createdAt: createdAt(),
 });
+
+/**
+ * One-time login codes of the app auth provider (and the fake provider's email codes).
+ * `identifier` is `email:<address>` or `phone:<E.164>`; the code is HMAC-hashed with the pepper.
+ */
+export const loginOtps = pgTable('login_otps', {
+  identifier: text('identifier').primaryKey(),
+  codeHash: text('code_hash').notNull(),
+  expiresAt: tstz('expires_at').notNull(),
+  attempts: integer('attempts').notNull().default(0),
+  createdAt: createdAt(),
+});
+
+/** Staff passwords of the app auth provider (scrypt hashes). */
+export const userCredentials = pgTable('user_credentials', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => profiles.id, { onDelete: 'cascade' }),
+  passwordHash: text('password_hash').notNull(),
+  ...timestamps(),
+});
+
+/**
+ * Provider keys entered in admin (Integrations). `secretBox` is AES-256-GCM encrypted JSON of the
+ * integration's fields; it is decrypted only on the server to build providers (D-104).
+ */
+export const integrationSettings = pgTable('integration_settings', {
+  id: text('id').primaryKey(),
+  enabled: boolean('enabled').notNull().default(false),
+  secretBox: text('secret_box').notNull(),
+  updatedBy: uuid('updated_by').references(() => profiles.id, { onDelete: 'set null' }),
+  ...timestamps(),
+});

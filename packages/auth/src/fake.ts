@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { type Database, eq, schema, sql } from '@gk/db';
 import { logger } from '@gk/logger';
 import { hashPassword, hmacCode, randomDigits, safeEqualHex, verifyPassword } from './crypto';
+import { createOtpStore } from './otp-store';
 import { AuthError, type AuthProvider, type VerifiedIdentity } from './types';
 
 const OTP_TTL_SECONDS = 300;
@@ -20,6 +21,7 @@ export interface FakeAuthOptions {
  */
 export function createFakeAuthProvider(opts: FakeAuthOptions): AuthProvider {
   const { db, pepper } = opts;
+  const emailOtps = createOtpStore(db, pepper);
 
   async function findOrCreateByPhone(phone: string): Promise<VerifiedIdentity> {
     const existing = await db.query.profiles.findFirst({ where: eq(schema.profiles.phone, phone) });
@@ -71,6 +73,25 @@ export function createFakeAuthProvider(opts: FakeAuthOptions): AuthProvider {
       }
       await db.delete(schema.devOtps).where(eq(schema.devOtps.phone, phone));
       return findOrCreateByPhone(phone);
+    },
+
+    async requestEmailOtp(email) {
+      const code = await emailOtps.issue(`email:${email}`, opts.fixedOtp);
+      logger.warn({ email: email.slice(0, 2) }, `[fake-auth] OTP for ${email}: ${code}`);
+    },
+
+    async verifyEmailOtp(email, otp) {
+      await emailOtps.consume(`email:${email}`, otp);
+      const existing = await db.query.profiles.findFirst({
+        where: eq(schema.profiles.email, email),
+      });
+      if (existing) return { userId: existing.id, phone: existing.phone, email };
+      const [row] = await db
+        .insert(schema.profiles)
+        .values({ id: randomUUID(), email })
+        .onConflictDoUpdate({ target: schema.profiles.email, set: { updatedAt: sql`now()` } })
+        .returning();
+      return { userId: row!.id, phone: row!.phone, email };
     },
 
     async signInWithPassword(email, password) {

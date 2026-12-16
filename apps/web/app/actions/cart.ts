@@ -147,7 +147,7 @@ export async function startCheckoutAction(
   let target: string;
   try {
     const expected = int(fd, 'expectedTotalPaise');
-    const state = await startCheckout(checkoutDeps(), {
+    const state = await startCheckout(await checkoutDeps(), {
       userId: user.userId,
       addressId: s(fd, 'addressId') || null,
       paymentMode: s(fd, 'paymentMode') === 'cod' ? 'cod' : 'prepaid',
@@ -167,7 +167,9 @@ export async function startCheckoutAction(
 
 export async function cancelCheckoutAction(fd: FormData): Promise<void> {
   const user = await requireUser('/cart');
-  await cancelCheckout(checkoutDeps(), user.userId, s(fd, 'sessionId')).catch(() => undefined);
+  await cancelCheckout(await checkoutDeps(), user.userId, s(fd, 'sessionId')).catch(
+    () => undefined,
+  );
   revalidatePath('/', 'layout');
   redirect('/cart');
 }
@@ -181,7 +183,7 @@ export async function verifyPaymentAction(input: {
 }): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
   const user = await requireUser('/cart');
   try {
-    const r = await verifyCheckoutCallback(checkoutDeps(), user.userId, input);
+    const r = await verifyCheckoutCallback(await checkoutDeps(), user.userId, input);
     revalidatePath('/', 'layout');
     if (r.orderNo) return { ok: true, url: `/orders/${r.orderNo}?placed=1` };
     return { ok: true, url: `/checkout/pay/${r.sessionId}?refunded=1` };
@@ -197,7 +199,7 @@ export async function verifyPaymentAction(input: {
  */
 export async function fakePayAction(fd: FormData): Promise<void> {
   const user = await requireUser('/cart');
-  if (payments().name !== 'fake') throw new Error('fake payments are disabled');
+  if ((await payments()).name !== 'fake') throw new Error('fake payments are disabled');
   const sessionId = s(fd, 'sessionId');
   const providerOrderId = s(fd, 'providerOrderId');
   if (s(fd, 'outcome') === 'fail') {
@@ -211,7 +213,7 @@ export async function fakePayAction(fd: FormData): Promise<void> {
   );
   let url: string;
   try {
-    const r = await verifyCheckoutCallback(checkoutDeps(), user.userId, {
+    const r = await verifyCheckoutCallback(await checkoutDeps(), user.userId, {
       sessionId,
       providerOrderId,
       providerPaymentId,

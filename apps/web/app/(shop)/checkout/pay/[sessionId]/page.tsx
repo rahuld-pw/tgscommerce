@@ -22,7 +22,7 @@ export default async function PayPage({
   const user = await requireUser(`/checkout/pay/${sessionId}`);
   let state: CheckoutState;
   try {
-    state = await getCheckout(checkoutDeps(), user.userId, sessionId);
+    state = await getCheckout(await checkoutDeps(), user.userId, sessionId);
   } catch (e) {
     if (e instanceof DomainError && e.code === 'not_found') notFound();
     throw e;

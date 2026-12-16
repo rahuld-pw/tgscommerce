@@ -15,7 +15,7 @@ export async function GET(
   const { shipmentId } = await ctx.params;
   if (!uuidSchema.safeParse(shipmentId).success) return apiError(404, 'not_found');
   try {
-    const { pdf, awb } = await courierLabel(fulfilmentDeps(), await fulfilmentActor(user), {
+    const { pdf, awb } = await courierLabel(await fulfilmentDeps(), await fulfilmentActor(user), {
       shipmentId,
     });
     return new Response(Buffer.from(pdf), {

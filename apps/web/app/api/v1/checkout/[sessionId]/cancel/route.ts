@@ -14,7 +14,7 @@ export async function POST(
   const { sessionId } = await ctx.params;
   if (!uuidSchema.safeParse(sessionId).success) return apiError(404, 'not_found');
   try {
-    await cancelCheckout(checkoutDeps(), user.userId, sessionId);
+    await cancelCheckout(await checkoutDeps(), user.userId, sessionId);
     return new Response(null, { status: 204 });
   } catch (e) {
     return handleApiError(e);

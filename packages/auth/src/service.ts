@@ -10,7 +10,7 @@ import {
   sql,
   writeAudit,
 } from '@gk/db';
-import { phoneSchema, passwordLoginInput } from '@gk/validators';
+import { emailSchema, phoneSchema, passwordLoginInput } from '@gk/validators';
 import { SESSION_TTL_DAYS, signSessionToken, verifySessionToken } from './session';
 import {
   AuthError,
@@ -179,6 +179,33 @@ export function createAuthService(opts: AuthServiceOptions) {
                 provider.verifyPhoneOtp(parsed.data, otp),
               )
             : provider.verifyPhoneOtp(parsed.data, otp),
+      );
+      return issueSession(identity, info);
+    },
+
+    /** Email login code (customers and staff). Same limits as phone codes, keyed by address. */
+    async requestEmailOtp(rawEmail: string, info: ClientInfo = {}) {
+      const parsed = emailSchema.safeParse(rawEmail);
+      if (!parsed.success) throw new AuthError('invalid_email');
+      await limit(`otp:email:${parsed.data}`, LIMITS.otpPerPhone);
+      if (info.ip) await limit(`otp:ip:${info.ip}`, LIMITS.otpPerIp);
+      await provider.requestEmailOtp(parsed.data);
+      return { email: parsed.data };
+    },
+
+    async verifyEmailOtp(rawEmail: string, otp: string, info: ClientInfo = {}) {
+      const parsed = emailSchema.safeParse(rawEmail);
+      if (!parsed.success) throw new AuthError('invalid_email');
+      if (!/^\d{6}$/.test(otp)) throw new AuthError('invalid_otp');
+      const identity = await limitFailures(
+        `otp-verify:email:${parsed.data}`,
+        LIMITS.verifyPerPhone,
+        () =>
+          info.ip
+            ? limitFailures(`auth-fail:ip:${info.ip}`, LIMITS.failuresPerIp, () =>
+                provider.verifyEmailOtp(parsed.data, otp),
+              )
+            : provider.verifyEmailOtp(parsed.data, otp),
       );
       return issueSession(identity, info);
     },

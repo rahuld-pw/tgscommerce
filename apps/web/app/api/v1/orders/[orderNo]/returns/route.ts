@@ -14,7 +14,7 @@ export async function POST(req: Request, ctx: RouteContext<'/api/v1/orders/[orde
   const body = await parseJson(req, returnRequestSchema);
   if (body instanceof Response) return body;
   try {
-    const r = await requestReturn(fulfilmentDeps(), await fulfilmentActor(user), {
+    const r = await requestReturn(await fulfilmentDeps(), await fulfilmentActor(user), {
       orderNo,
       lines: body.lines,
       note: body.note ?? null,

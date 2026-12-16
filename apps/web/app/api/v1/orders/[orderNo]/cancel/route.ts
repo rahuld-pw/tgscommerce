@@ -16,7 +16,7 @@ export async function POST(req: Request, ctx: RouteContext<'/api/v1/orders/[orde
   const body = await parseJson(req, orderCancelRequestSchema);
   if (body instanceof Response) return body;
   try {
-    await cancelOrder(fulfilmentDeps(), await fulfilmentActor(user), {
+    await cancelOrder(await fulfilmentDeps(), await fulfilmentActor(user), {
       orderNo,
       reason: body.reason,
     });

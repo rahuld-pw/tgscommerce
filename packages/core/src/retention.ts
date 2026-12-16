@@ -53,6 +53,8 @@ const TARGETS = {
       select id from auth_handoffs where expires_at < ${cut('shortLived')} limit ${BATCH})`,
   devOtps: (cut: Cutoff) => sql`delete from dev_otps where ctid in (
       select ctid from dev_otps where expires_at < ${cut('shortLived')} limit ${BATCH})`,
+  loginOtps: (cut: Cutoff) => sql`delete from login_otps where identifier in (
+      select identifier from login_otps where expires_at < ${cut('shortLived')} limit ${BATCH})`,
   rateLimits: (cut: Cutoff) => sql`delete from rate_limits where ctid in (
       select ctid from rate_limits where window_start < ${cut('shortLived')} limit ${BATCH})`,
 } satisfies Record<string, (cut: Cutoff) => SQL>;

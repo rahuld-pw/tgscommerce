@@ -16,7 +16,11 @@ export const serverEnvSchema = z
     DATABASE_URL: z.string().min(1),
     DATABASE_URL_DIRECT: z.string().optional(),
     DATABASE_POOL_MAX: z.coerce.number().int().positive().default(10),
-    AUTH_PROVIDER: z.enum(['supabase', 'fake']).default('fake'),
+    AUTH_PROVIDER: z.enum(['app', 'supabase', 'fake']).default('fake'),
+    /** How customers log in: phone OTP, email OTP or either (staff can always use email). */
+    CUSTOMER_LOGIN: z.enum(['phone', 'email', 'both']).default('both'),
+    /** Optional key for provider keys saved in admin; derived from CODE_PEPPER when unset. */
+    SETTINGS_ENCRYPTION_KEY: z.string().min(32).optional(),
     SUPABASE_URL: z.url().optional(),
     SUPABASE_ANON_KEY: z.string().optional(),
     SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
@@ -56,6 +60,8 @@ export const serverEnvSchema = z
     NOTIFY_PUSH: z.enum(['fake', 'expo', 'none']).default('fake'),
     MSG91_AUTH_KEY: z.string().optional(),
     MSG91_WHATSAPP_NUMBER: z.string().optional(),
+    /** MSG91 flow id wrapping the DLT-approved login-code SMS (variable ##otp##). */
+    MSG91_OTP_TEMPLATE_ID: z.string().optional(),
     RESEND_API_KEY: z.string().optional(),
     SMTP_URL: z.string().optional(),
     EMAIL_FROM: z.string().optional(),

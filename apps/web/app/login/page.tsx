@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { currentUser } from '@/server/auth';
+import { env } from '@/server/env';
 import { t } from '@/lib/i18n';
 import { LoginForm } from './login-form';
 
@@ -11,5 +12,5 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
   const target =
     typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') ? next : '/account';
   if (await currentUser()) redirect(target as never);
-  return <LoginForm next={target} t={t.auth} />;
+  return <LoginForm next={target} t={t.auth} methods={env().CUSTOMER_LOGIN} />;
 }

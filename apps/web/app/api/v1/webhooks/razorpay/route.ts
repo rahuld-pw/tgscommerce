@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: Request) {
   const rawBody = await req.text();
   try {
-    const r = await handlePaymentWebhook(checkoutDeps(), {
+    const r = await handlePaymentWebhook(await checkoutDeps(), {
       rawBody,
       signature: req.headers.get('x-razorpay-signature'),
       eventIdHeader: req.headers.get('x-razorpay-event-id'),

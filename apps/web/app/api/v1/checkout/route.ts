@@ -14,7 +14,7 @@ export async function POST(req: Request) {
   try {
     const body = await parseJson(req, checkoutStartSchema);
     if (body instanceof Response) return body;
-    const state = await startCheckout(checkoutDeps(), {
+    const state = await startCheckout(await checkoutDeps(), {
       userId: user.userId,
       addressId: body.addressId ?? null,
       paymentMode: body.paymentMode,

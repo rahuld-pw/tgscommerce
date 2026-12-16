@@ -12,7 +12,7 @@ export async function GET(_req: Request, ctx: RouteContext<'/api/v1/checkout/[se
   const { sessionId } = await ctx.params;
   if (!uuidSchema.safeParse(sessionId).success) return apiError(404, 'not_found');
   try {
-    return NextResponse.json(await getCheckout(checkoutDeps(), user.userId, sessionId), {
+    return NextResponse.json(await getCheckout(await checkoutDeps(), user.userId, sessionId), {
       headers: { 'Cache-Control': 'private, no-store' },
     });
   } catch (e) {

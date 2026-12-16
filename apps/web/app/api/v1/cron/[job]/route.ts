@@ -31,12 +31,13 @@ async function run(req: Request, ctx: RouteContext<'/api/v1/cron/[job]'>) {
   const log = logger.child({ job: job.name, via: 'cron-route' });
   const started = Date.now();
   try {
+    const [fx, notify] = await Promise.all([fulfilmentDeps(), notifyDeps()]);
     const result = await job.run({
       db: db(),
       log,
       now: new Date(),
-      fulfilment: () => fulfilmentDeps(),
-      notify: () => notifyDeps(),
+      fulfilment: () => fx,
+      notify: () => notify,
     });
     log.info({ ms: Date.now() - started, result }, 'job finished');
     return Response.json({ job: job.name, ok: true, result: result ?? null });

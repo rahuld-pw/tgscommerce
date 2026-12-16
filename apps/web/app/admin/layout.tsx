@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import { PanelShell } from '@/components/panel-shell';
 import { t } from '@/lib/i18n';
+import { isSuperAdmin } from '@gk/auth';
 import { requirePanel } from '@/server/auth';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
-  await requirePanel('admin', '/admin');
+  const user = await requirePanel('admin', '/admin');
   return (
     <PanelShell
       title={t.nav.admin}
@@ -30,6 +31,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         { href: '/admin/import', label: t.admin.importExport },
         { href: '/admin/notifications', label: t.notify.title },
         { href: '/admin/audit', label: t.audit.title },
+        ...(isSuperAdmin(user)
+          ? [{ href: '/admin/integrations', label: t.integrations.title }]
+          : []),
       ]}
     >
       {children}

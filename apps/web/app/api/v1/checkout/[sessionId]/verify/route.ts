@@ -15,7 +15,10 @@ export async function POST(req: Request, ctx: RouteContext<'/api/v1/checkout/[se
   try {
     const body = await parseJson(req, checkoutVerifySchema);
     if (body instanceof Response) return body;
-    const r = await verifyCheckoutCallback(checkoutDeps(), user.userId, { sessionId, ...body });
+    const r = await verifyCheckoutCallback(await checkoutDeps(), user.userId, {
+      sessionId,
+      ...body,
+    });
     return NextResponse.json(r, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (e) {
     return handleApiError(e);

@@ -12,8 +12,16 @@ export default defineConfig({
   reporter: process.env.CI ? 'github' : 'list',
   use: { baseURL: 'http://localhost:3100', trace: 'off' },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile', use: { ...devices['Pixel 7'] } },
+    // Each project gets its own client IP (X-Real-IP, as the proxy sends it), so per-IP login
+    // limits apply per project instead of to the whole suite.
+    {
+      name: 'desktop',
+      use: { ...devices['Desktop Chrome'], extraHTTPHeaders: { 'x-real-ip': '198.51.100.1' } },
+    },
+    {
+      name: 'mobile',
+      use: { ...devices['Pixel 7'], extraHTTPHeaders: { 'x-real-ip': '198.51.100.2' } },
+    },
   ],
   webServer: {
     command: 'pnpm exec next start --port 3100',

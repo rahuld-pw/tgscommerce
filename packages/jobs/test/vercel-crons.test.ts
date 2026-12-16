@@ -2,10 +2,18 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { jobs } from '../src/registry';
 
-/** Vercel Cron runs in UTC; the registry is in IST (UTC+5:30). Both must fire at the same times. */
-const vercel = JSON.parse(
-  readFileSync(new URL('../../../apps/web/vercel.json', import.meta.url), 'utf8'),
-) as { crons: { path: string; schedule: string }[] };
+/**
+ * Vercel Cron runs in UTC; the registry is in IST (UTC+5:30). `vercel.pro.json` must fire at the
+ * same times as the worker. `vercel.json` is either the same, or the Hobby variant (Hobby allows
+ * one run a day per cron): each job once a day, at a time the worker also runs it (D-105).
+ */
+type VercelConfig = { crons: { path: string; schedule: string }[] };
+const read = (name: string) =>
+  JSON.parse(
+    readFileSync(new URL(`../../../apps/web/${name}`, import.meta.url), 'utf8'),
+  ) as VercelConfig;
+const pro = read('vercel.pro.json');
+const vercel = read('vercel.json');
 
 function field(expr: string, max: number): number[] {
   const out: number[] = [];
@@ -34,17 +42,30 @@ function minutesUtc(cron: string, offsetMin: number): number[] {
   return [...set].sort((a, b) => a - b);
 }
 
-describe('vercel.json crons', () => {
-  it('has one entry per job, firing at the same times as the worker schedule', () => {
-    expect(vercel.crons.map((c) => c.path).sort()).toEqual(
-      jobs.map((j) => `/api/v1/cron/${j.name}`).sort(),
-    );
-    for (const job of jobs) {
-      const entry = vercel.crons.find((c) => c.path === `/api/v1/cron/${job.name}`)!;
-      expect([job.name, minutesUtc(entry.schedule, 0)]).toEqual([
+const paths = (c: VercelConfig) => c.crons.map((x) => x.path).sort();
+const entry = (c: VercelConfig, job: string) =>
+  c.crons.find((x) => x.path === `/api/v1/cron/${job}`)!;
+
+describe('vercel crons', () => {
+  it('vercel.pro.json has one entry per job, at the same times as the worker schedule', () => {
+    expect(paths(pro)).toEqual(jobs.map((j) => `/api/v1/cron/${j.name}`).sort());
+    for (const job of jobs)
+      expect([job.name, minutesUtc(entry(pro, job.name).schedule, 0)]).toEqual([
         job.name,
         minutesUtc(job.cron, 330),
       ]);
+  });
+
+  it('vercel.json is the Pro schedule or the once-a-day Hobby variant of it', () => {
+    expect(paths(vercel)).toEqual(paths(pro));
+    const same = vercel.crons.every(
+      (c) => c.schedule === pro.crons.find((p) => p.path === c.path)!.schedule,
+    );
+    if (same) return;
+    for (const job of jobs) {
+      const runs = minutesUtc(entry(vercel, job.name).schedule, 0);
+      expect([job.name, runs.length]).toEqual([job.name, 1]);
+      expect(minutesUtc(job.cron, 330)).toContain(runs[0]);
     }
   });
 });

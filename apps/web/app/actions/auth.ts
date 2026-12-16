@@ -13,8 +13,9 @@ import { mergeCartAfterLogin } from '@/server/cart';
 import { t } from '@/lib/i18n';
 
 export interface ActionState {
-  step?: 'phone' | 'otp';
+  step?: 'phone' | 'email' | 'otp';
   phone?: string;
+  email?: string;
   error?: string;
   info?: string;
 }
@@ -24,6 +25,10 @@ const messageFor = (err: unknown): string => {
     switch (err.code) {
       case 'invalid_phone':
         return t.auth.invalidPhone;
+      case 'invalid_email':
+        return t.auth.invalidEmail;
+      case 'provider_error':
+        return t.auth.codeNotSent;
       case 'invalid_otp':
         return t.auth.invalidOtp;
       case 'invalid_credentials':
@@ -60,6 +65,41 @@ export async function verifyOtpAction(prev: ActionState, form: FormData): Promis
   try {
     const phone = String(form.get('phone') ?? prev.phone ?? '');
     const session = await authService().verifyOtp(phone, String(form.get('otp') ?? ''), {
+      ...(await clientInfo()),
+      client: 'web',
+    });
+    await setSessionCookie(session.token, session.expiresAt);
+    await mergeCartAfterLogin(session.user.userId);
+    target = safeNext(form.get('next'));
+  } catch (err) {
+    return { ...prev, step: 'otp', error: messageFor(err) };
+  }
+  redirect(target as never);
+}
+
+export async function requestEmailOtpAction(
+  _prev: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  try {
+    const { email } = await authService().requestEmailOtp(
+      String(form.get('email') ?? ''),
+      await clientInfo(),
+    );
+    return { step: 'otp', email, info: t.auth.emailOtpSent.replace('{email}', email) };
+  } catch (err) {
+    return { step: 'email', error: messageFor(err) };
+  }
+}
+
+export async function verifyEmailOtpAction(
+  prev: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  let target: string;
+  try {
+    const email = String(form.get('email') ?? prev.email ?? '');
+    const session = await authService().verifyEmailOtp(email, String(form.get('otp') ?? ''), {
       ...(await clientInfo()),
       client: 'web',
     });

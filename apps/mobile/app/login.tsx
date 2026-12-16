@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Button, Chips, ErrorBox, Field, Muted, Notice, Screen } from '../components/ui';
 import { api, call, errorText } from '../lib/api';
@@ -9,9 +9,12 @@ import { useSession, type AppUser } from '../lib/session';
 
 export default function Login() {
   const { signIn } = useSession();
-  const [tab, setTab] = useState<'customer' | 'staff'>('customer');
+  const [tab, setTab] = useState<'customer' | 'email' | 'staff'>('customer');
+  const [methods, setMethods] = useState<'phone' | 'email' | 'both'>('both');
   const [phone, setPhone] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [emailSentTo, setEmailSentTo] = useState<string | null>(null);
+  const [code, setCode] = useState('');
   const [otp, setOtp] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -30,6 +33,19 @@ export default function Login() {
     }
   };
 
+  // Which customer logins the server offers (phone, email or both).
+  useEffect(() => {
+    api
+      .GET('/auth/methods')
+      .then((r) => {
+        const m = r.data?.customer;
+        if (!m) return;
+        setMethods(m);
+        if (m === 'email') setTab('email');
+      })
+      .catch(() => undefined);
+  }, []);
+
   const finish = async (r: { token: string; user: unknown }) => {
     const u = r.user as AppUser;
     await signIn(r.token, u);
@@ -42,8 +58,13 @@ export default function Login() {
     <Screen>
       <Chips
         options={[
-          { value: 'customer', label: t.mobile.login.customer },
-          { value: 'staff', label: t.auth.staffLogin },
+          ...(methods !== 'email'
+            ? [{ value: 'customer' as const, label: t.mobile.login.customer }]
+            : []),
+          ...(methods !== 'phone'
+            ? [{ value: 'email' as const, label: t.mobile.login.email }]
+            : []),
+          { value: 'staff' as const, label: t.auth.staffLogin },
         ]}
         value={tab}
         onChange={(v) => {
@@ -106,6 +127,69 @@ export default function Login() {
                   if (!p) throw new Error(t.auth.invalidPhone);
                   const r = await call(api.POST('/auth/otp/request', { body: { phone: p } }));
                   setSentTo(r.phone);
+                })
+              }
+            />
+          </View>
+        )
+      ) : tab === 'email' ? (
+        emailSentTo ? (
+          <View className="gap-3">
+            <Notice message={format(t.auth.emailOtpSent, { email: emailSentTo })} />
+            <Field
+              label={t.auth.otpLabel}
+              value={code}
+              onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))}
+              keyboardType="number-pad"
+              textContentType="oneTimeCode"
+              autoFocus
+            />
+            <Button
+              title={t.auth.verify}
+              busy={busy}
+              disabled={code.length !== 6}
+              onPress={() =>
+                void run(async () =>
+                  finish(
+                    await call(
+                      api.POST('/auth/email-otp/verify', {
+                        body: { email: emailSentTo, otp: code },
+                      }),
+                    ),
+                  ),
+                )
+              }
+            />
+            <Button
+              title={t.auth.useAnotherAddress}
+              variant="ghost"
+              onPress={() => {
+                setEmailSentTo(null);
+                setCode('');
+              }}
+            />
+          </View>
+        ) : (
+          <View className="gap-3">
+            <Muted>{t.mobile.login.introEmail}</Muted>
+            <Field
+              label={t.auth.emailLabel}
+              hint={t.auth.emailHint}
+              value={email}
+              onChangeText={setEmail}
+              autoCapitalize="none"
+              keyboardType="email-address"
+              autoComplete="email"
+            />
+            <Button
+              title={t.auth.sendOtp}
+              busy={busy}
+              onPress={() =>
+                void run(async () => {
+                  const r = await call(
+                    api.POST('/auth/email-otp/request', { body: { email: email.trim() } }),
+                  );
+                  setEmailSentTo(r.email);
                 })
               }
             />

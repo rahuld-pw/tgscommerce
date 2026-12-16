@@ -85,7 +85,14 @@ const CLASSES = {
     'webhook_events',
   ],
   /** Server-only tables with RLS on and no policy at all. */
-  internal: ['dev_credentials', 'dev_otps', 'rate_limits'],
+  internal: [
+    'dev_credentials',
+    'dev_otps',
+    'integration_settings',
+    'login_otps',
+    'rate_limits',
+    'user_credentials',
+  ],
 } as const;
 type Class = keyof typeof CLASSES;
 const classOf = new Map<string, Class>(
@@ -143,12 +150,23 @@ async function attempt(tx: Tx, q: ReturnType<typeof sql>): Promise<number | 'den
   }
 }
 
-const count = async (tx: Tx, table: string, where = sql`true`) =>
-  (
-    (await tx.execute(
-      sql`select count(*)::int as n from ${sql.identifier(table)} where ${where}`,
-    )) as unknown as { n: number }[]
-  )[0]!.n;
+/** Rows the role can see; a table the role may not read at all (no grant) counts as 0. */
+const count = async (tx: Tx, table: string, where = sql`true`): Promise<number> => {
+  try {
+    // A savepoint, so a permission error does not abort the surrounding transaction.
+    return await tx.transaction(
+      async (sp) =>
+        (
+          (await sp.execute(
+            sql`select count(*)::int as n from ${sql.identifier(table)} where ${where}`,
+          )) as unknown as { n: number }[]
+        )[0]!.n,
+    );
+  } catch (e) {
+    if ((e as { cause?: { code?: string } }).cause?.code === '42501') return 0;
+    throw e;
+  }
+};
 
 async function userByEmail(email: string) {
   const [u] = (await db.execute(

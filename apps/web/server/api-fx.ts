@@ -26,7 +26,7 @@ export async function fxRoute(fn: (c: FxCall) => Promise<unknown>): Promise<Resp
   try {
     const data = await fn({
       user,
-      deps: fulfilmentDeps(),
+      deps: await fulfilmentDeps(),
       actor: await fulfilmentActor(user),
       ctx: () => adminContext(user),
     });

@@ -189,3 +189,15 @@ describe('mobile → web handoff', () => {
     expect(await service.redeemHandoff('short')).toBeNull();
   });
 });
+
+describe('fake provider: email OTP', () => {
+  it('accepts the fixed code once', async () => {
+    const addr = `fake.email${Date.now()}@example.com`;
+    await service.requestEmailOtp(addr);
+    const s = await service.verifyEmailOtp(addr, '246810');
+    expect(s.user.email).toBe(addr);
+    await expect(service.verifyEmailOtp(addr, '246810')).rejects.toMatchObject({
+      code: 'invalid_otp',
+    });
+  });
+});

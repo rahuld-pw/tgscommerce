@@ -16,8 +16,11 @@ export default async function globalSetup() {
     await h.db.execute(
       sql`delete from rate_limits
           where key like '%:ip:127.0.0.1' or key like '%:ip:::1' or key like '%:ip:::ffff:127.0.0.1'
+             or key like '%:ip:198.51.100.%'
              or key like 'pickup-lookup:%'`,
     );
+    // Integration settings saved by an earlier run would switch providers away from the fakes.
+    await h.db.execute(sql`delete from integration_settings`);
     // Orders from earlier runs keep their stock held; top up what the flows buy so reruns work
     // (shirts at the North store for pickup/own delivery, at the warehouse for couriers).
     // Through a ledger row, so levels still rebuild from the ledger.

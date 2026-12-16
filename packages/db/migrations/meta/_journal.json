@@ -120,6 +120,13 @@
       "when": 1797403623995,
       "tag": "0016_perf_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797413714402,
+      "tag": "0017_auth_integrations",
+      "breakpoints": true
     }
   ]
 }

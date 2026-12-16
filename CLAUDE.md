@@ -125,6 +125,9 @@ Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 5
 - Errors: Sentry only when `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` are set (`instrumentation.ts`, `instrumentation-client.ts`, tunnel `/api/monitoring`); scrub with `@gk/logger/scrub`. Report caught errors with `reportError()` (`server/report-error.ts`).
 - Retention: `purgeExpiredData` (`packages/core/src/retention.ts`, job `data-retention`); periods in `docs/DATA-RETENTION.md`. Legal pages `/privacy`, `/terms` (strings `t.legal`, business details from `LEGAL_*` / `SUPPORT_*` env).
 - Deploy: `deploy/README.md`. Vercel: `apps/web/vercel.json` (crons in UTC must match the IST worker schedule; `packages/jobs/test/vercel-crons.test.ts`). VPS: `deploy/vps/` (compose, `setup.sh`, `deploy.sh <tag>|rollback`, `backup.sh`, `restore.sh drill`), workflow `.github/workflows/deploy-vps.yml`. A new job needs a `vercel.json` cron too.
+- Login (D-104): `AUTH_PROVIDER=app` (codes in `login_otps`, staff passwords in `user_credentials`, codes sent at once by `deliverLoginCode` in `server/auth.ts`). `CUSTOMER_LOGIN=phone|email|both`; email codes via `requestEmailOtp`/`verifyEmailOtp` (web form, REST `/auth/email-otp/*`, `/auth/methods`, app login).
+- Provider keys (D-104): Admin → Integrations (`packages/core/src/integrations`, super admin, AES-GCM in `integration_settings`). Never build payments/shipping/notifier from env directly: web uses `await providers()` / `await payments()` etc. (`server/services.ts`), `await checkoutDeps()` / `await fulfilmentDeps()`; the worker refreshes from `integrationEnv` every 30 s. A new provider key = a field in `INTEGRATIONS`.
+- Vercel crons (D-105): `vercel.json` = Hobby (daily), `vercel.pro.json` = full schedule.
 - Staff accounts in production: `pnpm --filter @gk/seed staff:grant <email|+91phone> <role> [locationCode]` (audited); never run the seed there.
 
 ## Non-negotiable domain rules

@@ -9,11 +9,15 @@ export interface VerifiedIdentity {
 }
 
 export interface AuthProvider {
-  readonly name: 'supabase' | 'fake';
+  readonly name: 'supabase' | 'fake' | 'app';
   /** Send a one-time code to an E.164 phone number. */
   requestPhoneOtp(phone: string): Promise<void>;
   /** Verify the code; throws AuthError('invalid_otp') on mismatch or expiry. */
   verifyPhoneOtp(phone: string, otp: string): Promise<VerifiedIdentity>;
+  /** Send a one-time code to an email address (lowercased). */
+  requestEmailOtp(email: string): Promise<void>;
+  /** Verify an emailed code; throws AuthError('invalid_otp') on mismatch or expiry. */
+  verifyEmailOtp(email: string, otp: string): Promise<VerifiedIdentity>;
   /** Staff login; throws AuthError('invalid_credentials'). */
   signInWithPassword(email: string, password: string): Promise<VerifiedIdentity>;
   /** Admin: create (or fetch) a user with email/password and/or phone. Used by seeds and user admin. */
@@ -40,6 +44,7 @@ export interface SessionUser {
 
 export type AuthErrorCode =
   | 'invalid_phone'
+  | 'invalid_email'
   | 'invalid_otp'
   | 'invalid_credentials'
   | 'rate_limited'

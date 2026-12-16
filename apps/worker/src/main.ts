@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { integrationEnv } from '@gk/core';
 import { createDb } from '@gk/db';
 import { startScheduler } from '@gk/jobs';
 import { createNotifier } from '@gk/notifications';
@@ -35,26 +36,47 @@ const handle = createDb(url, { max: 4 });
 const pepper = process.env.CODE_PEPPER;
 if (!pepper || pepper.length < 32) throw new Error('CODE_PEPPER (32+ chars) is required');
 const sessionSecret = process.env.SESSION_SECRET ?? '';
-let paymentsProvider: ReturnType<typeof createPayments> | undefined;
-let shippingProviders: ReturnType<typeof createShipping> | undefined;
-let notifier: ReturnType<typeof createNotifier> | undefined;
+type Built = {
+  version: string;
+  payments: ReturnType<typeof createPayments>;
+  shipping: ReturnType<typeof createShipping>;
+  notifier: ReturnType<typeof createNotifier>;
+};
+let built: Built | undefined;
+
+/** Providers from the env plus the keys saved in Admin → Integrations (D-104). */
+async function refreshProviders() {
+  const { env, version } = await integrationEnv(handle.db, {
+    ...process.env,
+    CODE_PEPPER: pepper!,
+    SESSION_SECRET: sessionSecret,
+  });
+  if (built?.version === version) return;
+  built = {
+    version,
+    payments: createPayments({ ...env, SESSION_SECRET: sessionSecret }),
+    shipping: createShipping({ ...env, SESSION_SECRET: sessionSecret }),
+    notifier: createNotifier(env),
+  };
+  logger.info({ version: version || 'env only' }, 'providers ready');
+}
+await refreshProviders();
+const refresher = setInterval(() => {
+  refreshProviders().catch((err) => logger.error({ err }, 'provider refresh failed'));
+}, 30_000);
+refresher.unref();
+
 const stop = await startScheduler({
   connectionString: url,
   db: handle.db,
   fulfilment: () => ({
     db: handle.db,
-    payments: (paymentsProvider ??= createPayments({
-      ...process.env,
-      SESSION_SECRET: sessionSecret,
-    })),
+    payments: built!.payments,
     pepper,
-    shipping: (shippingProviders ??= createShipping({
-      ...process.env,
-      SESSION_SECRET: sessionSecret,
-    })),
+    shipping: built!.shipping,
   }),
   notify: () => ({
-    notifier: (notifier ??= createNotifier(process.env)),
+    notifier: built!.notifier,
     pepper,
     appUrl: process.env.APP_URL ?? 'http://localhost:3000',
   }),

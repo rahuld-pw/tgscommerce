@@ -23,8 +23,13 @@ import { env } from './env';
 import { payments, shipping, storage } from './services';
 import { reportError } from './report-error';
 
-export function fulfilmentDeps(): FulfilmentDeps {
-  return { db: db(), payments: payments(), pepper: env().CODE_PEPPER, shipping: shipping() };
+export async function fulfilmentDeps(): Promise<FulfilmentDeps> {
+  return {
+    db: db(),
+    payments: await payments(),
+    pepper: env().CODE_PEPPER,
+    shipping: await shipping(),
+  };
 }
 
 export type UserActor = FulfilmentActor & { kind: 'user' };
@@ -65,7 +70,7 @@ export async function runFx(
       : await requireAnyPanel(Array.isArray(who) ? who : [who]);
   const actor = await fulfilmentActor(user);
   try {
-    const message = (await fn(fulfilmentDeps(), actor)) ?? 'Saved';
+    const message = (await fn(await fulfilmentDeps(), actor)) ?? 'Saved';
     for (const p of [...revalidate, '/store', '/agent', '/admin']) revalidatePath(p, 'layout');
     return { ok: true, message, at: Date.now() };
   } catch (e) {
@@ -114,10 +119,11 @@ export async function courierPanelData(
 ): Promise<{ options: CourierOptions | null; simulate: boolean }> {
   const e = env();
   const simulate =
-    !!shipping().get('fake') && (e.NODE_ENV !== 'production' || !!e.FAKE_AUTH_ALLOW_IN_PRODUCTION);
+    !!(await shipping()).get('fake') &&
+    (e.NODE_ENV !== 'production' || !!e.FAKE_AUTH_ALLOW_IN_PRODUCTION);
   if (v.mode !== 'courier' || v.status !== 'ready_to_ship') return { options: null, simulate };
   try {
-    const options = await courierOptions(fulfilmentDeps(), await fulfilmentActor(user), {
+    const options = await courierOptions(await fulfilmentDeps(), await fulfilmentActor(user), {
       shipmentId: v.id,
     });
     return { options, simulate };

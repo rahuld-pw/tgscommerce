@@ -47,6 +47,7 @@ export async function requireApiUser(): Promise<SessionUser | Response> {
 
 const AUTH_STATUS: Record<string, number> = {
   invalid_phone: 422,
+  invalid_email: 422,
   invalid_otp: 401,
   invalid_credentials: 401,
   rate_limited: 429,

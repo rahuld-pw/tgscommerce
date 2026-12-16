@@ -44,6 +44,25 @@ export function createSupabaseAuthProvider(opts: SupabaseAuthOptions): AuthProvi
       return toIdentity(data.user);
     },
 
+    async requestEmailOtp(email) {
+      // The Supabase email template must show {{ .Token }} (a code, not only a magic link).
+      const { error } = await anon.auth.signInWithOtp({
+        email,
+        options: { shouldCreateUser: true },
+      });
+      if (error)
+        throw new AuthError(
+          error.status === 429 ? 'rate_limited' : 'provider_error',
+          error.message,
+        );
+    },
+
+    async verifyEmailOtp(email, otp) {
+      const { data, error } = await anon.auth.verifyOtp({ email, token: otp, type: 'email' });
+      if (error || !data.user) throw new AuthError('invalid_otp', error?.message);
+      return toIdentity(data.user);
+    },
+
     async signInWithPassword(email, password) {
       const { data, error } = await anon.auth.signInWithPassword({ email, password });
       if (error || !data.user) throw new AuthError('invalid_credentials', error?.message);

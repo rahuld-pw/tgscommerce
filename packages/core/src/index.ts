@@ -47,3 +47,4 @@ export * from './fulfilment/queries';
 export * from './reports';
 export * from './reports/audit';
 export * from './reports/dashboard';
+export * from './integrations';

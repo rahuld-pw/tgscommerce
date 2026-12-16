@@ -1,4 +1,5 @@
 import 'server-only';
+import { randomUUID } from 'node:crypto';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
@@ -10,20 +11,51 @@ import {
   clientIpFromHeaders,
   createAuthService,
   hasAnyRole,
+  type OtpDelivery,
   panelAccess,
 } from '@gk/auth';
+import { logger } from '@gk/logger';
 import type { AppRole } from '@gk/validators';
+import { t } from '@/lib/i18n';
 import { db } from './db';
 import { env } from './env';
+import { providers } from './services';
 
 const g = globalThis as unknown as { __gkAuth?: AuthService };
+
+/**
+ * Login codes of the app auth provider go out at once through the email / SMS sender that
+ * Admin → Integrations (or the env) configures; never through the outbox, never logged in
+ * production. The fake senders only exist outside production: there the code is logged.
+ */
+const deliverLoginCode: OtpDelivery = async ({ channel, to, code }) => {
+  const { notifier, env: e } = await providers();
+  const sender = notifier.sender(channel);
+  if (!sender) throw new Error(`no ${channel} provider is set up`);
+  if (sender.provider === 'fake') {
+    if (e.NODE_ENV === 'production') throw new Error(`no ${channel} provider is set up`);
+    logger.warn(`[dev] login code for ${to}: ${code}`);
+    return;
+  }
+  const fill = (s: string) => s.replaceAll('{code}', code);
+  const r = await sender.send({
+    id: randomUUID(),
+    channel,
+    to,
+    subject: channel === 'email' ? fill(t.auth.codeEmailSubject) : null,
+    body: fill(channel === 'email' ? t.auth.codeEmailBody : t.auth.codeSms),
+    templateId: channel === 'sms' ? (e.MSG91_OTP_TEMPLATE_ID ?? null) : null,
+    vars: [['otp', code]],
+  });
+  if (!r.ok) throw new Error(`login code not sent: ${r.error}`);
+};
 
 export function authService(): AuthService {
   if (!g.__gkAuth) {
     const e = env();
     g.__gkAuth = createAuthService({
       db: db(),
-      provider: createAuthProvider(e, db()),
+      provider: createAuthProvider(e, db(), deliverLoginCode),
       sessionSecret: e.SESSION_SECRET,
     });
   }

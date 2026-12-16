@@ -27,7 +27,7 @@ export async function POST(
       { status: 413 },
     );
   try {
-    const r = await handleShippingWebhook(fulfilmentDeps(), {
+    const r = await handleShippingWebhook(await fulfilmentDeps(), {
       provider,
       headers: req.headers,
       rawBody,

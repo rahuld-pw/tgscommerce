@@ -14,7 +14,8 @@ export type Permission =
   | 'pricing.write'
   | 'reports.read'
   | 'audit.read'
-  | 'notifications.manage';
+  | 'notifications.manage'
+  | 'integrations.manage';
 
 const RULES: Record<Permission, (u: HasRoles) => boolean> = {
   'catalog.read': isAdmin,
@@ -29,6 +30,8 @@ const RULES: Record<Permission, (u: HasRoles) => boolean> = {
   'notifications.manage': isAdmin,
   // Locations and service areas are super-admin territory.
   'locations.write': isSuperAdmin,
+  // Provider keys (payments, couriers, SMS, email) are super-admin only (D-104).
+  'integrations.manage': isSuperAdmin,
 };
 
 export function can(user: HasRoles | null | undefined, permission: Permission): boolean {

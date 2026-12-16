@@ -51,8 +51,8 @@ export async function mergeCartAfterLogin(userId: string, token?: string | null)
   (await cookies()).delete(CART_COOKIE);
 }
 
-export function checkoutDeps(): CheckoutDeps {
-  return { db: db(), payments: payments(), pepper: env().CODE_PEPPER };
+export async function checkoutDeps(): Promise<CheckoutDeps> {
+  return { db: db(), payments: await payments(), pepper: env().CODE_PEPPER };
 }
 
 /** Coupon checks: 20 per 10 minutes per user (or IP when signed out), as for the quote API (D-052). */

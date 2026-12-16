@@ -12,6 +12,7 @@
     "migrate": "tsx src/migrate.ts"
   },
   "dependencies": {
+    "@gk/core": "workspace:*",
     "@gk/db": "workspace:*",
     "@gk/jobs": "workspace:*",
     "@gk/logger": "workspace:*",

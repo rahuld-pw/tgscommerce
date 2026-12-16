@@ -45,15 +45,23 @@ Create two projects in region `ap-south-1` (Mumbai): `gurukulam-staging` and `gu
    - Set `APP_URL` to each environment's own URL.
    - Set `CRON_SECRET`, a random string of 32+ characters. Vercel Cron then sends it as `Authorization: Bearer …` automatically.
    - Set `APP_VERSION` to `$VERCEL_GIT_COMMIT_SHA` (use the system variable), plus the Sentry, Razorpay, MSG91, Resend and courier keys.
-3. **Cron** (`apps/web/vercel.json`, kept equal to the worker schedule by `packages/jobs/test/vercel-crons.test.ts`):
-   - `reservation-expiry` and `notifications-send` run every minute, and others every 5 or 10 minutes. **That needs Vercel Pro** (D-042): the Hobby plan rejects crons that run more than once a day.
-   - On Hobby, delete those entries and call the endpoints from an external scheduler instead (for example cron-job.org, with the same Bearer header), or run only the worker container from `deploy/vps`.
+3. **Cron** (D-105; both files are checked against the worker schedule by `packages/jobs/test/vercel-crons.test.ts`):
+   - `apps/web/vercel.json` is the **Hobby** variant: every job once a day. Abandoned checkouts then hold stock, and order messages wait, for up to a day.
+   - `apps/web/vercel.pro.json` is the full schedule (`reservation-expiry` and `notifications-send` every minute, others every 5–10 minutes). On **Pro**, copy it over `vercel.json`.
+   - Or keep Hobby and call the endpoints from an external scheduler (for example cron-job.org every minute, with `Authorization: Bearer $CRON_SECRET`), or run the VPS worker.
 4. **Images.** Optimised images count against Vercel's image transformation quota. If the plan's quota is too small, set `IMAGE_OPTIMIZATION=off` (D-100).
 5. **Domain.** Add the domain in Vercel. The HSTS header is sent from the app.
 6. **Webhooks.** Point them at the production URL:
    - Razorpay: `/api/v1/webhooks/razorpay`
    - Shiprocket: `/api/v1/webhooks/shipping/rocket`
    - Delhivery: `/api/v1/webhooks/shipping/delhivery`
+
+## 2a. Login and provider keys
+
+- Use `AUTH_PROVIDER=app` and `CUSTOMER_LOGIN=email` (or `both` once an SMS provider is set up). Login codes go out through the email (or SMS) settings below; nothing is configured in Supabase Auth (D-104).
+- Sign in to `/admin` as a super admin, open **Integrations** and fill in **Email**: for Gmail, `smtp.gmail.com`, port `465`, the Gmail address and an app password (Google Account → Security → 2-Step Verification → App passwords). Press **Send a test email to me**.
+- Add Razorpay, Shiprocket/Delhivery and MSG91 the same way when the accounts exist; each takes effect within a minute. Keys can also be set as env vars (VPS); a key saved in admin wins while it is on.
+- Until Razorpay is on, payments use the fake provider, which production refuses unless `FAKE_AUTH_ALLOW_IN_PRODUCTION=1`: set that **only on a test deployment**, never with real customers.
 
 ## 3. Ubuntu VPS
 

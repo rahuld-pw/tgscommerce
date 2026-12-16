@@ -140,6 +140,29 @@ const paths: Record<string, Record<string, Op>> = {
       response: sessionResponse,
     },
   },
+  '/auth/methods': {
+    get: {
+      summary: 'Which customer login methods this server offers',
+      tags: ['auth'],
+      response: v.loginMethodsResponse,
+    },
+  },
+  '/auth/email-otp/request': {
+    post: {
+      summary: 'Send a login code by email',
+      tags: ['auth'],
+      body: v.requestEmailOtpInput,
+      response: z.object({ email: z.string() }),
+    },
+  },
+  '/auth/email-otp/verify': {
+    post: {
+      summary: 'Verify an emailed code; returns a bearer token',
+      tags: ['auth'],
+      body: v.verifyEmailOtpInput,
+      response: sessionResponse,
+    },
+  },
   '/auth/password': {
     post: {
       summary: 'Staff email + password login',
