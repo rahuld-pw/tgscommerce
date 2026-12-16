@@ -31,6 +31,25 @@ export function createDb(url: string, opts: { max?: number } = {}): DbHandle {
   return { db, sql: client, close: () => client.end({ timeout: 5 }) };
 }
 
+/**
+ * The URL the app connects with at runtime. With `DATABASE_POOL_MODE=session`, a Supabase
+ * transaction-pooler URL (port 6543) is switched to the session pooler on the same host
+ * (port 5432): same credentials, but each client connection keeps its own server session, so
+ * pipelined queries are safe (DECISIONS D-106). Any other URL is returned unchanged.
+ */
+export function runtimeDatabaseUrl(url: string, mode: string | undefined): string {
+  if (mode !== 'session') return url;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return url;
+  }
+  if (parsed.port !== '6543' || !parsed.hostname.endsWith('.pooler.supabase.com')) return url;
+  parsed.port = '5432';
+  return parsed.toString();
+}
+
 const globalForDb = globalThis as unknown as { __gkDb?: DbHandle };
 
 /** Process-wide singleton (survives Next.js dev hot reloads). */
@@ -38,7 +57,9 @@ export function getDb(): Database {
   if (!globalForDb.__gkDb) {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error('DATABASE_URL is not set');
-    globalForDb.__gkDb = createDb(url, { max: Number(process.env.DATABASE_POOL_MAX ?? 10) });
+    globalForDb.__gkDb = createDb(runtimeDatabaseUrl(url, process.env.DATABASE_POOL_MODE), {
+      max: Number(process.env.DATABASE_POOL_MAX ?? 10),
+    });
   }
   return globalForDb.__gkDb.db;
 }
