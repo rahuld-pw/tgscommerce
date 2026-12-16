@@ -22,6 +22,7 @@
     "@gk/jobs": "workspace:*",
     "@gk/logger": "workspace:*",
     "@gk/payments": "workspace:*",
+    "@gk/shipping": "workspace:*",
     "@gk/pricing": "workspace:*",
     "@gk/storage": "workspace:*",
     "@gk/ui": "workspace:*",

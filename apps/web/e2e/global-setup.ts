@@ -18,7 +18,8 @@ export default async function globalSetup() {
           where key like '%:ip:127.0.0.1' or key like '%:ip:::1' or key like '%:ip:::ffff:127.0.0.1'
              or key like 'pickup-lookup:%'`,
     );
-    // Orders from earlier runs keep their stock held; top up what the flows buy so reruns work.
+    // Orders from earlier runs keep their stock held; top up what the flows buy so reruns work
+    // (shirts at the North store for pickup/own delivery, at the warehouse for couriers).
     // Through a ledger row, so levels still rebuild from the ledger.
     await h.db.execute(sql`
       with want as (
@@ -26,7 +27,7 @@ export default async function globalSetup() {
           from inventory_levels il
           join skus s on s.id = il.sku_id
           join locations l on l.id = il.location_id
-         where s.sku_code in ('SHIRT-22') and l.code in ('GK-BLR-N')
+         where s.sku_code in ('SHIRT-22') and l.code in ('GK-BLR-N', 'CWH-BLR')
       ), moved as (
         insert into inventory_movements
           (sku_id, location_id, type, qty_on_hand_delta, qty_reserved_delta, ref_type, reason, actor_type)

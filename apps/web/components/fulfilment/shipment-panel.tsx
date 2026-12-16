@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Route } from 'next';
-import type { ShipmentDetailView } from '@gk/core';
+import type { CourierOptions, ShipmentDetailView } from '@gk/core';
 import { Badge, Card, CardTitle } from '@gk/ui';
 import {
   assignAgentAction,
@@ -19,6 +19,7 @@ import { shipmentTone, telHref } from '@/lib/fulfilment-format';
 import { format, t } from '@/lib/i18n';
 import { dateTime } from '@/lib/inventory-format';
 import { proofUrl } from '@/lib/proof-url';
+import { CourierCard } from './courier-card';
 import { ReturnCard } from './return-card';
 
 const Hidden = ({ v }: { v: ShipmentDetailView }) => (
@@ -37,11 +38,15 @@ export function ShipmentPanel({
   context,
   stores = [],
   pickupDesk,
+  courier = null,
+  simulateScans = false,
 }: {
   v: ShipmentDetailView;
   context: 'store' | 'admin';
   stores?: { id: string; name: string }[];
   pickupDesk?: string;
+  courier?: CourierOptions | null;
+  simulateScans?: boolean;
 }) {
   const staff = v.as.includes('staff') || v.as.includes('admin');
   const admin = v.as.includes('admin') && context === 'admin';
@@ -180,6 +185,11 @@ export function ShipmentPanel({
           </Link>
         )}
       </div>
+
+      {v.mode === 'courier' &&
+        (v.courier || v.status === 'ready_to_ship' || v.status === 'awb_assigned') && (
+          <CourierCard v={v} options={courier} admin={admin} simulate={simulateScans} />
+        )}
 
       {canAssign && (
         <Card>

@@ -104,12 +104,15 @@ export interface ShipmentView {
   deliveryOtp: string | null;
   rescheduledFor: string | null;
   canCancel: boolean;
+  /** Courier parcels once booked: AWB, courier and the courier's scans (newest first). */
+  courier: { awb: string; courierName: string | null; trackingUrl: string | null } | null;
+  tracking: { at: string; status: string; location: string | null }[];
 }
 
 export interface ReturnView {
   id: string;
   returnNo: string;
-  source: 'customer' | 'open_box' | 'cancellation' | 'pickup_expiry';
+  source: 'customer' | 'open_box' | 'cancellation' | 'pickup_expiry' | 'rto';
   status: 'requested' | 'approved' | 'rejected' | 'picked_up' | 'received' | 'refunded';
   refundPaise: number;
   note: string | null;
@@ -214,7 +217,7 @@ async function orderDetail(
       : Promise.resolve([]),
   ]);
   const shipIds = ships.map((s) => s.s.id);
-  const [shipItems, codes, invoices, events, schools] = shipIds.length
+  const [shipItems, codes, invoices, events, schools, scans] = shipIds.length
     ? await Promise.all([
         tx
           .select({
@@ -248,8 +251,18 @@ async function orderDetail(
           .where(
             sql`${schema.schools.locationId} = any(${uuidArray(ships.map((s) => s.s.locationId))})`,
           ),
+        tx
+          .select({
+            shipmentId: schema.shipmentTrackingEvents.shipmentId,
+            at: schema.shipmentTrackingEvents.eventAt,
+            status: schema.shipmentTrackingEvents.providerStatus,
+            location: schema.shipmentTrackingEvents.locationText,
+          })
+          .from(schema.shipmentTrackingEvents)
+          .where(sql`${schema.shipmentTrackingEvents.shipmentId} = any(${uuidArray(shipIds)})`)
+          .orderBy(sql`${schema.shipmentTrackingEvents.eventAt} desc`),
       ])
-    : [[], [], [], [], []];
+    : [[], [], [], [], [], []];
   const items2: OrderItemView[] = items.map((i) => ({
     id: i.id,
     skuId: i.skuId,
@@ -310,6 +323,14 @@ async function orderDetail(
           : null,
       rescheduledFor: s.rescheduledFor,
       canCancel: allowedBy(s.mode, s.status, 'cancelled').includes('customer'),
+      courier:
+        s.mode === 'courier' && s.awb
+          ? { awb: s.awb, courierName: s.courierName, trackingUrl: s.trackingUrl }
+          : null,
+      tracking: scans
+        .filter((e) => e.shipmentId === s.id)
+        .slice(0, 50)
+        .map((e) => ({ at: e.at.toISOString(), status: e.status, location: e.location })),
     };
   });
   const [returns, returnItems, refunds] = await Promise.all([

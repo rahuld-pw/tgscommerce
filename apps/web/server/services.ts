@@ -5,6 +5,7 @@ import type { AdminContext } from '@gk/core';
 import { createGeoProvider, type GeoProvider } from '@gk/geo';
 import type { SessionUser } from '@gk/auth';
 import { createPayments, type PaymentProvider } from '@gk/payments';
+import { createShipping, type Shipping } from '@gk/shipping';
 import { createStorage, type StorageProvider } from '@gk/storage';
 import { clientInfo } from './auth';
 import { db } from './db';
@@ -14,6 +15,7 @@ const g = globalThis as unknown as {
   __gkGeo?: GeoProvider;
   __gkStorage?: StorageProvider;
   __gkPayments?: PaymentProvider;
+  __gkShipping?: Shipping;
 };
 
 /** Repo root (holds pnpm-workspace.yaml); relative STORAGE_LOCAL_DIR resolves against it. */
@@ -39,6 +41,11 @@ export function storage(): StorageProvider {
 export function payments(): PaymentProvider {
   g.__gkPayments ??= createPayments(env());
   return g.__gkPayments;
+}
+
+export function shipping(): Shipping {
+  g.__gkShipping ??= createShipping(env());
+  return g.__gkShipping;
 }
 
 /** Admin-service context for the signed-in staff user (permissions are checked by the service). */

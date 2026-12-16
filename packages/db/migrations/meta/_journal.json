@@ -85,6 +85,13 @@
       "when": 1797332188800,
       "tag": "0011_fulfilment_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797385580353,
+      "tag": "0012_couriers",
+      "breakpoints": true
     }
   ]
 }

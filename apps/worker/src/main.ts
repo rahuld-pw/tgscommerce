@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { createDb } from '@gk/db';
 import { startScheduler } from '@gk/jobs';
 import { createPayments } from '@gk/payments';
+import { createShipping } from '@gk/shipping';
 import { logger } from '@gk/logger';
 
 /**
@@ -19,6 +20,7 @@ const pepper = process.env.CODE_PEPPER;
 if (!pepper || pepper.length < 32) throw new Error('CODE_PEPPER (32+ chars) is required');
 const sessionSecret = process.env.SESSION_SECRET ?? '';
 let paymentsProvider: ReturnType<typeof createPayments> | undefined;
+let shippingProviders: ReturnType<typeof createShipping> | undefined;
 const stop = await startScheduler({
   connectionString: url,
   db: handle.db,
@@ -29,6 +31,10 @@ const stop = await startScheduler({
       SESSION_SECRET: sessionSecret,
     })),
     pepper,
+    shipping: (shippingProviders ??= createShipping({
+      ...process.env,
+      SESSION_SECRET: sessionSecret,
+    })),
   }),
 });
 logger.info('worker started');

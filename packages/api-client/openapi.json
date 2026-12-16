@@ -2872,7 +2872,31 @@
                 },
                 "deliveryOtp": { "nullable": true, "type": "string" },
                 "rescheduledFor": { "nullable": true, "type": "string" },
-                "canCancel": { "type": "boolean" }
+                "canCancel": { "type": "boolean" },
+                "courier": {
+                  "nullable": true,
+                  "type": "object",
+                  "properties": {
+                    "awb": { "type": "string" },
+                    "courierName": { "nullable": true, "type": "string" },
+                    "trackingUrl": { "nullable": true, "type": "string" }
+                  },
+                  "required": ["awb", "courierName", "trackingUrl"],
+                  "additionalProperties": false
+                },
+                "tracking": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "at": { "type": "string" },
+                      "status": { "type": "string" },
+                      "location": { "nullable": true, "type": "string" }
+                    },
+                    "required": ["at", "status", "location"],
+                    "additionalProperties": false
+                  }
+                }
               },
               "required": [
                 "id",
@@ -2890,7 +2914,9 @@
                 "events",
                 "deliveryOtp",
                 "rescheduledFor",
-                "canCancel"
+                "canCancel",
+                "courier",
+                "tracking"
               ],
               "additionalProperties": false
             }
@@ -2923,7 +2949,8 @@
                     "customer",
                     "open_box",
                     "cancellation",
-                    "pickup_expiry"
+                    "pickup_expiry",
+                    "rto"
                   ]
                 },
                 "status": {

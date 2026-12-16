@@ -348,6 +348,20 @@ export async function seed({
     { email: 'catalog@gurukulam.test', fullName: 'Central Admin' },
     [{ role: 'central_admin' }],
   );
+  // Warehouses pack courier parcels (Phase 7): a manager and staff, no delivery agent.
+  for (const loc of locations.filter((l) => l.type === 'central_warehouse')) {
+    const slug = loc.code.toLowerCase();
+    await ensureUser(
+      `manager:${loc.code}`,
+      { email: `manager.${slug}@gurukulam.test`, fullName: `Warehouse manager ${loc.city}` },
+      [{ role: 'store_manager', locationKey: loc.key }],
+    );
+    await ensureUser(
+      `staff:${loc.code}`,
+      { email: `staff.${slug}@gurukulam.test`, fullName: `Warehouse staff ${loc.city}` },
+      [{ role: 'store_staff', locationKey: loc.key }],
+    );
+  }
   for (const loc of locations.filter((l) => l.type === 'school_store')) {
     const slug = loc.code.toLowerCase();
     await ensureUser(

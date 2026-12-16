@@ -5,16 +5,20 @@ import {
   adminDeliveryFallback,
   assertVerified,
   assignAgent,
+  bookCourier,
   cancelOrder,
   cancelShipment,
   completeDelivery,
   confirmPickupHandover,
+  decideNdr,
   decideReturn,
+  handleShippingWebhook,
   dispatchDelivery,
   failDelivery,
   forbidden,
   fulfilmentTx,
   invalid,
+  markHandedToCourier,
   markManualRefundPaid,
   markPacked,
   markReturnPickedUp,
@@ -26,11 +30,16 @@ import {
   requestReturn,
   rescheduleDelivery,
   resendDeliveryOtp,
+  retryCourierPickup,
   type ReturnReason,
+  setCourierStatus,
+  type ShipmentStatus,
   startPacking,
   verifyPickup,
 } from '@gk/core';
-import { returnReasonSchema } from '@gk/validators';
+import { fakeScanBody, fakeShippingToken } from '@gk/shipping';
+import { returnReasonSchema, shipmentStatusSchema } from '@gk/validators';
+import { env } from '@/server/env';
 import { type FormState, int, nullable, str } from '@/server/admin-action';
 import { runFx, saveProofPhotos } from '@/server/fulfilment';
 
@@ -306,3 +315,90 @@ export const requestReturnAction: Action = async (_p, fd) =>
     },
     [`/orders/${req(fd, 'orderNo')}`],
   );
+
+// ---------- couriers ----------
+
+export const bookCourierAction: Action = async (_p, fd) =>
+  runFx(['store', 'admin'], async (deps, actor) => {
+    const provider = req(fd, 'provider');
+    const r = await bookCourier(deps, actor, {
+      shipmentId: req(fd, 'shipmentId'),
+      provider,
+      courierId: nullable(fd, 'courierId'),
+      manual:
+        provider === 'manual'
+          ? {
+              awb: req(fd, 'awb'),
+              courierName: req(fd, 'courierName'),
+              trackingUrl: nullable(fd, 'trackingUrl'),
+            }
+          : undefined,
+      expectVersion: version(fd),
+    });
+    return r.warning ? `AWB ${r.awb} booked. ${r.warning}` : `AWB ${r.awb} booked`;
+  });
+
+export const retryPickupAction: Action = async (_p, fd) =>
+  runFx(['store', 'admin'], async (deps, actor) => {
+    const r = await retryCourierPickup(deps, actor, { shipmentId: req(fd, 'shipmentId') });
+    return `Pickup requested for ${r.pickupScheduledFor}`;
+  });
+
+export const handedToCourierAction: Action = async (_p, fd) =>
+  runFx(['store', 'admin'], async (deps, actor) => {
+    await markHandedToCourier(deps, actor, {
+      shipmentId: req(fd, 'shipmentId'),
+      expectVersion: version(fd),
+    });
+    return 'Handed to the courier';
+  });
+
+export const ndrDecisionAction: Action = async (_p, fd) =>
+  runFx('admin', async (deps, actor) => {
+    const action = str(fd, 'action') === 'rto' ? 'rto' : 'reattempt';
+    await decideNdr(deps, actor, {
+      shipmentId: req(fd, 'shipmentId'),
+      action,
+      note: req(fd, 'note'),
+    });
+    return action === 'rto' ? 'Return to origin requested' : 'Reattempt requested';
+  });
+
+export const courierStatusAction: Action = async (_p, fd) =>
+  runFx(['store', 'admin'], async (deps, actor) => {
+    const to = shipmentStatusSchema.parse(req(fd, 'to')) as ShipmentStatus;
+    await setCourierStatus(deps, actor, {
+      shipmentId: req(fd, 'shipmentId'),
+      to,
+      reason: req(fd, 'reason'),
+      expectVersion: version(fd),
+    });
+    return 'Status updated';
+  });
+
+/** Dev/CI only: play a test-courier scan through the real webhook path. */
+export const simulateScanAction: Action = async (_p, fd) =>
+  runFx('admin', async (deps) => {
+    const e = env();
+    if (e.NODE_ENV === 'production' && !e.FAKE_AUTH_ALLOW_IN_PRODUCTION)
+      throw forbidden('not available in production');
+    if (!deps.shipping?.get('fake')) throw invalid('the test courier is not enabled');
+    const label = req(fd, 'label');
+    if (!SCAN_LABELS.includes(label)) throw invalid('pick a scan');
+    const r = await handleShippingWebhook(deps, {
+      provider: 'fake',
+      headers: new Headers({ 'x-api-key': fakeShippingToken(e.SESSION_SECRET) }),
+      rawBody: fakeScanBody(req(fd, 'awb'), label),
+    });
+    return `Scan ${label}: ${r.status}`;
+  });
+
+const SCAN_LABELS = [
+  'PICKED UP',
+  'IN TRANSIT',
+  'OUT FOR DELIVERY',
+  'DELIVERED',
+  'UNDELIVERED',
+  'RTO INITIATED',
+  'RTO DELIVERED',
+];

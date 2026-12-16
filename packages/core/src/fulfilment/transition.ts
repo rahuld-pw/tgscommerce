@@ -255,6 +255,8 @@ export async function transition(
     if (committed) await restock(fx, s, items, to);
     else await releaseStock(fx, s, items, to);
   }
+  // Courier return to origin: the parcel is back on the shelf (PLAN §D.3).
+  if (to === 'rto_delivered' && committed) await restock(fx, s, items, 'rto');
 
   const now = fx.now;
   const set: Partial<typeof schema.shipments.$inferInsert> = {
@@ -303,6 +305,9 @@ export async function transition(
 const NOTICES = new Set([
   'shipment.ready_for_pickup',
   'shipment.out_for_delivery',
+  'shipment.picked_up_by_courier',
+  'shipment.ndr',
+  'shipment.rto_initiated',
   'shipment.delivered',
   'shipment.delivery_failed',
   'shipment.rejected_at_door',

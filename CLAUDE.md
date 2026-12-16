@@ -5,9 +5,9 @@ Requirements: `docs/SPEC.md`. Plan, schema, state machines: `docs/PLAN.md`. Assu
 
 ## Current status
 
-- Plan approved 2026-12-14. **Phases 1 (Foundation), 2 (Catalog and locations), 3 (Inventory), 4 (Pricing), 5 (Cart and checkout) and 6 (Fulfilment, own stores) done.** Next: Phase 7 (Couriers). QA checklists: `docs/qa/`.
+- Plan approved 2026-12-14. **Phases 1 (Foundation), 2 (Catalog and locations), 3 (Inventory), 4 (Pricing), 5 (Cart and checkout), 6 (Fulfilment, own stores) and 7 (Couriers) done.** Next: Phase 8 (Mobile app). QA checklists: `docs/qa/`.
 - Build one phase at a time (SPEC §11). Each phase ends with typecheck + lint + tests, seed refresh, and a manual QA checklist.
-- Open item: real launch cities (seed uses placeholders, DECISIONS D-012).
+- Open items: real launch cities (seed uses placeholders, DECISIONS D-012); Shiprocket/Delhivery adapters not yet run against a sandbox (D-078).
 
 ## Stack
 
@@ -89,6 +89,14 @@ Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 5
 - Storage: `putPrivate` / `readPrivate` for proof photos (`saveProofPhotos`), served only by `/api/v1/proofs/*` (D-076). Env `STORAGE_PRIVATE_BUCKET`.
 - UI: store `/store/[loc]/orders` (queue + `[shipmentId]`), `/store/[loc]/pickup` (verify → hand over), `/store/[loc]/returns`; agent `/agent` + `/agent/[shipmentId]`; admin `/admin/orders`, `/admin/returns`, `/admin/refunds`; customer order page has OTP, timeline, cancel, return form, refunds. REST: `POST /api/v1/orders/{orderNo}/cancel`, `POST /api/v1/orders/{orderNo}/returns`.
 - E2E: `e2e/fulfilment.spec.ts`; global setup tops up SHIRT-22 at GK-BLR-N and clears pickup-lookup limits so reruns work.
+
+## How things are wired (Phase 7)
+
+- `packages/shipping`: `ShippingProvider` (serviceability, rates, create, label, pickup, track, cancel, NDR action, `verifyWebhook`/`parseWebhook`) with Shiprocket, Delhivery, manual and fake adapters; status maps in `status-maps.ts`. `createShipping(env)` → `Shipping {list, get, default}`; web `shipping()` in `server/services.ts`; `FulfilmentDeps.shipping`.
+- Core (`packages/core/src/fulfilment/courier.ts`): `courierOptions`, `bookCourier` (claim → provider call outside the tx → save AWB + `awb_assigned`, D-079), `retryCourierPickup`, `courierLabel`, `markHandedToCourier` (stock committed), `applyTracking` (dedupe + forward-only `courierPath`, D-080), `handleShippingWebhook`, `pollCourierTracking` (job `courier-tracking`), `decideNdr`, `setCourierStatus`. `cancelShipment` cancels a booking at the provider first. `rto_delivered` restocks in `transition()` and records an `rto` return (D-081).
+- Env: `SHIPPING_PROVIDERS` (fake|shiprocket|delhivery, comma list, first = default), `SHIPROCKET_EMAIL/PASSWORD/WEBHOOK_TOKEN/BASE_URL`, `DELHIVERY_API_TOKEN/WEBHOOK_TOKEN/BASE_URL`.
+- Web: webhook `POST /api/v1/webhooks/shipping/[provider]` (`rocket` = Shiprocket, D-083); label `GET /api/v1/shipments/[id]/label`; `CourierCard` in the shipment panel (`courierPanelData()`); admin `/admin/couriers` (NDR/RTO queue); customer order page "Courier tracking". Dev "Simulate courier scan" (admin, fake provider) plays scans through the real webhook path.
+- Seed: warehouse staff `staff.cwh-blr@…`, `manager.cwh-blr@…` (D-084). E2E: `e2e/courier.spec.ts` (Mumbai pincode 400001).
 
 ## Non-negotiable domain rules
 

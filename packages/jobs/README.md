@@ -9,5 +9,6 @@ Background jobs on pg-boss (Postgres-backed, no Redis). Job handlers are plain f
 | `inventory-reconcile` | 02:30 daily    | Checks levels against the ledger and in-transit transfers (logs).            |
 | `pickup-expiry`       | hourly at :15  | Reminds about pickups closing within 24 h; cancels and refunds expired ones. |
 | `refund-retry`        | every 10 min   | Resends pending/failed provider refunds whose backoff has passed.            |
+| `courier-tracking`    | every 3 h, :40 | Polls courier providers for active shipments no webhook updated in 2.5 h.    |
 
-Add a job: append a `JobDefinition` to `src/registry.ts`. Handlers must be idempotent. Jobs that move orders or money call `ctx.fulfilment()` for payments + pepper (the host builds them). Web code imports `@gk/jobs/registry` (no pg-boss in the bundle).
+Add a job: append a `JobDefinition` to `src/registry.ts`. Handlers must be idempotent. Jobs that move orders or money call `ctx.fulfilment()` for payments, pepper and courier providers (the host builds them; `courier-tracking` skips when no providers are set). Web code imports `@gk/jobs/registry` (no pg-boss in the bundle).

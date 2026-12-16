@@ -13,6 +13,8 @@ export const STORE_FILTERS = [
   'confirmed',
   'packing',
   'ready_for_pickup',
+  'ready_to_ship',
+  'awb_assigned',
   'out_for_delivery',
   'delivery_failed',
   'all',

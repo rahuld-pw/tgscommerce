@@ -1,6 +1,7 @@
 import { isAdmin } from '@gk/auth/roles';
 import { type Database, type Tx, writeAudit } from '@gk/db';
 import type { PaymentProvider } from '@gk/payments';
+import type { Shipping } from '@gk/shipping';
 import type { Actor } from '../admin/tx';
 import { mapDbError } from '../admin/tx';
 import { type LedgerActor, stockChanged } from '../inventory/ledger';
@@ -12,6 +13,8 @@ export interface FulfilmentDeps {
   payments: PaymentProvider;
   /** CODE_PEPPER: hashes pickup codes and delivery OTPs. */
   pepper: string;
+  /** Courier providers (Phase 7). Courier actions refuse when absent. */
+  shipping?: Shipping;
 }
 
 /** A person (with roles) or the system (jobs, webhooks, internal follow-ups). */

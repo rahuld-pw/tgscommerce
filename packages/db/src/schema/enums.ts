@@ -127,6 +127,7 @@ export const returnSource = pgEnum('return_source', [
   'open_box',
   'cancellation',
   'pickup_expiry',
+  'rto',
 ]);
 export const itemCondition = pgEnum('item_condition', ['resellable', 'damaged']);
 export const codeKind = pgEnum('code_kind', ['pickup_code', 'delivery_otp']);
@@ -143,5 +144,10 @@ export const notificationStatus = pgEnum('notification_status', [
   'failed',
   'skipped',
 ]);
-export const shippingProvider = pgEnum('shipping_provider', ['shiprocket', 'delhivery', 'manual']);
+export const shippingProvider = pgEnum('shipping_provider', [
+  'shiprocket',
+  'delhivery',
+  'manual',
+  'fake',
+]);
 export const actorType = pgEnum('actor_type', ['user', 'system', 'provider_webhook', 'job']);

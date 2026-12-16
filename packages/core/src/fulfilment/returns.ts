@@ -20,7 +20,7 @@ import { lockShipment, type OrderRow, queueNotice, refreshOrderStatus } from './
  * refunded`. Cancellations and pickup expiry start at `received` (nothing physically moves),
  * open-box rejections at `approved` (the agent brings the goods back). DECISIONS D-070, D-073.
  */
-export type ReturnSource = 'customer' | 'open_box' | 'cancellation' | 'pickup_expiry';
+export type ReturnSource = 'customer' | 'open_box' | 'cancellation' | 'pickup_expiry' | 'rto';
 export type ReturnReason = 'damaged' | 'wrong_item' | 'missing_parts' | 'size_or_fit' | 'unwanted';
 
 /** Which customer reasons each category return policy accepts (DECISIONS D-033, D-073). */

@@ -37,6 +37,19 @@ export const serverEnvSchema = z
     RAZORPAY_KEY_ID: z.string().optional(),
     RAZORPAY_KEY_SECRET: z.string().optional(),
     RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
+    SHIPPING_PROVIDERS: z
+      .string()
+      .regex(
+        /^\s*(fake|shiprocket|delhivery|manual)(\s*,\s*(fake|shiprocket|delhivery|manual))*\s*$/,
+      )
+      .default('fake'),
+    SHIPROCKET_EMAIL: z.string().optional(),
+    SHIPROCKET_PASSWORD: z.string().optional(),
+    SHIPROCKET_WEBHOOK_TOKEN: z.string().optional(),
+    SHIPROCKET_BASE_URL: z.url().optional(),
+    DELHIVERY_API_TOKEN: z.string().optional(),
+    DELHIVERY_WEBHOOK_TOKEN: z.string().optional(),
+    DELHIVERY_BASE_URL: z.url().optional(),
     FAKE_OTP_CODE: z
       .string()
       .regex(/^\d{6}$/)
@@ -86,6 +99,30 @@ export const serverEnvSchema = z
           });
       }
     }
+    const couriers = env.SHIPPING_PROVIDERS.split(',').map((x) => x.trim());
+    const need: [string, readonly (keyof typeof env)[]][] = [
+      ['shiprocket', ['SHIPROCKET_EMAIL', 'SHIPROCKET_PASSWORD', 'SHIPROCKET_WEBHOOK_TOKEN']],
+      ['delhivery', ['DELHIVERY_API_TOKEN', 'DELHIVERY_WEBHOOK_TOKEN']],
+    ];
+    for (const [name, keys] of need)
+      if (couriers.includes(name))
+        for (const key of keys)
+          if (!env[key])
+            ctx.addIssue({
+              code: 'custom',
+              path: [key],
+              message: `required when SHIPPING_PROVIDERS includes ${name}`,
+            });
+    if (
+      env.NODE_ENV === 'production' &&
+      couriers.includes('fake') &&
+      !env.FAKE_AUTH_ALLOW_IN_PRODUCTION
+    )
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SHIPPING_PROVIDERS'],
+        message: 'the fake courier is not allowed in production',
+      });
     if (
       env.NODE_ENV === 'production' &&
       env.PAYMENTS_PROVIDER === 'fake' &&

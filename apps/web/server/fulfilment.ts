@@ -2,7 +2,15 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { DomainError, type FulfilmentActor, type FulfilmentDeps, invalid } from '@gk/core';
+import {
+  type CourierOptions,
+  courierOptions,
+  DomainError,
+  type FulfilmentActor,
+  type FulfilmentDeps,
+  invalid,
+  type ShipmentDetailView,
+} from '@gk/core';
 import type { SessionUser } from '@gk/auth';
 import { logger } from '@gk/logger';
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES, sniffImageType } from '@gk/storage';
@@ -12,10 +20,10 @@ import { redirect } from 'next/navigation';
 import { clientInfo, requireUser } from './auth';
 import { db } from './db';
 import { env } from './env';
-import { payments, storage } from './services';
+import { payments, shipping, storage } from './services';
 
 export function fulfilmentDeps(): FulfilmentDeps {
-  return { db: db(), payments: payments(), pepper: env().CODE_PEPPER };
+  return { db: db(), payments: payments(), pepper: env().CODE_PEPPER, shipping: shipping() };
 }
 
 export type UserActor = FulfilmentActor & { kind: 'user' };
@@ -95,4 +103,24 @@ export async function saveProofPhotos(shipmentId: string, files: FormDataEntryVa
     keys.push(key);
   }
   return keys;
+}
+
+/** Booking options for a courier shipment waiting for an AWB (null otherwise or on error). */
+export async function courierPanelData(
+  v: ShipmentDetailView,
+  user: SessionUser,
+): Promise<{ options: CourierOptions | null; simulate: boolean }> {
+  const e = env();
+  const simulate =
+    !!shipping().get('fake') && (e.NODE_ENV !== 'production' || !!e.FAKE_AUTH_ALLOW_IN_PRODUCTION);
+  if (v.mode !== 'courier' || v.status !== 'ready_to_ship') return { options: null, simulate };
+  try {
+    const options = await courierOptions(fulfilmentDeps(), await fulfilmentActor(user), {
+      shipmentId: v.id,
+    });
+    return { options, simulate };
+  } catch (err) {
+    logger.warn({ err, shipmentId: v.id }, 'courier options failed');
+    return { options: null, simulate };
+  }
 }

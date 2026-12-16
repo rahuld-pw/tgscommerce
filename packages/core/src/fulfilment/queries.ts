@@ -44,9 +44,11 @@ export const OPEN_STATUSES: readonly ShipmentStatus[] = [
   'packing',
   'ready_for_pickup',
   'ready_to_ship',
+  'awb_assigned',
   'out_for_delivery',
   'delivery_failed',
   'rescheduled',
+  'rto_initiated',
 ];
 
 type Filter = {
@@ -255,6 +257,60 @@ export interface ShipmentDetailView extends FulfilmentRow {
     fallbackReason: string | null;
   }[];
   consolidation: { transferId: string; transferNo: string; status: string; from: string }[];
+  /** Courier booking (courier mode once booked). */
+  courier: CourierInfo | null;
+  /** Courier scans, newest first (raw provider statuses). */
+  tracking: TrackingRow[];
+}
+
+export interface CourierInfo {
+  provider: string;
+  awb: string;
+  courierName: string | null;
+  trackingUrl: string | null;
+  pickupScheduledFor: string | null;
+  ndrReason: string | null;
+  ndrAction: string | null;
+  attempts: number;
+}
+
+export interface TrackingRow {
+  at: string;
+  providerStatus: string;
+  mapped: ShipmentStatus | null;
+  location: string | null;
+}
+
+/** Tracking rows of a shipment (callers check the viewer may see it). */
+export async function trackingRows(tx: Tx | Database, shipmentId: string): Promise<TrackingRow[]> {
+  const list = await tx
+    .select()
+    .from(schema.shipmentTrackingEvents)
+    .where(sql`${schema.shipmentTrackingEvents.shipmentId} = ${shipmentId}`)
+    .orderBy(
+      sql`${schema.shipmentTrackingEvents.eventAt} desc, ${schema.shipmentTrackingEvents.id}`,
+    )
+    .limit(100);
+  return list.map((e) => ({
+    at: e.eventAt.toISOString(),
+    providerStatus: e.providerStatus,
+    mapped: e.mappedStatus,
+    location: e.locationText,
+  }));
+}
+
+export function courierInfo(s: typeof schema.shipments.$inferSelect): CourierInfo | null {
+  if (!s.awb || !s.provider) return null;
+  return {
+    provider: s.provider,
+    awb: s.awb,
+    courierName: s.courierName,
+    trackingUrl: s.trackingUrl,
+    pickupScheduledFor: s.pickupScheduledFor,
+    ndrReason: s.ndrReason,
+    ndrAction: s.ndrAction,
+    attempts: s.deliveryAttempts,
+  };
 }
 
 export async function shipmentDetail(
@@ -276,7 +332,11 @@ export async function shipmentDetail(
     );
     roles.delete('customer');
     if (!roles.size) throw notFound('shipment');
-    const [items, events, rets, retItems, proofs, transfers] = await Promise.all([
+    const [ship] = await tx
+      .select()
+      .from(schema.shipments)
+      .where(sql`${schema.shipments.id} = ${shipmentId}`);
+    const [items, events, rets, retItems, proofs, transfers, tracking] = await Promise.all([
       tx.execute(sql`
         select si.id, si.order_item_id, si.quantity, si.held_qty, si.open_box_result, si.reject_reason,
                coalesce(cs.sku_code, ks.sku_code) as sku_code,
@@ -316,6 +376,7 @@ export async function shipmentDetail(
          where t.order_id = ${row.orderId} and t.to_location_id = ${row.locationId} and t.reason = 'consolidation'`) as unknown as Promise<
         Record<string, unknown>[]
       >,
+      trackingRows(tx, shipmentId),
     ]);
     const mode = row.mode;
     const next = nextStatuses(mode, row.status).filter((to) =>
@@ -379,6 +440,8 @@ export async function shipmentDetail(
         status: t.status as string,
         from: t.from_name as string,
       })),
+      courier: courierInfo(ship!),
+      tracking,
     };
   });
   // Explicitly checked above (the viewer works on this shipment): code hints, agents, names.
@@ -508,5 +571,72 @@ export async function refundsQueue(
       lastError: (r.last_error as string | null) ?? null,
       createdAt: new Date(r.created_at as string).toISOString(),
     }));
+  });
+}
+
+export interface CourierQueueRow extends FulfilmentRow {
+  provider: string | null;
+  awb: string | null;
+  courierName: string | null;
+  ndrReason: string | null;
+  ndrAction: string | null;
+  attempts: number;
+  lastScan: string | null;
+  lastScanAt: string | null;
+}
+
+export type CourierQueueFilter = 'ndr' | 'rto' | 'transit' | 'stuck';
+
+/**
+ * Admin courier queue (SPEC §9.4): NDRs waiting for a decision, returns to origin on the way,
+ * parcels in transit, and booked parcels the courier has not collected after a day.
+ */
+export async function courierQueue(
+  db: Database,
+  actor: Actor,
+  filter: CourierQueueFilter,
+  now = new Date(),
+): Promise<CourierQueueRow[]> {
+  if (!isAdmin(actor)) throw forbidden('only admins can see the courier queue');
+  const where =
+    filter === 'ndr'
+      ? sql`s.status = 'ndr'`
+      : filter === 'rto'
+        ? sql`s.status = 'rto_initiated'`
+        : filter === 'transit'
+          ? sql`s.status in ('picked_up_by_courier', 'in_transit', 'out_for_delivery')`
+          : sql`s.status = 'awb_assigned' and s.updated_at < ${new Date(now.getTime() - 86_400_000).toISOString()}::timestamptz`;
+  return withUserContext(db, { userId: actor.userId }, async (tx) => {
+    const base = await rows(tx, sql`s.mode = 'courier' and ${where}`, {
+      status: 'all',
+      limit: 200,
+    });
+    if (!base.length) return [];
+    const extra = (await tx.execute(sql`
+      select s.id, s.provider, s.awb, s.courier_name, s.ndr_reason, s.ndr_action, s.delivery_attempts,
+             te.provider_status, te.event_at
+        from ${schema.shipments} s
+        left join lateral (
+          select provider_status, event_at from ${schema.shipmentTrackingEvents}
+           where shipment_id = s.id order by event_at desc limit 1) te on true
+       where s.id = any(${uuidArray(base.map((b) => b.id))})`)) as unknown as Record<
+      string,
+      unknown
+    >[];
+    const by = new Map(extra.map((e) => [e.id as string, e]));
+    return base.map((b) => {
+      const e = by.get(b.id) ?? {};
+      return {
+        ...b,
+        provider: (e.provider as string | null) ?? null,
+        awb: (e.awb as string | null) ?? null,
+        courierName: (e.courier_name as string | null) ?? null,
+        ndrReason: (e.ndr_reason as string | null) ?? null,
+        ndrAction: (e.ndr_action as string | null) ?? null,
+        attempts: Number(e.delivery_attempts ?? 0),
+        lastScan: (e.provider_status as string | null) ?? null,
+        lastScanAt: e.event_at ? new Date(e.event_at as string).toISOString() : null,
+      };
+    });
   });
 }

@@ -120,6 +120,42 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
               <p className="text-xs text-ink-700">{t.orders.deliveryOtpHint}</p>
             </div>
           )}
+          {s.courier && (
+            <div className="space-y-1 text-sm" data-testid="courier-tracking">
+              <p className="font-medium">{t.orders.courierTitle}</p>
+              <p>
+                {format(t.orders.courierAwb, {
+                  courier: s.courier.courierName ?? '',
+                  awb: s.courier.awb,
+                })}
+              </p>
+              {s.courier.trackingUrl && (
+                <a
+                  href={s.courier.trackingUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-brand-700 underline"
+                >
+                  {t.orders.courierTrack}
+                </a>
+              )}
+              {s.tracking.length === 0 ? (
+                <p className="text-ink-500">{t.orders.courierNoScans}</p>
+              ) : (
+                <ol
+                  className="space-y-0.5 border-l border-ink-200 pl-3"
+                  data-testid="courier-scans"
+                >
+                  {s.tracking.map((e, i) => (
+                    <li key={i}>
+                      <span className="text-ink-500">{dateTime(e.at)}</span> · {e.status}
+                      {e.location ? ` — ${e.location}` : ''}
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          )}
           {s.rescheduledFor && s.status === 'rescheduled' && (
             <p className="text-sm text-ink-700">
               {format(t.orders.rescheduledFor, { date: shortDate(s.rescheduledFor) })}

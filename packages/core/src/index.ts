@@ -39,5 +39,6 @@ export * from './fulfilment/returns';
 export * from './fulfilment/store';
 export * from './fulfilment/delivery';
 export * from './fulfilment/cancel';
+export * from './fulfilment/courier';
 export * from './fulfilment/reallocate';
 export * from './fulfilment/queries';

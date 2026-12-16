@@ -2238,6 +2238,16 @@ export type components = {
         deliveryOtp: string | null;
         rescheduledFor: string | null;
         canCancel: boolean;
+        courier: {
+          awb: string;
+          courierName: string | null;
+          trackingUrl: string | null;
+        } | null;
+        tracking: {
+          at: string;
+          status: string;
+          location: string | null;
+        }[];
       }[];
       canCancel: boolean;
       returnable: {
@@ -2250,7 +2260,7 @@ export type components = {
         id: string;
         returnNo: string;
         /** @enum {string} */
-        source: 'customer' | 'open_box' | 'cancellation' | 'pickup_expiry';
+        source: 'customer' | 'open_box' | 'cancellation' | 'pickup_expiry' | 'rto';
         /** @enum {string} */
         status: 'requested' | 'approved' | 'rejected' | 'picked_up' | 'received' | 'refunded';
         refundPaise: number;

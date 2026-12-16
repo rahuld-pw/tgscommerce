@@ -20,6 +20,7 @@
     "@gk/logger": "workspace:*",
     "@gk/payments": "workspace:*",
     "@gk/pricing": "workspace:*",
+    "@gk/shipping": "workspace:*",
     "@gk/storage": "workspace:*",
     "@gk/validators": "workspace:*",
     "papaparse": "5.7.2",

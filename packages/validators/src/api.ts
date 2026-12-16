@@ -463,7 +463,7 @@ export const paymentResultSchema = z
   })
   .meta({ id: 'PaymentResult' });
 
-const shipmentStatus = z.enum([
+export const shipmentStatusSchema = z.enum([
   'awaiting_transfer',
   'confirmed',
   'packing',
@@ -483,6 +483,7 @@ const shipmentStatus = z.enum([
   'expired',
   'cancelled',
 ]);
+const shipmentStatus = shipmentStatusSchema;
 const orderStatus = z.enum([
   'placed',
   'confirmed',
@@ -574,6 +575,16 @@ export const orderDetailSchema = orderSummarySchema
         deliveryOtp: z.string().nullable(),
         rescheduledFor: z.string().nullable(),
         canCancel: z.boolean(),
+        courier: z
+          .object({
+            awb: z.string(),
+            courierName: z.string().nullable(),
+            trackingUrl: z.string().nullable(),
+          })
+          .nullable(),
+        tracking: z.array(
+          z.object({ at: z.string(), status: z.string(), location: z.string().nullable() }),
+        ),
       }),
     ),
     canCancel: z.boolean(),
@@ -589,7 +600,7 @@ export const orderDetailSchema = orderSummarySchema
       z.object({
         id: z.string(),
         returnNo: z.string(),
-        source: z.enum(['customer', 'open_box', 'cancellation', 'pickup_expiry']),
+        source: z.enum(['customer', 'open_box', 'cancellation', 'pickup_expiry', 'rto']),
         status: z.enum(['requested', 'approved', 'rejected', 'picked_up', 'received', 'refunded']),
         refundPaise: int,
         note: z.string().nullable(),

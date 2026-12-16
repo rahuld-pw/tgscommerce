@@ -161,8 +161,17 @@ export const shipments = pgTable(
     pickupWindow: jsonb('pickup_window'),
     pickupExpiresAt: tstz('pickup_expires_at'),
     provider: shippingProvider('provider'),
+    /** Provider order id (Shiprocket needs it to cancel). */
+    providerOrderId: text('provider_order_id'),
     providerShipmentId: text('provider_shipment_id'),
     awb: text('awb'),
+    courierName: text('courier_name'),
+    /** Set while a courier booking call is in flight, so two clicks book once (D-079). */
+    courierBookingAt: tstz('courier_booking_at'),
+    pickupScheduledFor: date('pickup_scheduled_for'),
+    /** Courier NDR: the reason of the latest failed attempt and what we told the courier. */
+    ndrReason: text('ndr_reason'),
+    ndrAction: text('ndr_action'),
     trackingUrl: text('tracking_url'),
     labelKey: text('label_key'),
     packedAt: tstz('packed_at'),

@@ -1,6 +1,7 @@
 import {
   expirePickups,
   expireReservations,
+  pollCourierTracking,
   reconcileInventory,
   retryRefunds,
   type FulfilmentDeps,
@@ -27,7 +28,7 @@ export interface JobDefinition {
 }
 
 /**
- * All scheduled jobs. Phase 7 adds tracking polls, Phase 9 the notification outbox.
+ * All scheduled jobs. Phase 9 adds the notification outbox.
  * Keep handlers idempotent: they may run twice (cron + retry).
  */
 export const jobs: JobDefinition[] = [
@@ -82,6 +83,19 @@ export const jobs: JobDefinition[] = [
     async run({ fulfilment, now, log }) {
       const res = await retryRefunds(fulfilment(), { now });
       if (res.tried) log.info(res, 'refunds retried');
+      return res;
+    },
+  },
+  {
+    name: 'courier-tracking',
+    cron: '40 */3 * * *',
+    description:
+      'Polls courier providers for active shipments that no webhook updated in 2.5 h (D-082).',
+    async run({ fulfilment, now, log }) {
+      const deps = fulfilment();
+      if (!deps.shipping) return { skipped: 'no shipping providers' };
+      const res = await pollCourierTracking(deps, { now });
+      if (res.checked) log.info(res, 'courier tracking polled');
       return res;
     },
   },

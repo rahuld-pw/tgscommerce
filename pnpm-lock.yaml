@@ -108,6 +108,9 @@ importers:
       '@gk/pricing':
         specifier: workspace:*
         version: link:../../packages/pricing
+      '@gk/shipping':
+        specifier: workspace:*
+        version: link:../../packages/shipping
       '@gk/storage':
         specifier: workspace:*
         version: link:../../packages/storage
@@ -193,6 +196,9 @@ importers:
       '@gk/payments':
         specifier: workspace:*
         version: link:../../packages/payments
+      '@gk/shipping':
+        specifier: workspace:*
+        version: link:../../packages/shipping
       tsx:
         specifier: 4.23.16
         version: 4.23.16
@@ -319,6 +325,9 @@ importers:
       '@gk/pricing':
         specifier: workspace:*
         version: link:../pricing
+      '@gk/shipping':
+        specifier: workspace:*
+        version: link:../shipping
       '@gk/storage':
         specifier: workspace:*
         version: link:../storage
@@ -572,6 +581,24 @@ importers:
       tsx:
         specifier: 4.23.16
         version: 4.23.16
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16))
+
+  packages/shipping:
+    devDependencies:
+      '@gk/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
+      eslint:
+        specifier: 10.17.0
+        version: 10.17.0(jiti@2.7.0)
       typescript:
         specifier: 6.0.3
         version: 6.0.3

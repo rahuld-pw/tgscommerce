@@ -18,4 +18,6 @@ Server-only domain services: locations & serviceability, `resolveAvailability`, 
 
 Fulfilment (`src/fulfilment/`): the shipment state machine (`machine.ts`) and `transition()`; store services (`startPacking`, `markPacked`, `verifyPickup`, `confirmPickupHandover`, `assignAgent`), delivery (`dispatchDelivery`, `recordOpenBox`, `completeDelivery`, `failDelivery`, `rescheduleDelivery`, `adminDeliveryFallback`), cancellations (`cancelOrder`, `cancelShipment`, `expirePickups`), returns (`requestReturn`, `decideReturn`, `markReturnPickedUp`, `receiveReturn`), refunds (`processRefund`, `retryRefunds`, `markManualRefundPaid`), `reallocateShipment`, and read models (`storeQueue`, `adminShipments`, `agentDrops`, `shipmentDetail`, `returnsQueue`, `refundsQueue`). Every service takes `FulfilmentDeps` and a `FulfilmentActor` and checks roles itself.
 
+Couriers (`src/fulfilment/courier.ts`, Phase 7): `courierOptions`, `bookCourier`, `retryCourierPickup`, `courierLabel`, `markHandedToCourier`, `applyTracking`, `handleShippingWebhook`, `pollCourierTracking`, `decideNdr`, `setCourierStatus`, and the admin read model `courierQueue`. They need `FulfilmentDeps.shipping` (`createShipping()` from `@gk/shipping`). Provider calls run outside transactions (DECISIONS D-079).
+
 Tests: `pnpm --filter @gk/core test` (needs Postgres; includes a parallel oversell test).

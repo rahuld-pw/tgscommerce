@@ -10,6 +10,7 @@ import {
   systemActor,
 } from './context';
 import { allowedBy, type FulfilmentMode, type ShipmentStatus } from './machine';
+import { cancelCourierBooking } from './courier';
 import { createReturn, type ReturnLine } from './returns';
 import {
   lockShipment,
@@ -85,6 +86,16 @@ export async function cancelShipment(
   opts: Opts = {},
 ) {
   if (!input.reason?.trim()) throw invalid('give a reason for the cancellation');
+  // A booked courier parcel is cancelled at the provider first (after the permission check).
+  const booked = await fulfilmentTx(deps, actor, async (fx) => {
+    const { shipment: s, order } = await lockShipment(fx, input.shipmentId);
+    const roles = rolesFor(fx.actor, s, order.userId);
+    const can = cancellableBy(s.mode as FulfilmentMode, s.status as ShipmentStatus).some((w) =>
+      roles.has(w),
+    );
+    return can && s.awb ? s : null;
+  });
+  if (booked) await cancelCourierBooking(deps, booked);
   return fulfilmentTx(
     deps,
     actor,
