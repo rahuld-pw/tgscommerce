@@ -48,3 +48,4 @@ export * from './reports';
 export * from './reports/audit';
 export * from './reports/dashboard';
 export * from './integrations';
+export * from './marketing';

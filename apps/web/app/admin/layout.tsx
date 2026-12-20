@@ -44,6 +44,10 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       ],
     },
     {
+      label: g.marketing,
+      links: [{ href: '/admin/marketing', label: t.marketing.title, icon: 'megaphone' }],
+    },
+    {
       label: g.stock,
       links: [
         { href: '/admin/inventory', label: t.inventory.title, icon: 'warehouse' },

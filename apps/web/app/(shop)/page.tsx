@@ -11,10 +11,12 @@ import {
   StoreIcon,
   TruckIcon,
 } from '@/components/icons';
+import { MarketingHero } from '@/components/marketing/hero';
 import { categoryLook } from '@/lib/category-look';
 import { t } from '@/lib/i18n';
 import { db } from '@/server/db';
 import { currentLocation } from '@/server/location';
+import { cachedHomeMarketing } from '@/server/marketing';
 import { storage } from '@/server/services';
 
 export const dynamic = 'force-dynamic';
@@ -75,11 +77,13 @@ function SectionHeading({
 
 export default async function HomePage() {
   const loc = await currentLocation();
-  const [categories, schools, kits] = await Promise.all([
+  const [categories, schools, kits, marketing] = await Promise.all([
     listCategoryTree(db()),
     listSchools(db()),
     listProducts(db(), { type: 'kit', pageSize: 8 }, { pincode: loc?.pincode ?? null }),
+    cachedHomeMarketing(loc?.pincode ?? null),
   ]);
+  const hasSlides = marketing.slides.length > 0;
   const s = storage();
   const trust: Array<{ icon: Icon; title: string; hint: string }> = [
     { icon: ShieldIcon, title: t.home.trustKits, hint: t.home.trustKitsHint },
@@ -95,6 +99,7 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-16">
+      <MarketingHero slides={marketing.slides} sponsored={marketing.sponsored} />
       <section className="relative -mt-2 overflow-hidden rounded-[28px] bg-gradient-to-br from-brand-50 via-white to-accent-50 px-5 py-9 ring-1 ring-brand-100 sm:px-10 sm:py-12 lg:py-16">
         <div
           aria-hidden="true"
@@ -104,7 +109,9 @@ export default async function HomePage() {
           aria-hidden="true"
           className="pointer-events-none absolute -bottom-28 -left-20 size-80 rounded-full bg-accent-100/70 blur-3xl"
         />
-        <div className="relative grid items-center gap-10 lg:grid-cols-[1.15fr_1fr]">
+        <div
+          className={`relative grid items-center gap-10 ${hasSlides ? '' : 'lg:grid-cols-[1.15fr_1fr]'}`}
+        >
           <div className="animate-rise space-y-6">
             <p className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-semibold text-brand-700 shadow-sm ring-1 ring-brand-100">
               <span className="size-1.5 rounded-full bg-brand-500" aria-hidden="true" />
@@ -137,7 +144,7 @@ export default async function HomePage() {
           <div
             role="img"
             aria-label={t.home.heroArt}
-            className="relative mx-auto hidden w-full max-w-sm animate-rise grid-cols-2 gap-4 [animation-delay:120ms] sm:grid"
+            className={`relative mx-auto hidden w-full max-w-sm animate-rise grid-cols-2 gap-4 [animation-delay:120ms] ${hasSlides ? '' : 'sm:grid'}`}
           >
             {[
               ['🎒', 'bg-white rotate-[-4deg]'],

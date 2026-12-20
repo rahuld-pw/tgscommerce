@@ -680,6 +680,71 @@ export async function seed({
     })
     .onConflictDoNothing();
 
+  // ---------- Marketing (D-108): demo slides and sponsored picks; never overwrite edits ----------
+  const slides: (typeof schema.heroSlides.$inferInsert)[] = [
+    {
+      id: sid('slide:winter-stationery'),
+      title: 'Winter stationery sale',
+      subtitle: 'Pencils, pens, crayons and geometry boxes for the new term.',
+      badge: 'Limited time',
+      ctaLabel: 'Shop stationery',
+      link: '/c/stationery',
+      theme: 'brand',
+      offerCampaignId: winter,
+      productId: sid('product:crayons-24'),
+      sort: 0,
+    },
+    {
+      id: sid('slide:early-bird'),
+      title: 'Early-bird session sale',
+      subtitle: 'Textbooks and class kits for 2027–28, cheapest in January.',
+      badge: 'Session 2027',
+      ctaLabel: 'Shop kits',
+      link: '/c/kits',
+      theme: 'accent',
+      offerCampaignId: earlyBird,
+      sort: 1,
+    },
+    {
+      id: sid('slide:school-kits'),
+      title: 'Your school’s list, packed in one kit',
+      subtitle: 'Choose your school and class, and we gather every book and notebook.',
+      ctaLabel: 'Find your school',
+      link: '/schools',
+      theme: 'emerald',
+      productId: sid('product:school-bag'),
+      sort: 2,
+    },
+  ];
+  for (const r of slides) await db.insert(schema.heroSlides).values(r).onConflictDoNothing();
+  const sponsoredPicks = ['geometry-box', 'school-bag', 'watercolours'];
+  for (const [i, key] of sponsoredPicks.entries())
+    await db
+      .insert(schema.sponsoredProducts)
+      .values({ id: sid(`sponsored:${key}`), productId: sid(`product:${key}`), sort: i })
+      .onConflictDoNothing();
+  await db
+    .insert(schema.marketingPopups)
+    .values({
+      id: sid('popup:welcome'),
+      name: 'Welcome offer (example)',
+      title: '₹50 off your first order',
+      body: 'New here? Use the code below on any order above ₹500.',
+      couponCode: 'WELCOME50',
+      ctaLabel: 'Start shopping',
+      link: '/search',
+      theme: 'brand',
+      trigger: 'delay',
+      delaySeconds: 5,
+      frequency: 'once',
+      audience: 'guests',
+      pages: 'home',
+      // Pop-ups start switched off (D-108); turn it on at Admin → Marketing.
+      active: false,
+    })
+    .onConflictDoNothing();
+  say('marketing seeded');
+
   // ---------- Settings / feature flags ----------
   const settings: [string, unknown, string][] = [
     ['reservation_ttl_minutes', 15, 'Minutes a payment-pending reservation holds stock'],

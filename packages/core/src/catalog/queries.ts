@@ -60,6 +60,8 @@ export type SortKey = 'relevance' | 'price_asc' | 'price_desc' | 'name' | 'newes
 
 export interface ListFilters {
   q?: string;
+  /** Only these products, in this order (sponsored placements). */
+  ids?: string[];
   categorySlug?: string;
   schoolSlug?: string;
   grade?: number;
@@ -123,6 +125,12 @@ export async function listProducts(
     if (rankedIds.length === 0)
       return { items: [], total: 0, page, pageSize, locationFiltered: !!opts.pincode };
     conditions.push(sql`p.id = any(${uuidArray(rankedIds)})`);
+  }
+  if (filters.ids) {
+    if (filters.ids.length === 0)
+      return { items: [], total: 0, page, pageSize, locationFiltered: !!opts.pincode };
+    conditions.push(sql`p.id = any(${uuidArray(filters.ids)})`);
+    rankedIds ??= filters.ids;
   }
   if (filters.categorySlug) {
     conditions.push(sql`exists (select 1 from categories c, categories root

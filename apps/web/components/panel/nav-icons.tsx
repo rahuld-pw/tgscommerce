@@ -8,6 +8,7 @@ import {
   KitIcon,
   LayersIcon,
   ListIcon,
+  MegaphoneIcon,
   PinIcon,
   PlugIcon,
   RefundIcon,
@@ -48,6 +49,7 @@ export const NAV_ICONS = {
   plug: PlugIcon,
   store: StoreIcon,
   alert: AlertIcon,
+  megaphone: MegaphoneIcon,
 } satisfies Record<string, (p: SVGProps<SVGSVGElement>) => React.ReactNode>;
 
 export type NavIconName = keyof typeof NAV_ICONS;

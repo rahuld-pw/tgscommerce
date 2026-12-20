@@ -7,3 +7,4 @@ export * from './inventory';
 export * from './pricing';
 export * from './checkout';
 export * from './staff';
+export * from './marketing';

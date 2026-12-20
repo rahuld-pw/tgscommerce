@@ -12,6 +12,7 @@ export type Permission =
   | 'locations.write'
   | 'schools.write'
   | 'pricing.write'
+  | 'marketing.write'
   | 'reports.read'
   | 'audit.read'
   | 'notifications.manage'
@@ -24,6 +25,8 @@ const RULES: Record<Permission, (u: HasRoles) => boolean> = {
   'schools.write': isAdmin,
   // Offers, coupons and shipping fees: central admins (SPEC §3).
   'pricing.write': isAdmin,
+  // Hero slides, sponsored products and pop-ups (D-108).
+  'marketing.write': isAdmin,
   // Reports, the audit log and the notification outbox/templates: central admins (D-095).
   'reports.read': isAdmin,
   'audit.read': isAdmin,

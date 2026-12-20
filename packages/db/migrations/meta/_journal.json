@@ -127,6 +127,13 @@
       "when": 1797413714402,
       "tag": "0017_auth_integrations",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797770227026,
+      "tag": "0018_marketing",
+      "breakpoints": true
     }
   ]
 }

@@ -138,6 +138,12 @@ Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 5
 - Web Push: browser subscriptions are `push_tokens` rows with platform `web` (`saveWebPushSubscription` etc. in `packages/core/src/notifications/web-push.ts`; actions in `app/actions/push.ts`). `packages/notifications` routes them through `createWebPush` when the VAPID keys are set (`WEB_PUSH_*`, also under Integrations). Push `data.link` is the web URL, `data.url` the app deep link.
 - `sendSoon()` (`server/services.ts`) sends one outbox batch after the response; call it from any request that queues notices (it already runs in fulfilment actions, `fxRoute`, checkout and webhooks).
 
+## How things are wired (marketing)
+
+- Tables `hero_slides`, `sponsored_products`, `marketing_popups` (migration 0018, public read of active rows, D-108). Services in `packages/core/src/marketing/` (`saveHeroSlide`, `saveSponsoredProduct`, `savePopup`, `deleteMarketingItem`, `storeMarketingImage`; permission `marketing.write`, audited). Storefront reads `homeMarketing()` / `activePopups()`; product cards come from `listProducts({ids})`, so prices stay server-owned. Links must be site paths (`internalLinkSchema`).
+- Web: admin `/admin/marketing` (+ `slides/[id]`, `popups/[id]`), actions in `app/admin/marketing-actions.ts` (call `marketingChanged()` after writes; reads are cached 30 s in `server/marketing.ts`). Home `MarketingHero` (slider + sponsored), `PopupHost` in the root layout; the client applies trigger and frequency cap and skips cart/checkout/account/staff pages.
+- E2E: `e2e/marketing.spec.ts` (desktop only, since it changes shop-wide content).
+
 ## Non-negotiable domain rules
 
 1. **Server owns money, stock, discounts, status.** Clients send ids, quantities, and choices only. Never trust client prices, discounts, or availability.
