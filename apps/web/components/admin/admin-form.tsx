@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { Button } from '@gk/ui';
 import type { FormState } from '@/server/admin-action';
+import { AlertIcon, CheckIcon } from '../icons';
 
 type Action = (prev: FormState, fd: FormData) => Promise<FormState>;
 
@@ -54,7 +55,7 @@ export function AdminForm({
   return (
     <form ref={ref} action={formAction} onSubmit={onSubmit} className={className} encType={encType}>
       {children}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="gk-form-actions flex flex-wrap items-center gap-3">
         <Button
           type="submit"
           variant={variant}
@@ -68,16 +69,27 @@ export function AdminForm({
           <div
             role="status"
             data-testid="form-status"
-            className={`whitespace-pre-line text-sm ${state.ok ? 'text-success' : 'text-danger'}`}
+            className={`flex max-w-full items-start gap-2 rounded-xl px-3 py-2 text-sm whitespace-pre-line ring-1 ring-inset ${
+              state.ok
+                ? 'bg-green-50 text-success ring-green-600/20'
+                : 'bg-red-50 text-danger ring-red-600/20'
+            }`}
           >
-            {state.message}
-            {state.errors && (
-              <ul className="mt-1 list-disc pl-5">
-                {state.errors.map((e) => (
-                  <li key={e}>{e}</li>
-                ))}
-              </ul>
+            {state.ok ? (
+              <CheckIcon className="mt-0.5 size-4 shrink-0" />
+            ) : (
+              <AlertIcon className="mt-0.5 size-4 shrink-0" />
             )}
+            <div className="min-w-0">
+              {state.message}
+              {state.errors && (
+                <ul className="mt-1 list-disc pl-5">
+                  {state.errors.map((e) => (
+                    <li key={e}>{e}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
         )}
       </div>

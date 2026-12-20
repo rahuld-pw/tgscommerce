@@ -26,7 +26,7 @@ export function Field({
 }) {
   const id = idProp ?? `f-${name}`;
   return (
-    <div className="space-y-1">
+    <div className="space-y-1.5">
       <Label htmlFor={id}>{label}</Label>
       <Input
         id={id}
@@ -36,7 +36,7 @@ export function Field({
         required={required}
         {...rest}
       />
-      {hint && <p className="text-xs text-ink-500">{hint}</p>}
+      {hint && <p className="text-xs leading-snug text-ink-500">{hint}</p>}
     </div>
   );
 }
@@ -56,14 +56,14 @@ export function Select({
 }) {
   const id = `f-${name}`;
   return (
-    <div className="space-y-1">
+    <div className="space-y-1.5">
       <Label htmlFor={id}>{label}</Label>
       <select
         id={id}
         name={name}
         defaultValue={defaultValue ?? (multiple ? [] : '')}
         multiple={multiple}
-        className={`w-full rounded-md border border-ink-300 bg-white px-2 text-sm ${multiple ? 'min-h-24 py-1' : 'h-10'}`}
+        className={`gk-select w-full ${multiple ? 'min-h-28' : ''}`}
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -85,9 +85,9 @@ export function Check({
   defaultChecked?: boolean;
 }) {
   return (
-    <label className="flex items-center gap-2 text-sm">
-      <input type="checkbox" name={name} defaultChecked={defaultChecked} className="h-4 w-4" />
-      {label}
+    <label className="gk-check">
+      <input type="checkbox" name={name} defaultChecked={defaultChecked} />
+      <span>{label}</span>
     </label>
   );
 }

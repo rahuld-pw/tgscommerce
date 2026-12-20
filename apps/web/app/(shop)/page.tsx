@@ -11,22 +11,13 @@ import {
   StoreIcon,
   TruckIcon,
 } from '@/components/icons';
+import { categoryLook } from '@/lib/category-look';
 import { t } from '@/lib/i18n';
 import { db } from '@/server/db';
 import { currentLocation } from '@/server/location';
 import { storage } from '@/server/services';
 
 export const dynamic = 'force-dynamic';
-
-/** Picture and colour per top-level category slug; anything else gets the default. */
-const CATEGORY_LOOK: Record<string, { emoji: string; tint: string }> = {
-  books: { emoji: '📚', tint: 'from-accent-50 to-accent-100 text-accent-700' },
-  stationery: { emoji: '✏️', tint: 'from-brand-50 to-brand-100 text-brand-700' },
-  uniforms: { emoji: '👕', tint: 'from-sky-50 to-sky-100 text-sky-800' },
-  kits: { emoji: '🎒', tint: 'from-amber-50 to-amber-100 text-amber-800' },
-  accessories: { emoji: '🧢', tint: 'from-emerald-50 to-emerald-100 text-emerald-800' },
-};
-const DEFAULT_LOOK = { emoji: '🛍️', tint: 'from-ink-100 to-white text-ink-700' };
 
 const SCHOOL_TINTS = [
   'from-brand-400 to-brand-700',
@@ -186,7 +177,7 @@ export default async function HomePage() {
         <SectionHeading id="cats" title={t.catalog.shopByCategory} intro={t.home.categoriesIntro} />
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           {categories.map((c) => {
-            const look = CATEGORY_LOOK[c.slug] ?? DEFAULT_LOOK;
+            const look = categoryLook(c.slug);
             return (
               <li key={c.id}>
                 <Link

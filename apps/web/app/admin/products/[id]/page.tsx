@@ -53,14 +53,14 @@ export default async function EditProductPage({ params }: PageProps<'/admin/prod
         <p className="mb-3 text-xs text-ink-500">
           Options: one per line or separated by “;”, e.g. size=24. Prices are GST-inclusive rupees.
         </p>
-        <div className="space-y-4">
+        <div className="space-y-3">
           {[...skus, null].map((sku) => (
             <AdminForm
               key={sku?.id ?? 'new'}
               action={saveSku.bind(null, p.id)}
               submitLabel={sku ? t.admin.save : t.admin.addSku}
               resetOnSuccess={!sku}
-              className="grid items-end gap-2 border-t border-ink-100 pt-3 md:grid-cols-8"
+              className={`grid items-end gap-3 rounded-2xl p-3.5 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[1.1fr_1.1fr_1.1fr_0.75fr_0.75fr_0.7fr_1fr_auto_auto] ${sku ? (sku.active ? 'bg-ink-100/40 ring-1 ring-ink-300/50' : 'bg-ink-100/70 opacity-70 ring-1 ring-ink-300/50') : 'border-2 border-dashed border-brand-300/70 bg-brand-50/40'}`}
             >
               {sku && <input type="hidden" name="id" value={sku.id} />}
               <Field name="skuCode" label="SKU code" defaultValue={sku?.skuCode} required />
@@ -97,7 +97,7 @@ export default async function EditProductPage({ params }: PageProps<'/admin/prod
                 defaultValue={sku?.weightG ?? 0}
               />
               <Field name="barcode" label="Barcode" defaultValue={sku?.barcode} />
-              <div className="pb-2">
+              <div>
                 <Check name="active" label={t.admin.active} defaultChecked={sku?.active ?? true} />
                 <input type="hidden" name="sort" value={sku?.sort ?? skus.length} />
               </div>

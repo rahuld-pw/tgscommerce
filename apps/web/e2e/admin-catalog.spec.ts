@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { staffLogin, unique } from './helpers';
+import { logout, staffLogin, unique } from './helpers';
 
 test('central admin creates a product with a SKU and finds it in the store', async ({ page }) => {
   const id = unique();
@@ -8,7 +8,7 @@ test('central admin creates a product with a SKU and finds it in the store', asy
   await page.getByLabel('Name').fill(`Drawing Book ${id}`);
   await page.getByLabel('Slug').fill(`drawing-book-${id}`);
   await page.getByLabel('Status').selectOption('active');
-  await page.getByLabel('Category').selectOption({ label: 'accessories' }); // no seeded offer here, so the shelf price is the SKU price;
+  await page.getByLabel('Category', { exact: true }).selectOption({ label: 'accessories' }); // no seeded offer here, so the shelf price is the SKU price;
   await page.getByLabel('HSN code').fill('4820');
   await page.getByLabel('GST rate').selectOption('12');
   await page.getByRole('button', { name: 'Create' }).click();
@@ -51,7 +51,7 @@ test('locations: read-only for central admin, editable by super admin', async ({
   await expect(page.getByText('Read only')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Generate pincodes' })).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Log out' }).click();
+  await logout(page);
   await staffLogin(page, 'admin@gurukulam.test', '/admin/locations');
   await page.getByRole('link', { name: 'GK-BLR-S' }).click();
   await page.getByRole('button', { name: 'Generate pincodes' }).click();

@@ -7,10 +7,10 @@ test.describe('location', () => {
     await expect(page.getByTestId('location-chip')).toContainText('Choose your location');
     await page.getByTestId('location-chip').click();
     await page.getByLabel('Pincode').fill('999999');
-    await page.getByRole('button', { name: 'Apply' }).click();
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
     await expect(page.getByTestId('location-error')).toContainText('do not deliver');
     await page.getByLabel('Pincode').fill('560094');
-    await page.getByRole('button', { name: 'Apply' }).click();
+    await page.getByRole('button', { name: 'Apply', exact: true }).click();
     await expect(page.getByTestId('location-chip')).toContainText('560094, Bengaluru');
   });
 

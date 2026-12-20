@@ -26,7 +26,7 @@ export async function panelLink(page: Page, name: string) {
 export async function choosePincode(page: Page, pincode: string) {
   await page.getByTestId('location-chip').click();
   await page.getByLabel('Pincode').fill(pincode);
-  await page.getByRole('button', { name: 'Apply' }).click();
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await expect(page.getByTestId('location-chip')).toContainText(pincode);
 }
 
@@ -42,4 +42,11 @@ export async function customerLogin(page: Page, phone: string, next?: string) {
   await page.getByRole('button', { name: 'Send OTP' }).click();
   await page.getByLabel('Enter the 6-digit OTP').fill(process.env.FAKE_OTP_CODE ?? '123456');
   await page.getByRole('button', { name: 'Verify and continue' }).click();
+}
+
+/** Log out from the storefront header; on phones the button lives in the slide-in menu. */
+export async function logout(page: Page) {
+  const menu = page.getByTestId('menu-button');
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole('button', { name: 'Log out' }).locator('visible=true').first().click();
 }

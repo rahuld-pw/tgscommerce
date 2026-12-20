@@ -203,3 +203,159 @@ body:has([data-panel]) [data-site-footer] {
     overflow-x: auto;
   }
 }
+
+/* ---------- Forms ---------- */
+
+/* Selects: same look as Input, with our own chevron. Raw selects in the panels get it too. */
+.gk-select,
+.panel-content select:not(.sr-only) {
+  height: 2.5rem;
+  width: 100%;
+  border: 1px solid rgb(214 211 209 / 0.8);
+  border-radius: 0.75rem;
+  background-color: #fff;
+  padding: 0 2.25rem 0 0.85rem;
+  font-size: 0.875rem;
+  color: var(--color-ink-900);
+  box-shadow: inset 0 1px 2px rgb(28 25 23 / 0.04);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2378716c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 0.7rem center;
+  background-repeat: no-repeat;
+  background-size: 1rem;
+}
+.gk-select[multiple],
+.panel-content select[multiple] {
+  height: auto;
+  min-height: 7rem;
+  padding: 0.35rem;
+  background-image: none;
+}
+.gk-select[multiple] option,
+.panel-content select[multiple] option {
+  border-radius: 0.5rem;
+  padding: 0.35rem 0.6rem;
+}
+.gk-select[multiple] option:checked,
+.panel-content select[multiple] option:checked {
+  background: var(--color-brand-50)
+    linear-gradient(0deg, var(--color-brand-50), var(--color-brand-50));
+  color: var(--color-brand-700);
+  font-weight: 600;
+}
+.gk-select:hover,
+.panel-content select:not(.sr-only):hover,
+.panel-content textarea:hover {
+  border-color: rgb(120 113 108 / 0.5);
+}
+.gk-select:focus,
+.panel-content select:not(.sr-only):focus,
+.panel-content textarea:focus {
+  border-color: var(--color-brand-500);
+  box-shadow: 0 0 0 4px var(--color-brand-100);
+  outline: none;
+}
+.panel-content textarea {
+  width: 100%;
+  border: 1px solid rgb(214 211 209 / 0.8);
+  border-radius: 0.75rem;
+  background: #fff;
+  padding: 0.6rem 0.85rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  box-shadow: inset 0 1px 2px rgb(28 25 23 / 0.04);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+/* Checkboxes and radios: brand colour everywhere; Check() renders a tappable chip. */
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--color-brand-600);
+}
+.panel-content input[type='checkbox'],
+.panel-content input[type='radio'] {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.gk-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  border: 1px solid rgb(214 211 209 / 0.8);
+  border-radius: 0.75rem;
+  background: #fff;
+  padding: 0.5rem 0.8rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+.gk-check:hover {
+  border-color: var(--color-brand-300);
+}
+.gk-check:has(input:checked) {
+  border-color: rgb(234 122 18 / 0.45);
+  background: var(--color-brand-50);
+  color: var(--color-brand-700);
+}
+
+/* File inputs: a pill button instead of the browser default. */
+.panel-content input[type='file'] {
+  font-size: 0.85rem;
+  color: var(--color-ink-500);
+}
+.panel-content input[type='file']::file-selector-button {
+  margin-right: 0.75rem;
+  border: 1px solid rgb(214 211 209);
+  border-radius: 9999px;
+  background: #fff;
+  padding: 0.45rem 1rem;
+  font-weight: 600;
+  color: var(--color-ink-900);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.panel-content input[type='file']::file-selector-button:hover {
+  background: var(--color-brand-50);
+}
+
+/* Fieldsets and legends in panel forms read as small section headings. */
+.panel-content fieldset > legend {
+  margin-bottom: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-ink-700);
+}
+
+/* Card titles in the panels: display font with a hairline under them. */
+.panel-content .rounded-2xl > h2.text-lg:first-child,
+.panel-content .rounded-2xl > form > h2.text-lg:first-child {
+  margin-bottom: 1.1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid rgb(245 245 244);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+/* The save bar of a long form gets breathing room above it. */
+.panel-content form.space-y-4 > .gk-form-actions {
+  margin-top: 1.5rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid rgb(245 245 244);
+}
+.panel-content table select:not(.sr-only) {
+  height: 2.25rem;
+}
+
+/* Staff panels have their own navigation: no shop category bar above them. */
+body:has(.panel-content) [data-category-bar] {
+  display: none;
+}

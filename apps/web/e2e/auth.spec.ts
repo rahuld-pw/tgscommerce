@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { staffLogin } from './helpers';
+import { logout, staffLogin } from './helpers';
 
 test('home page lists seeded categories', async ({ page }) => {
   await page.goto('/');
@@ -26,7 +26,7 @@ test('customer logs in with phone OTP and logs out', async ({ page }) => {
   await page.getByRole('button', { name: 'Verify and continue' }).click();
   await expect(page).toHaveURL(/\/account$/);
   await expect(page.getByText(`+91${phone}`)).toBeVisible();
-  await page.getByRole('button', { name: 'Log out' }).click();
+  await logout(page);
   await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible();
 });
 
