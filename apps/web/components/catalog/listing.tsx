@@ -9,7 +9,7 @@ import { withParams } from '@/lib/search-params';
 import type { MenuCategory } from '@/server/categories';
 import { storage } from '@/server/services';
 import { ChevronRightIcon, CloseIcon } from '../icons';
-import { AutoSubmitSelect, FilterPanel } from './filter-panel';
+import { AutoSubmitSelect, FilterPanel, FiltersButton } from './filter-panel';
 import { ProductCard } from './product-card';
 
 type Query = Omit<ProductListQuery, 'pincode'>;
@@ -131,9 +131,7 @@ export function Listing({
     <div className="grid gap-6 lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:items-start">
       <aside aria-label={t.catalog.filters} data-testid="filters" className="lg:sticky lg:top-32">
         <FilterPanel
-          activeCount={active.length}
           labels={{
-            open: t.catalog.openFilters,
             close: t.catalog.closeFilters,
             title: t.catalog.filters,
           }}
@@ -310,12 +308,24 @@ export function Listing({
       </aside>
 
       <section aria-live="polite" className="min-w-0 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-sm text-ink-500" data-testid="result-count">
+        {/* Phones and tablets: this bar sticks under the header and holds the Filters button, so
+            nothing floats over the product cards (D-110). */}
+        <div
+          className="z-20 flex items-center gap-2 max-lg:sticky max-lg:top-[var(--gk-header-h,0px)] max-lg:-mx-4 max-lg:border-b max-lg:border-ink-300/60 max-lg:bg-white/90 max-lg:px-4 max-lg:py-2 max-lg:backdrop-blur-md sm:gap-3 lg:justify-between"
+          data-testid="listing-toolbar"
+        >
+          <FiltersButton label={t.catalog.openFilters} activeCount={active.length} />
+          <h2
+            className="min-w-0 flex-1 truncate text-sm text-ink-500 max-[359px]:hidden lg:flex-none"
+            data-testid="result-count"
+          >
             {format(t.catalog.results, { n: result.total })}
           </h2>
-          <div className="flex items-center gap-2 text-sm">
-            <label htmlFor="sort" className="font-medium whitespace-nowrap text-ink-700">
+          <div className="ml-auto flex items-center gap-2 text-sm">
+            <label
+              htmlFor="sort"
+              className="font-medium whitespace-nowrap text-ink-700 max-sm:sr-only"
+            >
               {t.catalog.sortBy}
             </label>
             <AutoSubmitSelect
@@ -323,7 +333,7 @@ export function Listing({
               name="sort"
               form="listing-sort"
               defaultValue={query.sort ?? ''}
-              className={`gk-select ${field} h-9 w-auto min-w-44`}
+              className={`gk-select ${field} h-9 w-36 sm:w-auto sm:min-w-44`}
             >
               {query.q && <option value="relevance">{t.catalog.sortRelevance}</option>}
               <option value={query.q ? 'name' : ''}>{t.catalog.sortName}</option>

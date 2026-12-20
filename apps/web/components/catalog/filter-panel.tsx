@@ -3,20 +3,25 @@
 import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import { CloseIcon, FilterIcon } from '../icons';
 
+const FILTERS_OPEN_EVENT = 'gk:filters-open';
+
 /**
- * Wide screens: the filter form is a static sidebar. Phones and tablets: it hides behind a
- * floating "Filters" button and opens as a full-screen sheet.
+ * Wide screens: the filter form is a static sidebar. Phones and tablets: it opens as a
+ * full-screen sheet from the "Filters" button in the results toolbar (`FiltersButton`).
  */
 export function FilterPanel({
   children,
-  activeCount,
   labels,
 }: {
   children: ReactNode;
-  activeCount: number;
-  labels: { open: string; close: string; title: string };
+  labels: { close: string; title: string };
 }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener(FILTERS_OPEN_EVENT, show);
+    return () => window.removeEventListener(FILTERS_OPEN_EVENT, show);
+  }, []);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
@@ -31,22 +36,6 @@ export function FilterPanel({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-expanded={open}
-        aria-controls="listing-filter-panel"
-        className="fixed bottom-5 left-1/2 z-30 inline-flex h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-ink-900 px-5 text-sm font-semibold text-white shadow-lift ring-4 ring-white/70 transition-transform active:scale-95 lg:hidden"
-        data-testid="filters-button"
-      >
-        <FilterIcon className="size-4" />
-        {labels.open}
-        {activeCount > 0 && (
-          <span className="grid size-5 place-items-center rounded-full bg-brand-500 text-[0.7rem] font-bold">
-            {activeCount}
-          </span>
-        )}
-      </button>
       <div
         id="listing-filter-panel"
         data-open={open}
@@ -74,4 +63,29 @@ export function FilterPanel({
 /** A select that submits its form on change (the Apply button stays as the no-JS path). */
 export function AutoSubmitSelect(props: ComponentProps<'select'>) {
   return <select {...props} onChange={(e) => e.currentTarget.form?.requestSubmit()} />;
+}
+
+/**
+ * Opens the filter sheet on phones and tablets. It sits in the results toolbar, which sticks
+ * under the header, so it never covers product cards or their cart buttons.
+ */
+export function FiltersButton({ label, activeCount }: { label: string; activeCount: number }) {
+  return (
+    <button
+      type="button"
+      onClick={() => window.dispatchEvent(new Event(FILTERS_OPEN_EVENT))}
+      aria-controls="listing-filter-panel"
+      aria-haspopup="dialog"
+      className="inline-flex h-9 shrink-0 items-center gap-2 rounded-xl bg-ink-900 px-3.5 text-sm font-semibold text-white transition-transform active:scale-95 lg:hidden"
+      data-testid="filters-button"
+    >
+      <FilterIcon className="size-4" />
+      {label}
+      {activeCount > 0 && (
+        <span className="grid size-5 place-items-center rounded-full bg-brand-500 text-[0.7rem] font-bold">
+          {activeCount}
+        </span>
+      )}
+    </button>
+  );
 }
