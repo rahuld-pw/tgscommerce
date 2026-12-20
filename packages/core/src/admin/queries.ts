@@ -28,6 +28,7 @@ export interface AdminProductRow {
   category: string;
   sku_count: number;
   min_price: number | null;
+  image_key: string | null;
   updated_at: string;
 }
 
@@ -45,7 +46,9 @@ export async function adminProducts(
     const rows = (await tx.execute(sql`
       select p.id, p.slug, p.name, p.type, p.status, c.name as category,
         (select count(*)::int from skus s where s.product_id = p.id) as sku_count,
-        (select min(price_paise)::int from skus s where s.product_id = p.id) as min_price, p.updated_at
+        (select min(price_paise)::int from skus s where s.product_id = p.id) as min_price,
+        (select storage_key from product_images i where i.product_id = p.id order by i.sort limit 1) as image_key,
+        p.updated_at
       from products p join categories c on c.id = p.category_id
       where ${where} order by p.updated_at desc, p.name limit ${pageSize} offset ${(page - 1) * pageSize}`)) as unknown as AdminProductRow[];
     const [{ total } = { total: 0 }] = (await tx.execute(

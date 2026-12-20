@@ -99,7 +99,9 @@ body:has([data-panel]) [data-site-footer] {
   letter-spacing: -0.025em;
   line-height: 1.15;
 }
-.panel-content .overflow-x-auto:has(> table) {
+/* Every panel table sits in a white card: the scroll wrapper when there is one, else the table. */
+.panel-content .overflow-x-auto:has(> table),
+.panel-content table:not(.sr-only):not(.overflow-x-auto > table):not(.rounded-2xl table) {
   border: 1px solid rgb(214 211 209 / 0.6);
   border-radius: var(--radius-lg);
   background: #fff;
@@ -108,33 +110,90 @@ body:has([data-panel]) [data-site-footer] {
 .panel-content table:not(.sr-only) {
   border-collapse: separate;
   border-spacing: 0;
+  font-variant-numeric: tabular-nums;
 }
 .panel-content table:not(.sr-only) thead th {
-  background: rgb(245 245 244 / 0.7);
+  background: rgb(250 250 249);
+  border-bottom: 1px solid rgb(231 229 228);
   color: var(--color-ink-500);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.08em;
+  text-align: left;
   text-transform: uppercase;
   white-space: nowrap;
-  padding: 0.7rem 0.75rem;
+  padding: 0.75rem 0.85rem;
+}
+.panel-content table:not(.sr-only) thead th.text-right {
+  text-align: right;
+}
+.panel-content table:not(.sr-only) thead tr:first-child th:first-child {
+  border-top-left-radius: var(--radius-lg);
+}
+.panel-content table:not(.sr-only) thead tr:first-child th:last-child {
+  border-top-right-radius: var(--radius-lg);
+}
+/* Inside a card the table is part of the card: no header fill or outer radius. */
+.panel-content .rounded-2xl table:not(.sr-only) thead th {
+  background: transparent;
+  border-radius: 0;
 }
 .panel-content table:not(.sr-only) tbody td,
 .panel-content table:not(.sr-only) tbody th {
-  padding: 0.7rem 0.75rem;
+  padding: 0.8rem 0.85rem;
   border-top: 1px solid rgb(245 245 244);
+  vertical-align: middle;
+}
+.panel-content table:not(.sr-only) tbody tr:first-child :is(td, th) {
+  border-top: 0;
+}
+.panel-content table:not(.sr-only) tbody tr.align-top :is(td, th) {
+  vertical-align: top;
 }
 .panel-content table:not(.sr-only) :is(th, td):first-child {
-  padding-left: 1rem;
+  padding-left: 1.1rem;
 }
 .panel-content table:not(.sr-only) :is(th, td):last-child {
-  padding-right: 1rem;
+  padding-right: 1.1rem;
 }
 .panel-content table:not(.sr-only) tbody tr {
   transition: background-color 0.15s;
 }
 .panel-content table:not(.sr-only) tbody tr:hover {
-  background: rgb(255 247 237 / 0.6);
+  background: rgb(255 247 237 / 0.65);
+}
+.panel-content table:not(.sr-only) tfoot :is(td, th) {
+  border-top: 1px solid rgb(231 229 228);
+  background: rgb(250 250 249);
+  font-weight: 700;
+  padding: 0.75rem 0.85rem;
+}
+/* The row's main link (first column) reads as its title; brand colour on hover. */
+.panel-content table:not(.sr-only) tbody td:first-child a:not([class*='bg-']) {
+  color: var(--color-ink-900);
+  font-weight: 600;
+  text-decoration: none;
+}
+.panel-content table:not(.sr-only) tbody td:first-child a:not([class*='bg-']):hover {
+  color: var(--color-brand-700);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* A lone link in the last column ("Open", "View") is a small pill button. */
+.panel-content table:not(.sr-only) tbody td:last-child:not(:first-child) > a:only-child {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-brand-700);
+  box-shadow: inset 0 0 0 1px rgb(234 122 18 / 0.3);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.panel-content table:not(.sr-only) tbody td:last-child:not(:first-child) > a:only-child:hover {
+  background: var(--color-brand-50);
 }
 /* Tables without their own scroll wrapper scroll inside the card on phones, not the page. */
 @media (max-width: 1023px) {
