@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import Link from 'next/link';
 import type { Route } from 'next';
 import { notFound, redirect } from 'next/navigation';
@@ -11,6 +12,7 @@ import { currentLocation } from '@/server/location';
 import { storage } from '@/server/services';
 import { ProductImage } from '@/components/catalog/product-image';
 import { placeholderEmoji } from '@/components/catalog/product-card';
+import { ProductRecommendations } from '@/components/catalog/recommendations';
 
 export const dynamic = 'force-dynamic';
 
@@ -141,6 +143,13 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
           </dl>
         </div>
       </section>
+      <Suspense fallback={null}>
+        <ProductRecommendations
+          productId={product.id}
+          categoryName={product.category.name}
+          pincode={loc?.pincode ?? null}
+        />
+      </Suspense>
     </div>
   );
 }

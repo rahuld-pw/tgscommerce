@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import type { Route } from 'next';
 import {
   addProductImage,
+  addProductRelation,
   adminSkuIdsByCode,
   archiveProduct,
   CSV_IMPORTERS,
@@ -13,6 +14,7 @@ import {
   invalid,
   materialiseRadius,
   removeProductImage,
+  removeProductRelation,
   setSkuActive,
   updateLocation,
   upsertCategory,
@@ -363,4 +365,40 @@ export async function importCsv(_: FormState, fd: FormData): Promise<FormState> 
       unchanged: r.unchanged,
     });
   });
+}
+
+// ---------------------------------------------------------------- product links (D-109)
+
+export async function addRelationAction(
+  productId: string,
+  _: FormState,
+  fd: FormData,
+): Promise<FormState> {
+  return runAdmin(
+    async (ctx) => {
+      await addProductRelation(ctx, {
+        productId,
+        relatedProductId: str(fd, 'relatedProductId') ?? '',
+        kind: str(fd, 'kind') === 'cross_sell' ? 'cross_sell' : 'related',
+        twoWay: bool(fd, 'twoWay'),
+      });
+      return t.admin.relations.added;
+    },
+    ['/admin/products'],
+  );
+}
+
+export async function removeRelationAction(
+  productId: string,
+  relatedProductId: string,
+  kind: 'cross_sell' | 'related',
+  _: FormState,
+): Promise<FormState> {
+  return runAdmin(
+    async (ctx) => {
+      await removeProductRelation(ctx, { productId, relatedProductId, kind });
+      return t.admin.relations.removed;
+    },
+    ['/admin/products'],
+  );
 }

@@ -8,6 +8,7 @@ import {
   cancelCheckout,
   DomainError,
   removeCartItem,
+  resolveAvailability,
   saveAddress,
   setCartOptions,
   startCheckout,
@@ -22,6 +23,7 @@ import { cartOwner, checkoutDeps, couponCheckAllowed } from '@/server/cart';
 import { clientInfo, requireUser } from '@/server/auth';
 import { env } from '@/server/env';
 import { payments, sendSoon } from '@/server/services';
+import { currentLocation } from '@/server/location';
 import { t } from '@/lib/i18n';
 
 export type CartActionState = { ok: boolean; message: string; at: number } | null;
@@ -64,6 +66,32 @@ export async function addToCartAction(_: CartActionState, fd: FormData): Promise
       deselectedComponentIds: s(fd, 'deselected').split(',').filter(Boolean),
       seenPricePaise: Number.isFinite(seen) && seen > 0 ? seen : null,
     });
+    revalidatePath('/', 'layout');
+    return { ok: true, message: t.cart.added, at: Date.now() };
+  } catch (e) {
+    return cartError(e);
+  }
+}
+
+/**
+ * "Add" on a product card: one unit of a product without variants. The server picks how it is
+ * fulfilled (delivery when it can reach the shopper's pincode, else the first pickup store) and
+ * re-checks availability; the client sends only the SKU id.
+ */
+export async function quickAddAction(_: CartActionState, fd: FormData): Promise<CartActionState> {
+  try {
+    const skuId = s(fd, 'skuId');
+    let choice: ReturnType<typeof fulfilment> = { fulfilment: 'delivery', pickupLocationId: null };
+    const loc = await currentLocation();
+    if (loc) {
+      const [a] = (await resolveAvailability(db(), [{ skuId }], loc.pincode)).items;
+      if (!a?.serviceable) return { ok: false, message: t.catalog.notHere, at: Date.now() };
+      const pickup = a.pickupLocations[0];
+      if (a.deliveryOptions.length === 0 && pickup)
+        choice = { fulfilment: 'pickup', pickupLocationId: pickup.locationId };
+    }
+    const owner = (await cartOwner({ create: true }))!;
+    await addToCart(db(), owner, { skuId, quantity: 1, ...choice });
     revalidatePath('/', 'layout');
     return { ok: true, message: t.cart.added, at: Date.now() };
   } catch (e) {

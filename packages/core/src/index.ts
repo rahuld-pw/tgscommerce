@@ -7,6 +7,7 @@ export * from './locations/context';
 export * from './locations/resolve';
 export * from './catalog/search';
 export * from './catalog/queries';
+export * from './catalog/recommendations';
 export { uuidArray } from './sql';
 export * from './admin/tx';
 export * from './admin/catalog';

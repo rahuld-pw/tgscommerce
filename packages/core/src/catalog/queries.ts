@@ -85,6 +85,8 @@ export interface ProductCard {
   pricePaise: number;
   mrpPaise: number;
   variantCount: number;
+  /** The one SKU of a product without variants, for "Add" straight from a listing; else null. */
+  quickAddSkuId: string | null;
   badge: AvailabilityBadge | null;
   /** Live offer on that SKU (price after offer, label, end for a countdown). */
   offer: OfferBadge | null;
@@ -190,7 +192,8 @@ export async function listProducts(
     )
     select p.id, p.slug, p.name, p.type, p.created_at, c.name as category_name,
       (select storage_key from product_images i where i.product_id = p.id order by i.sort limit 1) as image_key,
-      m.price_paise, m.mrp_paise, m.variant_count, m.sku_ids
+      m.price_paise, m.mrp_paise, m.variant_count, m.sku_ids,
+      (select count(*) from skus a where a.product_id = p.id and a.active)::int as active_skus
     from products p
     join m on m.product_id = p.id
     join categories c on c.id = p.category_id
@@ -206,6 +209,7 @@ export async function listProducts(
     mrp_paise: number;
     variant_count: number;
     sku_ids: string[];
+    active_skus: number;
   };
   const [rows, countRows] = await Promise.all([
     db.execute(
@@ -250,6 +254,7 @@ export async function listProducts(
       pricePaise: r.price_paise,
       mrpPaise: r.mrp_paise,
       variantCount: r.variant_count,
+      quickAddSkuId: r.type === 'standard' && r.active_skus === 1 ? r.sku_ids[0]! : null,
       badge: badges.get(r.id) ?? null,
       offer: offers.has(r.sku_ids[0]!) ? toBadge(offers.get(r.sku_ids[0]!)!) : null,
     })),

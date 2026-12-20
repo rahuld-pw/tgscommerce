@@ -516,6 +516,46 @@
         }
       }
     },
+    "/products/{slug}/recommendations": {
+      "get": {
+        "summary": "Frequently bought together, related and similar products",
+        "tags": ["catalog"],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "pincode",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^[1-9]\\d{5}$" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductRecommendationsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/kits/{slug}": {
       "get": {
         "summary": "Kit detail with components",
@@ -2950,6 +2990,7 @@
           "pricePaise": { "type": "integer" },
           "mrpPaise": { "type": "integer" },
           "variantCount": { "type": "integer" },
+          "quickAddSkuId": { "nullable": true, "type": "string" },
           "badge": {
             "nullable": true,
             "allOf": [{ "$ref": "#/components/schemas/AvailabilityBadge" }]
@@ -2969,9 +3010,40 @@
           "pricePaise",
           "mrpPaise",
           "variantCount",
+          "quickAddSkuId",
           "badge",
           "offer"
         ],
+        "additionalProperties": false
+      },
+      "ProductRecommendations": {
+        "type": "object",
+        "properties": {
+          "crossSell": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ProductCard" }
+          },
+          "related": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ProductCard" }
+          },
+          "similar": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ProductCard" }
+          }
+        },
+        "required": ["crossSell", "related", "similar"],
+        "additionalProperties": false
+      },
+      "ProductRecommendationsResponse": {
+        "type": "object",
+        "properties": {
+          "recommendations": {
+            "$ref": "#/components/schemas/ProductRecommendations"
+          },
+          "pincode": { "nullable": true, "type": "string" }
+        },
+        "required": ["recommendations", "pincode"],
         "additionalProperties": false
       },
       "ProductList": {

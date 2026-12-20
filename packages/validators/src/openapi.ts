@@ -206,6 +206,15 @@ const paths: Record<string, Record<string, Op>> = {
       response: v.productResponseSchema,
     },
   },
+  '/products/{slug}/recommendations': {
+    get: {
+      summary: 'Frequently bought together, related and similar products',
+      tags: ['catalog'],
+      path: ['slug'],
+      query: pincodeQuery,
+      response: v.productRecommendationsResponseSchema,
+    },
+  },
   '/kits/{slug}': {
     get: {
       summary: 'Kit detail with components',

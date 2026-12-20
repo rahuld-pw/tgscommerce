@@ -574,6 +574,55 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/products/{slug}/recommendations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Frequently bought together, related and similar products */
+    get: {
+      parameters: {
+        query?: {
+          pincode?: string;
+        };
+        header?: never;
+        path: {
+          slug: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProductRecommendationsResponse'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/kits/{slug}': {
     parameters: {
       query?: never;
@@ -2999,8 +3048,18 @@ export type components = {
       pricePaise: number;
       mrpPaise: number;
       variantCount: number;
+      quickAddSkuId: string | null;
       badge: components['schemas']['AvailabilityBadge'] | null;
       offer: components['schemas']['OfferBadge'] | null;
+    };
+    ProductRecommendations: {
+      crossSell: components['schemas']['ProductCard'][];
+      related: components['schemas']['ProductCard'][];
+      similar: components['schemas']['ProductCard'][];
+    };
+    ProductRecommendationsResponse: {
+      recommendations: components['schemas']['ProductRecommendations'];
+      pincode: string | null;
     };
     ProductList: {
       items: components['schemas']['ProductCard'][];

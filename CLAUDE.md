@@ -144,6 +144,11 @@ Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 5
 - Web: admin `/admin/marketing` (+ `slides/[id]`, `popups/[id]`), actions in `app/admin/marketing-actions.ts` (call `marketingChanged()` after writes; reads are cached 30 s in `server/marketing.ts`). Home `MarketingHero` (slider + sponsored), `PopupHost` in the root layout; the client applies trigger and frequency cap and skips cart/checkout/account/staff pages.
 - E2E: `e2e/marketing.spec.ts` (desktop only, since it changes shop-wide content).
 
+## How things are wired (quick add, recommendations)
+
+- `ProductCard.quickAddSkuId` is set for standard products with one active SKU; `QuickAdd` (`components/cart/quick-add.tsx`) posts it to `quickAddAction` (`app/actions/cart.ts`), which picks delivery or pickup on the server (D-109).
+- `productRecommendations(db, productId, {pincode})` in `packages/core/src/catalog/recommendations.ts` → `{crossSell, related, similar}`; admin picks in `product_relations` (`addProductRelation` / `removeProductRelation`, `catalog.write`, audited) on `/admin/products/[id]`. Web `ProductRecommendations` (streamed under `/p/[slug]` and `/kits/[slug]`); REST `GET /api/v1/products/{slug}/recommendations`. E2E: `e2e/recommendations.spec.ts`.
+
 ## Non-negotiable domain rules
 
 1. **Server owns money, stock, discounts, status.** Clients send ids, quantities, and choices only. Never trust client prices, discounts, or availability.

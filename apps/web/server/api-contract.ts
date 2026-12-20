@@ -10,6 +10,7 @@ type Assert<T extends true> = T;
 export type _DriftChecks = [
   Assert<Same<core.ProductCard, z.infer<typeof v.productCardSchema>>>,
   Assert<Same<core.ProductDetail, z.infer<typeof v.productDetailSchema>>>,
+  Assert<Same<core.ProductRecommendations, z.infer<typeof v.productRecommendationsSchema>>>,
   Assert<Same<core.KitDetail, z.infer<typeof v.kitDetailSchema>>>,
   Assert<Same<core.KitQuote, z.infer<typeof v.kitQuoteSchema>>>,
   Assert<Same<core.AvailabilityResult, z.infer<typeof v.availabilityResultSchema>>>,

@@ -723,6 +723,28 @@ export async function seed({
       .insert(schema.sponsoredProducts)
       .values({ id: sid(`sponsored:${key}`), productId: sid(`product:${key}`), sort: i })
       .onConflictDoNothing();
+  // Hand-picked "frequently bought together" links (D-109); the shop adds automatic picks.
+  const crossSell: [string, string][] = [
+    ['pencils-hb', 'eraser'],
+    ['pencils-hb', 'sharpener'],
+    ['crayons-24', 'watercolours'],
+    ['geometry-box', 'ruler-30'],
+    ['school-bag', 'water-bottle'],
+  ];
+  for (const [i, [from, to]] of crossSell.entries())
+    for (const [a, b] of [
+      [from, to],
+      [to, from],
+    ] as const)
+      await db
+        .insert(schema.productRelations)
+        .values({
+          productId: sid(`product:${a}`),
+          relatedProductId: sid(`product:${b}`),
+          kind: 'cross_sell',
+          sort: i,
+        })
+        .onConflictDoNothing();
   await db
     .insert(schema.marketingPopups)
     .values({

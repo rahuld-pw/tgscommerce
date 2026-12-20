@@ -28,6 +28,7 @@ const CLASSES = {
     'pincodes',
     'product_grades',
     'product_images',
+    'product_relations',
     'product_schools',
     'products',
     'schools',

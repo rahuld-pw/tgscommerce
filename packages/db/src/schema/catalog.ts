@@ -197,3 +197,31 @@ export const kitComponents = pgTable(
     check('kit_components_not_self', sql`${t.kitSkuId} <> ${t.componentSkuId}`),
   ],
 );
+
+/** Kinds of hand-picked product links shown on the product page (D-109). */
+export const PRODUCT_RELATION_KINDS = ['cross_sell', 'related'] as const;
+
+/**
+ * Admin-picked links from one product to another: "frequently bought together" (cross_sell) or
+ * "related products". The product page tops these up with automatic picks (D-109).
+ */
+export const productRelations = pgTable(
+  'product_relations',
+  {
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    relatedProductId: uuid('related_product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: PRODUCT_RELATION_KINDS }).notNull(),
+    sort: integer('sort').notNull().default(0),
+    ...timestamps(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.productId, t.kind, t.relatedProductId] }),
+    index('product_relations_related_idx').on(t.relatedProductId),
+    check('product_relations_kind', sql`${t.kind} in ('cross_sell', 'related')`),
+    check('product_relations_not_self', sql`${t.productId} <> ${t.relatedProductId}`),
+  ],
+);

@@ -1,18 +1,26 @@
 import Link from 'next/link';
 import type { Route } from 'next';
 import { notFound } from 'next/navigation';
-import { adminCategories, adminProduct, adminSchools, DomainError } from '@gk/core';
+import {
+  adminCategories,
+  adminProduct,
+  adminProductRelations,
+  adminSchools,
+  DomainError,
+} from '@gk/core';
 import { Card, CardTitle } from '@gk/ui';
 import {
+  addRelationAction,
   archiveProductAction,
   deleteImage,
+  removeRelationAction,
   saveProduct,
   saveSku,
   toggleSku,
   uploadImage,
 } from '@/app/admin/actions';
 import { AdminForm } from '@/components/admin/admin-form';
-import { Check, Field, Grid, rupees } from '@/components/admin/fields';
+import { Check, Field, Grid, rupees, Select } from '@/components/admin/fields';
 import { ProductForm } from '@/components/admin/product-form';
 import { t } from '@/lib/i18n';
 import { pageAdmin } from '@/server/admin-page';
@@ -25,7 +33,12 @@ export default async function EditProductPage({ params }: PageProps<'/admin/prod
     if (e instanceof DomainError && e.status === 404) notFound();
     throw e;
   });
-  const [cats, schools] = await Promise.all([adminCategories(ctx), adminSchools(ctx)]);
+  const [cats, schools, relations] = await Promise.all([
+    adminCategories(ctx),
+    adminSchools(ctx),
+    adminProductRelations(ctx, id),
+  ]);
+  const r = t.admin.relations;
   const { product: p, skus, images } = data;
   const s = storage();
   return (
@@ -168,6 +181,67 @@ export default async function EditProductPage({ params }: PageProps<'/admin/prod
             </div>
             <Field name="alt" label="Alt text" />
           </Grid>
+        </AdminForm>
+      </Card>
+
+      <Card data-testid="product-relations">
+        <CardTitle className="mb-1">{r.title}</CardTitle>
+        <p className="mb-4 text-sm text-ink-500">{r.hint}</p>
+        <div className="mb-4 grid gap-4 md:grid-cols-2">
+          {(['cross_sell', 'related'] as const).map((kind) => {
+            const links = relations.links.filter((l) => l.kind === kind);
+            return (
+              <div key={kind} className="rounded-2xl bg-ink-100/40 p-3.5 ring-1 ring-ink-300/50">
+                <h3 className="mb-2 text-sm font-semibold text-ink-900">
+                  {kind === 'cross_sell' ? r.crossSell : r.related}
+                </h3>
+                {links.length === 0 ? (
+                  <p className="text-sm text-ink-500">{r.none}</p>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {links.map((l) => (
+                      <li
+                        key={l.productId}
+                        className="flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-1.5 text-sm ring-1 ring-ink-300/50"
+                      >
+                        <span className="min-w-0 truncate">
+                          {l.name}
+                          {l.status !== 'active' && (
+                            <span className="ml-1 text-xs text-ink-500">({r.inactive})</span>
+                          )}
+                        </span>
+                        <AdminForm
+                          action={removeRelationAction.bind(null, p.id, l.productId, kind)}
+                          submitLabel={t.admin.remove}
+                          variant="secondary"
+                          className="shrink-0"
+                        >
+                          {null}
+                        </AdminForm>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <AdminForm
+          action={addRelationAction.bind(null, p.id)}
+          submitLabel={r.add}
+          resetOnSuccess
+          className="grid items-end gap-3 rounded-2xl border-2 border-dashed border-brand-300/70 bg-brand-50/40 p-3.5 sm:grid-cols-2 lg:grid-cols-[2fr_1.2fr_auto_auto]"
+        >
+          <Select name="relatedProductId" label={r.product} options={relations.options} />
+          <Select
+            name="kind"
+            label={r.kind}
+            options={[
+              { value: 'cross_sell', label: r.crossSell },
+              { value: 'related', label: r.related },
+            ]}
+          />
+          <Check name="twoWay" label={r.twoWay} />
         </AdminForm>
       </Card>
 

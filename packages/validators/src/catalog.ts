@@ -264,3 +264,13 @@ export const locationResolveSchema = z.union([
   z.object({ pincode: pincodeSchema }),
 ]);
 export type LocationResolveInput = z.infer<typeof locationResolveSchema>;
+
+/** Admin: link one product to another on the product page (D-109). */
+export const productRelationInputSchema = z.object({
+  productId: z.uuid(),
+  relatedProductId: z.uuid({ error: 'choose a product' }),
+  kind: z.enum(['cross_sell', 'related']),
+  /** Also add the reverse link. */
+  twoWay: z.boolean().default(false),
+});
+export type ProductRelationInput = z.input<typeof productRelationInputSchema>;

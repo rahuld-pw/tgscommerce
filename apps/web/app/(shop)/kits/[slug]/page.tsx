@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import Link from 'next/link';
 import type { Route } from 'next';
 import { notFound } from 'next/navigation';
 import { DomainError, getKitDetail, type KitDetail, quoteKit, resolveAvailability } from '@gk/core';
 import { gradeLabel } from '@gk/validators';
+import { ProductRecommendations } from '@/components/catalog/recommendations';
 import { KitConfigurator } from '@/components/catalog/kit-configurator';
 import { format, t } from '@/lib/i18n';
 import { db } from '@/server/db';
@@ -76,6 +78,13 @@ export default async function KitPage({ params }: PageProps<'/kits/[slug]'>) {
           pincode={loc?.pincode ?? null}
         />
       </div>
+      <Suspense fallback={null}>
+        <ProductRecommendations
+          productId={kit.id}
+          categoryName={kit.category.name}
+          pincode={loc?.pincode ?? null}
+        />
+      </Suspense>
     </div>
   );
 }

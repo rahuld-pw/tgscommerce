@@ -5,6 +5,7 @@ import { format, t } from '@/lib/i18n';
 import { AvailabilityBadge } from './availability-badge';
 import { Price } from './price';
 import { ProductImage } from './product-image';
+import { QuickAdd } from '@/components/cart/quick-add';
 
 export function productHref(p: { slug: string; type: 'standard' | 'kit' }): Route {
   return (p.type === 'kit' ? `/kits/${p.slug}` : `/p/${p.slug}`) as Route;
@@ -82,6 +83,20 @@ export function ProductCard({ product, imageUrl }: { product: Card; imageUrl: st
           <AvailabilityBadge badge={product.badge} />
         </div>
       </Link>
+      <div className="mt-2 px-1">
+        {product.quickAddSkuId ? (
+          <QuickAdd skuId={product.quickAddSkuId} name={product.name} />
+        ) : (
+          <Link
+            href={productHref(product)}
+            aria-label={format(t.catalog.chooseOptionsLabel, { name: product.name })}
+            className="inline-flex h-9 w-full items-center justify-center rounded-xl border border-ink-300 text-sm font-semibold text-ink-700 transition hover:border-brand-600 hover:text-brand-700"
+            data-testid="choose-options"
+          >
+            {product.type === 'kit' ? t.catalog.viewKit : t.catalog.chooseOptions}
+          </Link>
+        )}
+      </div>
     </article>
   );
 }

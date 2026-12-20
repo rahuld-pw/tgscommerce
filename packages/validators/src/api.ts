@@ -138,10 +138,25 @@ export const productCardSchema = z
     pricePaise: z.number().int(),
     mrpPaise: z.number().int(),
     variantCount: z.number().int(),
+    /** The one SKU of a product without variants (add straight from a listing); else null. */
+    quickAddSkuId: z.string().nullable(),
     badge: availabilityBadgeSchema.nullable(),
     offer: offerBadgeSchema.nullable(),
   })
   .meta({ id: 'ProductCard' });
+
+/** Rows under a product: admin picks first, then automatic ones (D-109). */
+export const productRecommendationsSchema = z
+  .object({
+    crossSell: z.array(productCardSchema),
+    related: z.array(productCardSchema),
+    similar: z.array(productCardSchema),
+  })
+  .meta({ id: 'ProductRecommendations' });
+
+export const productRecommendationsResponseSchema = z
+  .object({ recommendations: productRecommendationsSchema, pincode: z.string().nullable() })
+  .meta({ id: 'ProductRecommendationsResponse' });
 
 export const productListResponseSchema = z
   .object({
