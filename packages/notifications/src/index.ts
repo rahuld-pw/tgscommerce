@@ -2,6 +2,7 @@ import { createResendEmail, createSmtpEmail } from './email';
 import { createFakeSender } from './fake';
 import { createMsg91Sms, createMsg91WhatsApp } from './msg91';
 import { createExpoPush } from './push';
+import { appTokensOnly, combinePush, createWebPush } from './webpush';
 import { CHANNELS, type Channel, type ChannelSender, type Notifier } from './types';
 
 export * from './types';
@@ -10,6 +11,15 @@ export { createMsg91Sms, createMsg91WhatsApp, type Msg91Config } from './msg91';
 export { createResendEmail, createSmtpEmail, type ResendConfig } from './email';
 export { createExpoPush, type ExpoPushConfig } from './push';
 export { createFakeSender, fakeSent } from './fake';
+export {
+  createWebPush,
+  combinePush,
+  appTokensOnly,
+  isWebPushToken,
+  parseSubscription,
+  webPushPayload,
+  type WebPushConfig,
+} from './webpush';
 
 export interface NotificationsEnv {
   /** fake | msg91 | none (default fake). */
@@ -26,6 +36,17 @@ export interface NotificationsEnv {
   SMTP_URL?: string;
   EMAIL_FROM?: string;
   EXPO_ACCESS_TOKEN?: string;
+  /** Web Push (browsers, PWA): on whenever both VAPID keys are set (D-107). */
+  WEB_PUSH_VAPID_PUBLIC_KEY?: string;
+  WEB_PUSH_VAPID_PRIVATE_KEY?: string;
+  /** VAPID contact: mailto: or https: (default: APP_URL, else mailto:support@example.com). */
+  WEB_PUSH_SUBJECT?: string;
+  APP_URL?: string;
+}
+
+/** Whether browser notifications can be sent (both VAPID keys present). */
+export function webPushEnabled(env: NotificationsEnv): boolean {
+  return !!(env.WEB_PUSH_VAPID_PUBLIC_KEY?.trim() && env.WEB_PUSH_VAPID_PRIVATE_KEY?.trim());
 }
 
 const DEFAULTS: Record<Channel, string> = {
@@ -75,5 +96,22 @@ export function createNotifier(env: NotificationsEnv): Notifier {
       senders.set(ch, createExpoPush({ accessToken: env.EXPO_ACCESS_TOKEN }));
     else throw new Error(`unknown ${KEY[ch]} provider: ${name}`);
   }
+  const app = senders.get('push');
+  if (webPushEnabled(env)) {
+    const web = createWebPush({
+      publicKey: env.WEB_PUSH_VAPID_PUBLIC_KEY!.trim(),
+      privateKey: env.WEB_PUSH_VAPID_PRIVATE_KEY!.trim(),
+      subject: webPushSubject(env),
+    });
+    // A fake app sender takes every token, browsers included (dev/CI).
+    senders.set('push', app?.provider === 'fake' ? app : combinePush(app, web));
+  } else if (app && app.provider !== 'fake') senders.set('push', appTokensOnly(app));
   return { sender: (c) => senders.get(c), enabled: [...senders.keys()] };
+}
+
+function webPushSubject(env: NotificationsEnv): string {
+  const s = env.WEB_PUSH_SUBJECT?.trim();
+  if (s && /^(mailto:|https:)/.test(s)) return s;
+  if (env.APP_URL?.startsWith('https://')) return env.APP_URL;
+  return 'mailto:support@example.com';
 }

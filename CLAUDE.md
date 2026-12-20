@@ -130,6 +130,14 @@ Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 5
 - Vercel crons (D-105): `vercel.json` = Hobby (daily), `vercel.pro.json` = full schedule.
 - Staff accounts in production: `pnpm --filter @gk/seed staff:grant <email|+91phone> <role> [locationCode]` (audited); never run the seed there.
 
+## How things are wired (UI refresh, PWA)
+
+- Staff panels: `PanelShell` (`components/panel-shell.tsx`) takes `groups` of `{href, label, icon}` (`NAV_ICONS` in `components/panel/nav-icons.tsx`): a dark sticky sidebar on wide screens, a slide-out menu on phones ("Open menu"). The store panel has no sidebar; its tabs are `PanelTabs` in `store/[loc]/layout.tsx`. Panel tables and titles are styled globally in `globals.css` (`.panel-content`). E2E: click nav links with `panelLink(page, name)`.
+- Cart: `CartDrawer` (`components/cart/cart-drawer.tsx`) replaces the header cart link and is portalled to `<body>`. It opens on click and after any add (`openCartDrawer()`). Data comes from `app/actions/cart-drawer.ts` (`viewCart`, so the server still owns prices). `/cart` remains the full page.
+- PWA (D-107): `app/manifest.ts`, `public/sw.js` (network-first pages, `offline.html` fallback, cache only `/_next/static` and `/icons`), `components/pwa/*` (registration, install banner, `PushToggle`). The service worker runs only in production builds.
+- Web Push: browser subscriptions are `push_tokens` rows with platform `web` (`saveWebPushSubscription` etc. in `packages/core/src/notifications/web-push.ts`; actions in `app/actions/push.ts`). `packages/notifications` routes them through `createWebPush` when the VAPID keys are set (`WEB_PUSH_*`, also under Integrations). Push `data.link` is the web URL, `data.url` the app deep link.
+- `sendSoon()` (`server/services.ts`) sends one outbox batch after the response; call it from any request that queues notices (it already runs in fulfilment actions, `fxRoute`, checkout and webhooks).
+
 ## Non-negotiable domain rules
 
 1. **Server owns money, stock, discounts, status.** Clients send ids, quantities, and choices only. Never trust client prices, discounts, or availability.

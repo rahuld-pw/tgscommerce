@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { PanelShell } from '@/components/panel-shell';
+import { type PanelGroup, PanelShell } from '@/components/panel-shell';
 import { t } from '@/lib/i18n';
 import { isSuperAdmin } from '@gk/auth';
 import { requirePanel } from '@/server/auth';
@@ -8,33 +8,66 @@ export const dynamic = 'force-dynamic';
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const user = await requirePanel('admin', '/admin');
+  const g = t.panel.groups;
+  const groups: PanelGroup[] = [
+    {
+      label: g.overview,
+      links: [
+        { href: '/admin', label: t.admin.dashboard, icon: 'home' },
+        { href: '/admin/reports', label: t.reports.title, icon: 'chart' },
+      ],
+    },
+    {
+      label: g.orders,
+      links: [
+        { href: '/admin/orders', label: t.fulfilment.orders, icon: 'box' },
+        { href: '/admin/couriers', label: t.fulfilment.courier.queue, icon: 'truck' },
+        { href: '/admin/returns', label: t.fulfilment.returns, icon: 'return' },
+        { href: '/admin/refunds', label: t.fulfilment.refunds, icon: 'refund' },
+      ],
+    },
+    {
+      label: g.catalogue,
+      links: [
+        { href: '/admin/products', label: t.admin.products, icon: 'tag' },
+        { href: '/admin/kits', label: t.admin.kits, icon: 'kit' },
+        { href: '/admin/categories', label: t.admin.categories, icon: 'layers' },
+        { href: '/admin/schools', label: t.admin.schools, icon: 'school' },
+      ],
+    },
+    {
+      label: g.pricing,
+      links: [
+        { href: '/admin/offers', label: t.pricing.admin.offers, icon: 'spark' },
+        { href: '/admin/coupons', label: t.pricing.admin.coupons, icon: 'ticket' },
+        { href: '/admin/shipping-fees', label: t.pricing.admin.shippingFees, icon: 'wallet' },
+      ],
+    },
+    {
+      label: g.stock,
+      links: [
+        { href: '/admin/inventory', label: t.inventory.title, icon: 'warehouse' },
+        { href: '/admin/transfers', label: t.inventory.transfers, icon: 'transfer' },
+        { href: '/admin/locations', label: t.admin.locations, icon: 'pin' },
+        { href: '/admin/import', label: t.admin.importExport, icon: 'upload' },
+      ],
+    },
+    {
+      label: g.system,
+      links: [
+        { href: '/admin/notifications', label: t.notify.title, icon: 'bell' },
+        { href: '/admin/audit', label: t.audit.title, icon: 'list' },
+        ...(isSuperAdmin(user)
+          ? [{ href: '/admin/integrations', label: t.integrations.title, icon: 'plug' as const }]
+          : []),
+      ],
+    },
+  ];
   return (
     <PanelShell
       title={t.nav.admin}
-      links={[
-        { href: '/admin', label: t.admin.dashboard },
-        { href: '/admin/reports', label: t.reports.title },
-        { href: '/admin/orders', label: t.fulfilment.orders },
-        { href: '/admin/couriers', label: t.fulfilment.courier.queue },
-        { href: '/admin/returns', label: t.fulfilment.returns },
-        { href: '/admin/refunds', label: t.fulfilment.refunds },
-        { href: '/admin/products', label: t.admin.products },
-        { href: '/admin/kits', label: t.admin.kits },
-        { href: '/admin/categories', label: t.admin.categories },
-        { href: '/admin/schools', label: t.admin.schools },
-        { href: '/admin/offers', label: t.pricing.admin.offers },
-        { href: '/admin/coupons', label: t.pricing.admin.coupons },
-        { href: '/admin/shipping-fees', label: t.pricing.admin.shippingFees },
-        { href: '/admin/inventory', label: t.inventory.title },
-        { href: '/admin/transfers', label: t.inventory.transfers },
-        { href: '/admin/locations', label: t.admin.locations },
-        { href: '/admin/import', label: t.admin.importExport },
-        { href: '/admin/notifications', label: t.notify.title },
-        { href: '/admin/audit', label: t.audit.title },
-        ...(isSuperAdmin(user)
-          ? [{ href: '/admin/integrations', label: t.integrations.title }]
-          : []),
-      ]}
+      subtitle={user.fullName ?? user.email ?? undefined}
+      groups={groups}
     >
       {children}
     </PanelShell>

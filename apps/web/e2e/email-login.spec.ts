@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { staffLogin, unique } from './helpers';
+import { panelLink, staffLogin, unique } from './helpers';
 
 const CODE = process.env.FAKE_OTP_CODE ?? '123456';
 
@@ -48,7 +48,7 @@ test('REST: login methods and email code login', async ({ request }) => {
 
 test('super admins manage integrations; secrets are never sent back', async ({ page }) => {
   await staffLogin(page, 'admin@gurukulam.test', '/admin');
-  await page.getByRole('link', { name: 'Integrations' }).click();
+  await panelLink(page, 'Integrations');
   const card = page.getByTestId('integration-delhivery');
   await card.getByLabel('API token').fill('dlv-secret-token-e2e');
   await card.getByLabel('Webhook token').fill('dlv-webhook-e2e');

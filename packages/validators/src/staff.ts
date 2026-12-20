@@ -327,6 +327,22 @@ export const pushTokenRequestSchema = z.object({
   platform: z.enum(['ios', 'android']),
 });
 
+/** A browser's PushSubscription (Web Push, D-107), as `subscription.toJSON()` gives it. */
+export const webPushSubscriptionSchema = z.object({
+  endpoint: z.url().startsWith('https://').max(1000),
+  keys: z.object({
+    p256dh: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]+=*$/)
+      .max(200),
+    auth: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]+=*$/)
+      .max(100),
+  }),
+});
+export type WebPushSubscriptionInput = z.infer<typeof webPushSubscriptionSchema>;
+
 export const handoffRequestSchema = z.object({ next: z.string().max(80) });
 
 /** The customer's notification choices (SMS order updates are always on, D-092). */

@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import type { ItemAvailability } from '@gk/core';
 import { Button } from '@gk/ui';
 import { addToCartAction } from '@/app/actions/cart';
 import { format, t } from '@/lib/i18n';
+import { openCartDrawer } from './cart-drawer';
 
 type Props = {
   skuId: string | null;
@@ -38,6 +39,10 @@ export function AddToCart({
   );
   const unavailable = !!pincode && !!availability && !availability.serviceable;
   const max = Math.max(1, Math.min(99, availability?.maxQuantity || 99));
+  // Slide the cart in after each successful add (state.at changes every time).
+  useEffect(() => {
+    if (state?.ok) openCartDrawer();
+  }, [state]);
 
   return (
     <form action={action} className="space-y-3" data-testid="add-to-cart">

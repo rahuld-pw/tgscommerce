@@ -8,7 +8,7 @@ const link = 'text-sm text-white/70 transition-colors hover:text-white';
 export function SiteFooter() {
   const d = legalDetails();
   return (
-    <footer className="mt-16 bg-accent-900 text-white">
+    <footer className="mt-16 bg-accent-900 text-white" data-site-footer>
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="space-y-3">
           <div className="flex items-center gap-2.5">

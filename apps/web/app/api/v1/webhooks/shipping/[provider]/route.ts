@@ -3,6 +3,7 @@ import { handleShippingWebhook } from '@gk/core';
 import { logger } from '@gk/logger';
 import { fulfilmentDeps } from '@/server/fulfilment';
 import { reportError } from '@/server/report-error';
+import { sendSoon } from '@/server/services';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,6 +40,7 @@ export async function POST(
         { status: 401 },
       );
     }
+    sendSoon();
     return NextResponse.json({ status: r.status });
   } catch (e) {
     logger.error({ err: e, provider }, 'shipping webhook failed');

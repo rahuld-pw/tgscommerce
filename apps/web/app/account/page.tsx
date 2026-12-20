@@ -4,15 +4,21 @@ import { getPreferences } from '@gk/core';
 import { Badge, Card, CardTitle } from '@gk/ui';
 import { savePreferencesAction } from '@/app/actions/preferences';
 import { AdminForm } from '@/components/admin/admin-form';
+import { BellIcon } from '@/components/icons';
+import { PushToggle } from '@/components/pwa/push-toggle';
 import { t } from '@/lib/i18n';
 import { requireUser } from '@/server/auth';
 import { db } from '@/server/db';
+import { webPushPublicKey } from '@/server/services';
 
 export const metadata: Metadata = { title: 'Account' };
 
 export default async function AccountPage() {
   const user = await requireUser('/account');
-  const prefs = await getPreferences(db(), user.userId);
+  const [prefs, publicKey] = await Promise.all([
+    getPreferences(db(), user.userId),
+    webPushPublicKey(),
+  ]);
   const choices = [
     ['whatsapp', t.preferences.whatsapp, prefs.whatsapp],
     ['email', t.preferences.email, prefs.email],
@@ -43,6 +49,14 @@ export default async function AccountPage() {
         <Link href="/account/orders" className="text-brand-700 text-sm underline">
           {t.nav.orders}
         </Link>
+      </Card>
+      <Card className="space-y-3" data-testid="device-notifications">
+        <CardTitle className="flex items-center gap-2">
+          <BellIcon className="size-5 text-brand-600" />
+          {t.push.title}
+        </CardTitle>
+        <p className="text-sm text-ink-700">{t.push.intro}</p>
+        <PushToggle publicKey={publicKey} />
       </Card>
       <Card className="space-y-3" data-testid="preferences">
         <CardTitle>{t.preferences.title}</CardTitle>

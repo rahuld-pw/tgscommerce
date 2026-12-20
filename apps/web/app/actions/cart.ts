@@ -21,7 +21,7 @@ import { db } from '@/server/db';
 import { cartOwner, checkoutDeps, couponCheckAllowed } from '@/server/cart';
 import { clientInfo, requireUser } from '@/server/auth';
 import { env } from '@/server/env';
-import { payments } from '@/server/services';
+import { payments, sendSoon } from '@/server/services';
 import { t } from '@/lib/i18n';
 
 export type CartActionState = { ok: boolean; message: string; at: number } | null;
@@ -161,6 +161,7 @@ export async function startCheckoutAction(
   } catch (e) {
     return checkoutError(e);
   }
+  sendSoon();
   revalidatePath('/', 'layout');
   redirect(target as Route);
 }
@@ -184,6 +185,7 @@ export async function verifyPaymentAction(input: {
   const user = await requireUser('/cart');
   try {
     const r = await verifyCheckoutCallback(await checkoutDeps(), user.userId, input);
+    sendSoon();
     revalidatePath('/', 'layout');
     if (r.orderNo) return { ok: true, url: `/orders/${r.orderNo}?placed=1` };
     return { ok: true, url: `/checkout/pay/${r.sessionId}?refunded=1` };
@@ -220,6 +222,7 @@ export async function fakePayAction(fd: FormData): Promise<void> {
       signature,
     });
     url = r.orderNo ? `/orders/${r.orderNo}?placed=1` : `/checkout/pay/${sessionId}?refunded=1`;
+    sendSoon();
   } catch (e) {
     logger.warn({ err: e }, 'fake payment failed');
     url = `/checkout/pay/${sessionId}?failed=1`;

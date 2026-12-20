@@ -30,6 +30,7 @@ import {
   setCartOptions,
   startCheckout,
   startPacking,
+  storeQueue,
   verifyCheckoutCallback,
   verifyPickup,
   viewCart,
@@ -229,6 +230,9 @@ describe('pickup', () => {
       }),
     ).rejects.toThrow(/not ready/);
     await markPacked(deps, staff, { shipmentId: s.id }, { now: later(10) });
+    // The default (open) queue lists it; regression for the status-array cast.
+    const queue = await storeQueue(db, staff.user, NORTH);
+    expect(queue.map((r) => r.id)).toContain(s.id);
     const ready = await shipment(s.id);
     expect(ready.status).toBe('ready_for_pickup');
     expect(ready.pickupWindow).toMatchObject({ readyDate: '2027-01-06', collectBy: '2027-01-13' });

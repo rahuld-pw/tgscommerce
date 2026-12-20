@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { staffLogin, unique } from './helpers';
+import { panelLink, staffLogin, unique } from './helpers';
 
 /** Open a store's inventory from the /store chooser by its location code. */
 async function openStore(page: Page, code: string) {
@@ -130,7 +130,7 @@ test('pre-assembled kits can be broken up and rebuilt', async ({ page }) => {
 
 test('admin inventory overview, reorder CSV and ledger check', async ({ page }) => {
   await staffLogin(page, 'admin@gurukulam.test', '/admin');
-  await page.getByRole('link', { name: 'Inventory', exact: true }).first().click();
+  await panelLink(page, 'Inventory');
   await expect(page.getByTestId('inventory-summary').locator('tbody tr')).toHaveCount(4);
   await page.getByRole('button', { name: 'Check ledger' }).click();
   await expect(status(page)).toContainText('Levels match the ledger');

@@ -6,7 +6,8 @@ import { logoutAction } from '@/app/actions/auth';
 import { cartCount } from '@gk/core';
 import { cartOwner } from '@/server/cart';
 import { db } from '@/server/db';
-import { CartIcon, SchoolIcon, SearchIcon, UserIcon } from './icons';
+import { CartDrawer } from './cart/cart-drawer';
+import { SchoolIcon, SearchIcon, UserIcon } from './icons';
 import { LocationChip } from './location-chip';
 
 const navLink =
@@ -113,22 +114,7 @@ export async function SiteHeader() {
               <span className="sr-only sm:not-sr-only">{t.nav.login}</span>
             </Link>
           )}
-          <Link
-            href="/cart"
-            className="relative inline-flex h-9 items-center gap-1.5 rounded-full bg-ink-900 px-3.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700"
-            data-testid="cart-link"
-          >
-            <CartIcon className="size-4" />
-            <span className="sr-only sm:not-sr-only">{t.nav.cart}</span>
-            {count > 0 && (
-              <span
-                className="ml-0.5 grid min-w-5 place-items-center rounded-full bg-brand-400 px-1 text-xs font-bold text-ink-900"
-                data-testid="cart-count"
-              >
-                {count}
-              </span>
-            )}
-          </Link>
+          <CartDrawer initialCount={count} />
         </nav>
       </div>
     </header>

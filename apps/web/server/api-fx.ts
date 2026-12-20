@@ -5,7 +5,7 @@ import type { SessionUser } from '@gk/auth';
 import { uuidSchema } from '@gk/validators';
 import { apiError, handleApiError, requireApiUser } from './api';
 import { type UserActor, fulfilmentActor, fulfilmentDeps } from './fulfilment';
-import { adminContext } from './services';
+import { adminContext, sendSoon } from './services';
 
 /**
  * REST helpers for store mode and agent mode (Phase 8). The route only authenticates; every
@@ -30,6 +30,7 @@ export async function fxRoute(fn: (c: FxCall) => Promise<unknown>): Promise<Resp
       actor: await fulfilmentActor(user),
       ctx: () => adminContext(user),
     });
+    sendSoon();
     return NextResponse.json(data, { headers: noStore });
   } catch (e) {
     return handleApiError(e);

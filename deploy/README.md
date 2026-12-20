@@ -61,6 +61,7 @@ Create two projects in region `ap-south-1` (Mumbai): `gurukulam-staging` and `gu
 - Use `AUTH_PROVIDER=app` and `CUSTOMER_LOGIN=email` (or `both` once an SMS provider is set up). Login codes go out through the email (or SMS) settings below; nothing is configured in Supabase Auth (D-104).
 - Sign in to `/admin` as a super admin, open **Integrations** and fill in **Email**: for Gmail, `smtp.gmail.com`, port `465`, the Gmail address and an app password (Google Account → Security → 2-Step Verification → App passwords). Press **Send a test email to me**.
 - Add Razorpay, Shiprocket/Delhivery and MSG91 the same way when the accounts exist; each takes effect within a minute. Keys can also be set as env vars (VPS); a key saved in admin wins while it is on.
+- Browser notifications (PWA, D-107): generate a VAPID pair once per environment (`npx web-push generate-vapid-keys`) and set `WEB_PUSH_VAPID_PUBLIC_KEY`, `WEB_PUSH_VAPID_PRIVATE_KEY` (secret) and `WEB_PUSH_SUBJECT` (`mailto:` contact), as env vars or under **Integrations → Browser notifications**. Keep the same pair afterwards: a new pair makes every existing browser subscription stop working. Customers turn notifications on from `/account` or after placing an order. On iPhone they work only after **Add to Home Screen**.
 - Until Razorpay is on, payments use the fake provider, which production refuses unless `FAKE_AUTH_ALLOW_IN_PRODUCTION=1`: set that **only on a test deployment**, never with real customers.
 
 ## 3. Ubuntu VPS

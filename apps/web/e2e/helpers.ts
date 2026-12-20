@@ -11,6 +11,18 @@ export async function staffLogin(page: Page, email: string, next = '/account') {
   await expect(page).toHaveURL(new RegExp(`${next.replace(/[/]/g, '\\/')}$`));
 }
 
+/** Click a link in the staff panel nav; on phones it sits in the slide-out menu. */
+export async function panelLink(page: Page, name: string) {
+  const menu = page.getByRole('button', { name: 'Open menu' });
+  if (await menu.isVisible()) await menu.click();
+  await page
+    .locator('nav')
+    .getByRole('link', { name, exact: true })
+    .locator('visible=true')
+    .first()
+    .click();
+}
+
 export async function choosePincode(page: Page, pincode: string) {
   await page.getByTestId('location-chip').click();
   await page.getByLabel('Pincode').fill(pincode);

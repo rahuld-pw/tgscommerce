@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { handlePaymentWebhook } from '@gk/core';
 import { logger } from '@gk/logger';
 import { checkoutDeps } from '@/server/cart';
+import { sendSoon } from '@/server/services';
 import { reportError } from '@/server/report-error';
 
 export const dynamic = 'force-dynamic';
@@ -26,6 +27,7 @@ export async function POST(req: Request) {
         { status: 400 },
       );
     }
+    sendSoon();
     return NextResponse.json({ status: r.status });
   } catch (e) {
     logger.error({ err: e }, 'payment webhook failed');

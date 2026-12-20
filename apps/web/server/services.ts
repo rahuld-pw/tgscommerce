@@ -1,11 +1,12 @@
 import 'server-only';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { type AdminContext, integrationEnv } from '@gk/core';
+import { after } from 'next/server';
+import { type AdminContext, integrationEnv, sendOutbox } from '@gk/core';
 import { logger } from '@gk/logger';
 import { createGeoProvider, type GeoProvider } from '@gk/geo';
 import type { SessionUser } from '@gk/auth';
-import { createNotifier, type Notifier } from '@gk/notifications';
+import { createNotifier, type Notifier, webPushEnabled } from '@gk/notifications';
 import { createPayments, type PaymentProvider } from '@gk/payments';
 import { createShipping, type Shipping } from '@gk/shipping';
 import { createStorage, type StorageProvider } from '@gk/storage';
@@ -77,6 +78,12 @@ export async function providers(): Promise<Providers> {
   return g.__gkProviders;
 }
 
+/** The VAPID public key browsers subscribe with, or null when Web Push is not set up (D-107). */
+export async function webPushPublicKey(): Promise<string | null> {
+  const { env: e } = await providers();
+  return webPushEnabled(e) ? e.WEB_PUSH_VAPID_PUBLIC_KEY!.trim() : null;
+}
+
 export const payments = async () => (await providers()).payments;
 export const shipping = async () => (await providers()).shipping;
 export const notifier = async () => (await providers()).notifier;
@@ -84,6 +91,22 @@ export const notifier = async () => (await providers()).notifier;
 /** What the outbox sender needs (job `notifications-send`). */
 export async function notifyDeps() {
   return { notifier: await notifier(), pepper: env().CODE_PEPPER, appUrl: env().APP_URL };
+}
+
+/**
+ * Deliver queued messages right after the response, instead of waiting for the next
+ * `notifications-send` run (only daily on Vercel Hobby). Safe to call often: the sender claims
+ * rows with SKIP LOCKED, so this and the cron never send a message twice (D-107).
+ */
+export function sendSoon(): void {
+  after(async () => {
+    try {
+      const res = await sendOutbox(db(), { ...(await notifyDeps()), limit: 25 });
+      if (res.claimed) logger.info(res, 'notifications sent after request');
+    } catch (err) {
+      logger.warn({ err }, 'sending queued notifications failed; the cron job will retry');
+    }
+  });
 }
 
 /** Admin-service context for the signed-in staff user (permissions are checked by the service). */

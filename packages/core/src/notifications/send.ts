@@ -301,5 +301,9 @@ async function loadVars(
   } else if (CODE_KIND[row.template_key]) {
     return { skip: 'code no longer valid' };
   }
-  return { vars, data: { url: orderNo ? `gurukulam://orders/${orderNo}` : 'gurukulam://' } };
+  return {
+    vars,
+    // `url` opens the mobile app; `link` is the web page browsers open (Web Push, D-107).
+    data: { url: orderNo ? `gurukulam://orders/${orderNo}` : 'gurukulam://', link: vars.link },
+  };
 }

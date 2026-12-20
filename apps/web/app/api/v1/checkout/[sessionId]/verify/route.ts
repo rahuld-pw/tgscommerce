@@ -3,6 +3,7 @@ import { verifyCheckoutCallback } from '@gk/core';
 import { checkoutVerifySchema, uuidSchema } from '@gk/validators';
 import { apiError, handleApiError, parseJson, requireApiUser } from '@/server/api';
 import { checkoutDeps } from '@/server/cart';
+import { sendSoon } from '@/server/services';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +20,7 @@ export async function POST(req: Request, ctx: RouteContext<'/api/v1/checkout/[se
       sessionId,
       ...body,
     });
+    sendSoon();
     return NextResponse.json(r, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (e) {
     return handleApiError(e);

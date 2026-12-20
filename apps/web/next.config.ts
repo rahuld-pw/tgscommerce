@@ -75,12 +75,20 @@ const nextConfig: NextConfig = {
     '@gk/shipping',
     '@gk/notifications',
   ],
-  serverExternalPackages: ['pino', 'postgres', 'nodemailer'],
+  serverExternalPackages: ['pino', 'postgres', 'nodemailer', 'web-push'],
   poweredByHeader: false,
   images,
   typedRoutes: true,
   async headers() {
     return [
+      {
+        // The service worker must never be served stale, or a fix would take days to arrive.
+        source: '/sw.js',
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, max-age=0, must-revalidate' },
+          { key: 'Content-Type', value: 'application/javascript; charset=utf-8' },
+        ],
+      },
       {
         source: '/:path*',
         headers: [

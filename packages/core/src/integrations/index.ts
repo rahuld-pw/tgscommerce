@@ -27,7 +27,8 @@ export interface IntegrationDef {
   toEnv(values: Record<string, string>): Record<string, string>;
 }
 
-export type IntegrationId = 'smtp' | 'msg91' | 'expo' | 'razorpay' | 'shiprocket' | 'delhivery';
+export type IntegrationId =
+  'smtp' | 'msg91' | 'expo' | 'webpush' | 'razorpay' | 'shiprocket' | 'delhivery';
 
 const f = (key: string, opts: Partial<Omit<IntegrationField, 'key'>> = {}): IntegrationField => ({
   key,
@@ -86,6 +87,20 @@ export const INTEGRATIONS: readonly IntegrationDef[] = [
     toEnv: (v) => ({
       NOTIFY_PUSH: 'expo',
       ...(v.EXPO_ACCESS_TOKEN ? { EXPO_ACCESS_TOKEN: v.EXPO_ACCESS_TOKEN } : {}),
+    }),
+  },
+  {
+    id: 'webpush',
+    group: 'messages',
+    fields: [
+      f('WEB_PUSH_VAPID_PUBLIC_KEY'),
+      f('WEB_PUSH_VAPID_PRIVATE_KEY', { secret: true }),
+      f('WEB_PUSH_SUBJECT', { required: false, placeholder: 'mailto:you@gmail.com' }),
+    ],
+    toEnv: (v) => ({
+      WEB_PUSH_VAPID_PUBLIC_KEY: v.WEB_PUSH_VAPID_PUBLIC_KEY!,
+      WEB_PUSH_VAPID_PRIVATE_KEY: v.WEB_PUSH_VAPID_PRIVATE_KEY!,
+      ...(v.WEB_PUSH_SUBJECT ? { WEB_PUSH_SUBJECT: v.WEB_PUSH_SUBJECT } : {}),
     }),
   },
   {

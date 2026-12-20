@@ -1,6 +1,7 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Noto_Sans, Plus_Jakarta_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { PwaRegister } from '@/components/pwa/pwa-register';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { t } from '@/lib/i18n';
@@ -21,6 +22,17 @@ const heading = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   title: { default: t.app.name, template: `%s · ${t.app.name}` },
   description: t.app.tagline,
+  applicationName: t.app.name,
+  appleWebApp: { capable: true, title: t.pwa.shortName, statusBarStyle: 'default' },
+  icons: { apple: '/icons/apple-touch-icon.png' },
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  themeColor: '#ea7a12',
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -35,6 +47,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           {children}
         </main>
         <SiteFooter />
+        <PwaRegister enabled={process.env.NODE_ENV === 'production'} />
       </body>
     </html>
   );

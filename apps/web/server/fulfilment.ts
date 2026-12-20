@@ -20,7 +20,7 @@ import { redirect } from 'next/navigation';
 import { clientInfo, requireUser } from './auth';
 import { db } from './db';
 import { env } from './env';
-import { payments, shipping, storage } from './services';
+import { payments, sendSoon, shipping, storage } from './services';
 import { reportError } from './report-error';
 
 export async function fulfilmentDeps(): Promise<FulfilmentDeps> {
@@ -71,6 +71,7 @@ export async function runFx(
   const actor = await fulfilmentActor(user);
   try {
     const message = (await fn(await fulfilmentDeps(), actor)) ?? 'Saved';
+    sendSoon();
     for (const p of [...revalidate, '/store', '/agent', '/admin']) revalidatePath(p, 'layout');
     return { ok: true, message, at: Date.now() };
   } catch (e) {

@@ -315,7 +315,10 @@ describe('outbox sender', () => {
     await send();
     const push = sent.find((m) => m.channel === 'push' && m.to === `user:${u.id}`)!;
     expect(push.pushTokens?.sort()).toEqual(['ExpoTok[gone]', 'ExpoTok[good]']);
-    expect(push.data).toEqual({ url: 'gurukulam://orders/GK-T13' });
+    expect(push.data).toEqual({
+      url: 'gurukulam://orders/GK-T13',
+      link: `${APP_URL}/orders/GK-T13`,
+    });
     const tokens = await db
       .select({ t: schema.pushTokens.token })
       .from(schema.pushTokens)

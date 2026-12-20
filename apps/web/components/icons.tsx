@@ -76,3 +76,137 @@ export const ReturnIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
   </Svg>
 );
+type P = SVGProps<SVGSVGElement>;
+export const BellIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9Z" />
+    <path d="M10 20.5a2.2 2.2 0 0 0 4 0" />
+  </Svg>
+);
+export const CloseIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M6 6l12 12M18 6 6 18" />
+  </Svg>
+);
+export const MenuIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 7h16M4 12h16M4 17h16" />
+  </Svg>
+);
+export const PlusIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 5v14M5 12h14" />
+  </Svg>
+);
+export const MinusIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M5 12h14" />
+  </Svg>
+);
+export const TrashIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+  </Svg>
+);
+export const HomeIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="m3 11 9-7 9 7" />
+    <path d="M5 10v10h14V10" />
+  </Svg>
+);
+export const ChartIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 20V4M4 20h16" />
+    <path d="M8 16v-5M12 16V8M16 16v-8" />
+  </Svg>
+);
+export const BoxIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="m3 7 9-4 9 4v10l-9 4-9-4V7Z" />
+    <path d="m3 7 9 4 9-4M12 11v10" />
+  </Svg>
+);
+export const KitIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M7 8V6a5 5 0 0 1 10 0v2" />
+    <rect x="4" y="8" width="16" height="13" rx="3" />
+    <path d="M9 13h6" />
+  </Svg>
+);
+export const LayersIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="m12 3 9 5-9 5-9-5 9-5Z" />
+    <path d="m3 13 9 5 9-5" />
+  </Svg>
+);
+export const TagIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M3 12V4h8l10 10-8 8L3 12Z" />
+    <circle cx="7.5" cy="8.5" r="1.3" />
+  </Svg>
+);
+export const TicketIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M3 8a2 2 0 0 0 0 4v0a2 2 0 0 0 0 4v2h18v-2a2 2 0 0 1 0-4 2 2 0 0 1 0-4V6H3v2Z" />
+    <path d="M14 6v12" strokeDasharray="2 2" />
+  </Svg>
+);
+export const WalletIcon = (p: P) => (
+  <Svg {...p}>
+    <rect x="3" y="6" width="18" height="14" rx="3" />
+    <path d="M16 13h2M3 10h18" />
+  </Svg>
+);
+export const WarehouseIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M3 20V9l9-5 9 5v11" />
+    <path d="M7 20v-7h10v7M7 16h10" />
+  </Svg>
+);
+export const TransferIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 8h14l-3-3M20 16H6l3 3" />
+  </Svg>
+);
+export const PinIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z" />
+    <circle cx="12" cy="9" r="2.5" />
+  </Svg>
+);
+export const UploadIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 16V4m0 0-4 4m4-4 4 4" />
+    <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+  </Svg>
+);
+export const ListIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M9 6h11M9 12h11M9 18h11" />
+    <circle cx="4.5" cy="6" r="1" />
+    <circle cx="4.5" cy="12" r="1" />
+    <circle cx="4.5" cy="18" r="1" />
+  </Svg>
+);
+export const PlugIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8ZM12 17v4" />
+  </Svg>
+);
+export const RefundIcon = (p: P) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1.1 1.6 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5v11" />
+  </Svg>
+);
+export const AlertIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 3 2 20h20L12 3Z" />
+    <path d="M12 10v4M12 17h.01" />
+  </Svg>
+);
+export const SparkIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" />
+  </Svg>
+);

@@ -66,6 +66,10 @@ export const serverEnvSchema = z
     SMTP_URL: z.string().optional(),
     EMAIL_FROM: z.string().optional(),
     EXPO_ACCESS_TOKEN: z.string().optional(),
+    /** Web Push for browsers and the PWA: on when both keys are set (D-107). */
+    WEB_PUSH_VAPID_PUBLIC_KEY: z.string().optional(),
+    WEB_PUSH_VAPID_PRIVATE_KEY: z.string().optional(),
+    WEB_PUSH_SUBJECT: z.string().optional(),
     FAKE_OTP_CODE: z
       .string()
       .regex(/^\d{6}$/)

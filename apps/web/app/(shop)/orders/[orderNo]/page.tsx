@@ -9,10 +9,12 @@ import { formatInr, shortDate } from '@/lib/catalog-format';
 import { format, t } from '@/lib/i18n';
 import { etaRange, pickupQrPayload, placedText } from '@/lib/order-format';
 import { OrderActions } from '@/components/fulfilment/order-actions';
+import { PushToggle } from '@/components/pwa/push-toggle';
 import { dateTime } from '@/lib/inventory-format';
 import { requireUser } from '@/server/auth';
 import { db } from '@/server/db';
 import { env } from '@/server/env';
+import { webPushPublicKey } from '@/server/services';
 
 export const metadata: Metadata = { title: 'Order', robots: { index: false } };
 export const dynamic = 'force-dynamic';
@@ -54,6 +56,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
           {t.orders.placed}
         </p>
       )}
+      {sp.placed && !fromApp && <PushToggle publicKey={await webPushPublicKey()} compact />}
       {fromApp && (
         <a
           href={`gurukulam://orders/${order.orderNo}`}

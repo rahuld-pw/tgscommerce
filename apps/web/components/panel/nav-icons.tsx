@@ -1,0 +1,53 @@
+import type { SVGProps } from 'react';
+import {
+  AlertIcon,
+  BellIcon,
+  BoxIcon,
+  ChartIcon,
+  HomeIcon,
+  KitIcon,
+  LayersIcon,
+  ListIcon,
+  PinIcon,
+  PlugIcon,
+  RefundIcon,
+  ReturnIcon,
+  SchoolIcon,
+  SparkIcon,
+  StoreIcon,
+  TagIcon,
+  TicketIcon,
+  TransferIcon,
+  TruckIcon,
+  UploadIcon,
+  WalletIcon,
+  WarehouseIcon,
+} from '../icons';
+
+/** Icons by name, so server layouts can pass plain strings to the client navigation. */
+export const NAV_ICONS = {
+  home: HomeIcon,
+  chart: ChartIcon,
+  box: BoxIcon,
+  truck: TruckIcon,
+  return: ReturnIcon,
+  refund: RefundIcon,
+  tag: TagIcon,
+  kit: KitIcon,
+  layers: LayersIcon,
+  school: SchoolIcon,
+  spark: SparkIcon,
+  ticket: TicketIcon,
+  wallet: WalletIcon,
+  warehouse: WarehouseIcon,
+  transfer: TransferIcon,
+  pin: PinIcon,
+  upload: UploadIcon,
+  bell: BellIcon,
+  list: ListIcon,
+  plug: PlugIcon,
+  store: StoreIcon,
+  alert: AlertIcon,
+} satisfies Record<string, (p: SVGProps<SVGSVGElement>) => React.ReactNode>;
+
+export type NavIconName = keyof typeof NAV_ICONS;

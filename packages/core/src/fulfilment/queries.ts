@@ -4,7 +4,7 @@ import type { Actor } from '../admin/tx';
 import type { AddressSnapshot } from '../checkout/order';
 import { forbidden, notFound } from '../errors';
 import { assertAtLocation } from '../inventory/ledger';
-import { uuidArray } from '../sql';
+import { textArray, uuidArray } from '../sql';
 import { rolesFor } from './context';
 import { type FulfilmentMode, nextStatuses, type ShipmentStatus, TRANSITIONS } from './machine';
 import { OTP_MAX_SENDS } from './delivery';
@@ -61,7 +61,7 @@ type Filter = {
 async function rows(tx: Tx, where: ReturnType<typeof sql>, f: Filter): Promise<FulfilmentRow[]> {
   const status =
     !f.status || f.status === 'open'
-      ? sql`s.status = any(${OPEN_STATUSES as unknown as string[]}::shipment_status[])`
+      ? sql`s.status::text = any(${textArray(OPEN_STATUSES)})`
       : f.status === 'all'
         ? sql`true`
         : sql`s.status = ${f.status}`;

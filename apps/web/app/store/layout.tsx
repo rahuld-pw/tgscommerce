@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react';
-import { PanelShell } from '@/components/panel-shell';
 import { requirePanel } from '@/server/auth';
 
 export const dynamic = 'force-dynamic';
 
+/** The store panel has one store at a time: its tabs live in `[loc]/layout.tsx`, no sidebar. */
 export default async function StoreLayout({ children }: { children: ReactNode }) {
   await requirePanel('store', '/store');
   return (
-    <PanelShell title="Store" links={[{ href: '/store', label: 'Overview' }]}>
+    <div className="panel-content min-w-0" data-panel>
       {children}
-    </PanelShell>
+    </div>
   );
 }

@@ -1,8 +1,9 @@
-import Link from 'next/link';
-import type { Route } from 'next';
 import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import { DomainError, inventoryLocation } from '@gk/core';
+import { PinIcon } from '@/components/icons';
+import { type PanelLink } from '@/components/panel-shell';
+import { PanelTabs } from '@/components/panel/panel-nav';
 import { t } from '@/lib/i18n';
 import { pageStore } from '@/server/admin-page';
 
@@ -20,39 +21,34 @@ export default async function LocationLayout({
     throw e;
   });
   const base = `/store/${loc}`;
-  const tabs = [
-    { href: `${base}/orders`, label: t.fulfilment.orders },
-    { href: `${base}/pickup`, label: t.fulfilment.pickupDesk },
-    { href: `${base}/returns`, label: t.fulfilment.returns },
-    { href: base, label: t.inventory.stock },
-    { href: `${base}/reorder`, label: t.inventory.reorder },
-    { href: `${base}/transfers`, label: t.inventory.transfers },
-    { href: `${base}/counts`, label: t.inventory.counts },
-    { href: `${base}/receive`, label: t.inventory.receive },
-    { href: `${base}/kits`, label: t.inventory.kits },
-    { href: `${base}/movements`, label: t.inventory.movements },
+  const tabs: PanelLink[] = [
+    { href: `${base}/orders`, label: t.fulfilment.orders, icon: 'box' },
+    { href: `${base}/pickup`, label: t.fulfilment.pickupDesk, icon: 'store' },
+    { href: `${base}/returns`, label: t.fulfilment.returns, icon: 'return' },
+    { href: base, label: t.inventory.stock, icon: 'warehouse' },
+    { href: `${base}/reorder`, label: t.inventory.reorder, icon: 'alert' },
+    { href: `${base}/transfers`, label: t.inventory.transfers, icon: 'transfer' },
+    { href: `${base}/counts`, label: t.inventory.counts, icon: 'list' },
+    { href: `${base}/receive`, label: t.inventory.receive, icon: 'upload' },
+    { href: `${base}/kits`, label: t.inventory.kits, icon: 'kit' },
+    { href: `${base}/movements`, label: t.inventory.movements, icon: 'chart' },
   ];
   return (
-    <div className="space-y-4">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">
-          {location.code} · {location.city}
-        </p>
-        <p className="text-lg font-semibold" data-testid="store-location">
-          {location.name}
-        </p>
+    <div className="space-y-5">
+      <div className="flex items-center gap-3">
+        <span className="grid size-11 place-items-center rounded-2xl bg-gradient-to-br from-accent-500 to-accent-700 text-white shadow-sm">
+          <PinIcon className="size-5" />
+        </span>
+        <div>
+          <p className="text-xs font-bold tracking-[0.12em] text-ink-500 uppercase">
+            {location.code} · {location.city}
+          </p>
+          <p className="font-display text-xl font-extrabold" data-testid="store-location">
+            {location.name}
+          </p>
+        </div>
       </div>
-      <nav aria-label={t.inventory.title} className="flex flex-wrap gap-1 border-b border-ink-300">
-        {tabs.map((tab) => (
-          <Link
-            key={tab.href}
-            href={tab.href as Route}
-            className="rounded-t px-3 py-1.5 text-sm text-ink-700 hover:bg-ink-100"
-          >
-            {tab.label}
-          </Link>
-        ))}
-      </nav>
+      <PanelTabs tabs={tabs} label={t.inventory.title} />
       {children}
     </div>
   );
