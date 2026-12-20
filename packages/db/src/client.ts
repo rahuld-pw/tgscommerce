@@ -52,8 +52,8 @@ export function runtimeDatabaseUrl(url: string, mode: string | undefined): strin
 
 const globalForDb = globalThis as unknown as { __gkDb?: DbHandle };
 
-/** Process-wide singleton (survives Next.js dev hot reloads). */
-export function getDb(): Database {
+/** Process-wide singleton handle (survives Next.js dev hot reloads). */
+export function getDbHandle(): DbHandle {
   if (!globalForDb.__gkDb) {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error('DATABASE_URL is not set');
@@ -65,5 +65,10 @@ export function getDb(): Database {
       idleTimeout: mode === 'session' ? 5 : 20,
     });
   }
-  return globalForDb.__gkDb.db;
+  return globalForDb.__gkDb;
+}
+
+/** Process-wide database (see `getDbHandle`). */
+export function getDb(): Database {
+  return getDbHandle().db;
 }

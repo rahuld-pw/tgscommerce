@@ -18,7 +18,7 @@ Every variable is described in `.env.example`; VPS-only ones are in `deploy/vps/
 Create two projects in region `ap-south-1` (Mumbai): `gurukulam-staging` and `gurukulam-prod`. For each:
 
 1. **Database URLs.**
-   - `DATABASE_URL` is the transaction pooler (port 6543). On Vercel also set `DATABASE_POOL_MODE=session` and `DATABASE_POOL_MAX=2`: the app then uses the session pooler on the same host, because pipelined queries hang in transaction mode (D-106).
+   - `DATABASE_URL` is the transaction pooler (port 6543). On Vercel also set `DATABASE_POOL_MODE=session` and `DATABASE_POOL_MAX=2`: the app then uses the session pooler on the same host, because pipelined queries hang in transaction mode (D-106). The web app attaches its pool with `attachDatabasePool`, so suspended instances do not keep those connections (D-111).
    - `DATABASE_URL_DIRECT` is the session pooler or direct connection (port 5432). Migrations and the worker use it. The direct host is IPv6-only, so use the session pooler from IPv4-only machines such as GitHub runners and many VPSs.
 2. **Migrations.** From a checkout, run `DATABASE_URL_DIRECT=… pnpm db:migrate`. On the VPS, `deploy.sh` runs them for you. Migration 0000 detects Supabase's roles and `auth` schema and leaves them alone.
 3. **Storage.** Create a public bucket `catalog` and a private bucket `private`. Then set `STORAGE_PROVIDER=supabase`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `STORAGE_BUCKET=catalog` and `STORAGE_PRIVATE_BUCKET=private`.
