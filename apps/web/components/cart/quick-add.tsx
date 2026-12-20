@@ -1,45 +1,89 @@
 'use client';
 
-import { useActionState, useEffect, useState } from 'react';
-import { quickAddAction } from '@/app/actions/cart';
+import { useActionState, useEffect, useRef } from 'react';
+import { quickCartAction } from '@/app/actions/cart';
 import { format, t } from '@/lib/i18n';
-import { CheckIcon, PlusIcon } from '@/components/icons';
+import { MinusIcon, PlusIcon } from '@/components/icons';
 import { openCartDrawer } from './cart-drawer';
+import { setCartQuantities, useCartQuantity } from './cart-quantities';
 
 /**
- * "Add" on a product card for products without variants. Sends only the SKU id; the server picks
- * delivery or pickup and re-checks availability and price.
+ * "Add" on a product card for products without variants; once the item is in the cart it turns
+ * into − n + (D-110). Sends only the SKU id; the server picks delivery or pickup, re-checks
+ * availability and price, and returns the cart's quantities.
  */
 export function QuickAdd({ skuId, name }: { skuId: string; name: string }) {
-  const [state, action, pending] = useActionState(quickAddAction, null);
-  // The tick shows for 2 s after each successful add (state.at changes every time).
-  const [settledAt, setSettledAt] = useState(0);
+  const [state, action, pending] = useActionState(quickCartAction, null);
+  const qty = useCartQuantity(skuId);
+  const firstAdd = useRef(false);
+
   useEffect(() => {
-    if (!state?.ok) return;
-    openCartDrawer();
-    const id = window.setTimeout(() => setSettledAt(state.at), 2000);
-    return () => window.clearTimeout(id);
+    if (!state?.ok || !state.quantities) return;
+    setCartQuantities(state.quantities);
+    // Slide the cart in after the first add only; +/− just update the count.
+    if (firstAdd.current) openCartDrawer();
+    firstAdd.current = false;
   }, [state]);
-  const justAdded = !!state?.ok && settledAt !== state.at;
+
+  const btn =
+    'inline-flex h-9 items-center justify-center rounded-xl text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:opacity-60';
 
   return (
-    <form action={action} className="flex flex-col items-stretch gap-1" data-testid="quick-add">
+    <form
+      action={action}
+      className="flex flex-col items-stretch gap-1"
+      data-testid="quick-add"
+      aria-busy={pending}
+    >
       <input type="hidden" name="skuId" value={skuId} />
-      <button
-        type="submit"
-        disabled={pending}
-        aria-label={format(t.catalog.quickAddLabel, { name })}
-        className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-brand-600 bg-brand-50 text-sm font-semibold text-brand-700 transition hover:bg-brand-600 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:opacity-60 data-[added=true]:border-success data-[added=true]:bg-success data-[added=true]:text-white"
-        data-added={justAdded}
-      >
-        {justAdded ? (
-          <CheckIcon className="size-4" />
-        ) : (
+      {qty === 0 ? (
+        <button
+          type="submit"
+          name="op"
+          value="add"
+          disabled={pending}
+          onClick={() => (firstAdd.current = true)}
+          aria-label={format(t.catalog.quickAddLabel, { name })}
+          className={`${btn} w-full gap-1.5 border border-brand-600 bg-brand-50 text-brand-700 hover:bg-brand-600 hover:text-white`}
+        >
           <PlusIcon className={`size-4 ${pending ? 'animate-pulse' : ''}`} />
-        )}
-        {justAdded ? t.catalog.quickAdded : t.catalog.quickAdd}
-      </button>
-      {state && !state.ok && (
+          {t.catalog.quickAdd}
+        </button>
+      ) : (
+        <div
+          className="flex items-center justify-between gap-1 rounded-xl bg-brand-600 p-0.5 text-white"
+          data-testid="quick-stepper"
+        >
+          <button
+            type="submit"
+            name="op"
+            value="remove"
+            disabled={pending}
+            aria-label={format(t.catalog.decrease, { name })}
+            className={`${btn} w-9 shrink-0 hover:bg-white/20`}
+          >
+            <MinusIcon className="size-4" />
+          </button>
+          <span
+            className="min-w-0 truncate text-sm font-bold"
+            aria-live="polite"
+            data-testid="quick-qty"
+          >
+            {format(t.catalog.inCart, { n: qty })}
+          </span>
+          <button
+            type="submit"
+            name="op"
+            value="add"
+            disabled={pending}
+            aria-label={format(t.catalog.increase, { name })}
+            className={`${btn} w-9 shrink-0 hover:bg-white/20`}
+          >
+            <PlusIcon className="size-4" />
+          </button>
+        </div>
+      )}
+      {state && !state.ok && state.message && (
         <p role="status" className="text-center text-xs text-danger">
           {state.message}
         </p>

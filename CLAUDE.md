@@ -148,6 +148,7 @@ Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 5
 
 - `ProductCard.quickAddSkuId` is set for standard products with one active SKU; `QuickAdd` (`components/cart/quick-add.tsx`) posts it to `quickAddAction` (`app/actions/cart.ts`), which picks delivery or pickup on the server (D-109).
 - `productRecommendations(db, productId, {pincode})` in `packages/core/src/catalog/recommendations.ts` → `{crossSell, related, similar}`; admin picks in `product_relations` (`addProductRelation` / `removeProductRelation`, `catalog.write`, audited) on `/admin/products/[id]`. Web `ProductRecommendations` (streamed under `/p/[slug]` and `/kits/[slug]`); REST `GET /api/v1/products/{slug}/recommendations`. E2E: `e2e/recommendations.spec.ts`.
+- Card steppers (D-110): `quickAddToCart` / `quickRemoveFromCart` / `cartQuantities` in `packages/core/src/cart/quick.ts`; web `quickCartAction` + `components/cart/cart-quantities.tsx` (seeded by the header, `useCartQuantity`); REST `POST /api/v1/cart/quick`, `GET /api/v1/cart/quantities`. App: `lib/cart-quantities.ts`, `components/quick-add.tsx`, `components/recommendations.tsx` (product and kit screens).
 
 ## Non-negotiable domain rules
 

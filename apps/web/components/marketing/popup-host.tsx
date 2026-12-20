@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { formatInr } from '@gk/pricing';
 import { t } from '@/lib/i18n';
 import { currentUser } from '@/server/auth';
@@ -14,7 +15,9 @@ export async function PopupHost() {
     const user = await currentUser();
     popups = await cachedPopups(Boolean(user));
   } catch (err) {
-    // Marketing must never break a page.
+    // Let Next.js's own signals (dynamic rendering, redirects) through; marketing must never
+    // break a page otherwise.
+    unstable_rethrow(err);
     logger.warn({ err }, 'popups unavailable');
     return null;
   }

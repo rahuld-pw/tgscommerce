@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation';
 import { productRecommendations, type ProductCard as Card } from '@gk/core';
 import { logger } from '@gk/logger';
 import { format, t } from '@/lib/i18n';
@@ -22,6 +23,7 @@ export async function ProductRecommendations({
   try {
     rec = await productRecommendations(db(), productId, { pincode });
   } catch (err) {
+    unstable_rethrow(err);
     logger.warn({ err, productId }, 'product recommendations failed');
     return null;
   }

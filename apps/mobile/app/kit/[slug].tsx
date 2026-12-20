@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { FulfilmentPicker, defaultChoice, type Choice } from '../../components/fulfilment-picker';
 import { LocationChip } from '../../components/location-chip';
+import { Recommendations } from '../../components/recommendations';
 import {
   Button,
   Card,
@@ -20,6 +21,7 @@ import { api, call, errorText, type Schemas } from '../../lib/api';
 import { format, t } from '../../lib/i18n';
 import { useLocation } from '../../lib/location';
 import { useLoad } from '../../lib/use-load';
+import { refreshCartQuantities } from '../../lib/cart-quantities';
 
 export default function Kit() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -90,6 +92,7 @@ export default function Kit() {
         }),
       );
       setMsg({ ok: true, text: t.mobile.product.added });
+      void refreshCartQuantities();
     } catch (e) {
       setMsg({ ok: false, text: errorText(e) });
     } finally {
@@ -171,6 +174,7 @@ export default function Kit() {
       {msg?.ok ? (
         <Button title={t.cart.viewCart} variant="secondary" onPress={() => router.push('/cart')} />
       ) : null}
+      <Recommendations slug={slug} pincode={pincode} categoryName={kit.category.name} />
     </Screen>
   );
 }

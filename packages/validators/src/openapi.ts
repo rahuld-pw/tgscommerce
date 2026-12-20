@@ -308,6 +308,21 @@ const paths: Record<string, Record<string, Op>> = {
       response: v.cartResponseSchema,
     },
   },
+  '/cart/quantities': {
+    get: {
+      summary: 'Units in the cart per SKU (for product card steppers)',
+      tags: ['cart'],
+      response: v.cartQuantitiesResponseSchema,
+    },
+  },
+  '/cart/quick': {
+    post: {
+      summary: 'One unit more or fewer of a SKU; the server picks delivery or pickup',
+      tags: ['cart'],
+      body: v.cartQuickInputSchema,
+      response: v.cartQuantitiesResponseSchema,
+    },
+  },
   '/cart/items/{itemId}': {
     patch: {
       summary: 'Change quantity, fulfilment, pickup store or open-box',

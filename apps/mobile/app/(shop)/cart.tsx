@@ -1,6 +1,6 @@
 import { formatInr } from '@gk/api-client';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Switch, Text, View } from 'react-native';
 import { CartSummary } from '../../components/cart-summary';
 import {
@@ -22,6 +22,7 @@ import { useLocation } from '../../lib/location';
 import { istDate } from '../../lib/logic';
 import { useSession } from '../../lib/session';
 import { useLoad, useReloadOnFocus } from '../../lib/use-load';
+import { refreshCartQuantities } from '../../lib/cart-quantities';
 
 type Cart = Schemas['Cart'];
 
@@ -143,6 +144,8 @@ export default function CartScreen() {
     [pincode],
   );
   useReloadOnFocus(r.reload);
+  // Keep the steppers on product cards in step with changes made here.
+  useEffect(() => void refreshCartQuantities(), [r.data]);
   const [coupon, setCoupon] = useState('');
   const [optError, setOptError] = useState<string | null>(null);
   const setOptions = async (body: { shipTogether?: boolean; couponCode?: string | null }) => {

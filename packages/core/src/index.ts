@@ -23,6 +23,7 @@ export * from './admin/pricing-queries';
 export * from './settings';
 export * from './retention';
 export * from './cart';
+export * from './cart/quick';
 export * from './checkout/allocate';
 export * from './checkout/plan';
 export * from './checkout/codes';

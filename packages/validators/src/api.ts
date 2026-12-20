@@ -449,6 +449,14 @@ export const cartResponseSchema = z
   })
   .meta({ id: 'CartResponse' });
 
+export const cartQuantitiesResponseSchema = z
+  .object({
+    /** Units in the cart per SKU id (all lines of a SKU added together). */
+    quantities: z.record(z.string(), z.number().int()),
+    cartToken: z.string().nullable(),
+  })
+  .meta({ id: 'CartQuantitiesResponse' });
+
 export const checkoutStateSchema = z
   .object({
     sessionId: z.string(),

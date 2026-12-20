@@ -7,8 +7,9 @@ import {
   addToCart,
   cancelCheckout,
   DomainError,
+  quickAddToCart,
+  quickRemoveFromCart,
   removeCartItem,
-  resolveAvailability,
   saveAddress,
   setCartOptions,
   startCheckout,
@@ -73,29 +74,42 @@ export async function addToCartAction(_: CartActionState, fd: FormData): Promise
   }
 }
 
+export type QuickCartState = {
+  ok: boolean;
+  message: string | null;
+  at: number;
+  quantities: Record<string, number> | null;
+} | null;
+
 /**
- * "Add" on a product card: one unit of a product without variants. The server picks how it is
- * fulfilled (delivery when it can reach the shopper's pincode, else the first pickup store) and
- * re-checks availability; the client sends only the SKU id.
+ * "Add", "+" and "−" on a product card (D-109, D-110). Sends the SKU id only; the server picks
+ * delivery or pickup, re-checks availability and returns the cart's quantity per SKU.
  */
-export async function quickAddAction(_: CartActionState, fd: FormData): Promise<CartActionState> {
+export async function quickCartAction(_: QuickCartState, fd: FormData): Promise<QuickCartState> {
   try {
     const skuId = s(fd, 'skuId');
-    let choice: ReturnType<typeof fulfilment> = { fulfilment: 'delivery', pickupLocationId: null };
-    const loc = await currentLocation();
-    if (loc) {
-      const [a] = (await resolveAvailability(db(), [{ skuId }], loc.pincode)).items;
-      if (!a?.serviceable) return { ok: false, message: t.catalog.notHere, at: Date.now() };
-      const pickup = a.pickupLocations[0];
-      if (a.deliveryOptions.length === 0 && pickup)
-        choice = { fulfilment: 'pickup', pickupLocationId: pickup.locationId };
-    }
     const owner = (await cartOwner({ create: true }))!;
-    await addToCart(db(), owner, { skuId, quantity: 1, ...choice });
+    const quantities =
+      s(fd, 'op') === 'remove'
+        ? await quickRemoveFromCart(db(), owner, skuId)
+        : await quickAddToCart(db(), owner, {
+            skuId,
+            pincode: (await currentLocation())?.pincode ?? null,
+          });
     revalidatePath('/', 'layout');
-    return { ok: true, message: t.cart.added, at: Date.now() };
+    return { ok: true, message: null, at: Date.now(), quantities };
   } catch (e) {
-    return cartError(e);
+    const known: Record<string, string> = {
+      not_available_here: t.catalog.notHere,
+      not_enough_stock: t.catalog.noMoreStock,
+    };
+    const code = e instanceof DomainError ? e.code : '';
+    return {
+      ok: false,
+      message: known[code] ?? cartError(e)!.message,
+      at: Date.now(),
+      quantities: null,
+    };
   }
 }
 

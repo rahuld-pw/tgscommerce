@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Image, ScrollView, Text, View } from 'react-native';
 import { FulfilmentPicker, defaultChoice, type Choice } from '../../components/fulfilment-picker';
 import { LocationChip } from '../../components/location-chip';
+import { Recommendations } from '../../components/recommendations';
 import {
   Body,
   Button,
@@ -23,6 +24,7 @@ import { mediaUrl } from '../../lib/config';
 import { t } from '../../lib/i18n';
 import { useLocation } from '../../lib/location';
 import { useLoad } from '../../lib/use-load';
+import { refreshCartQuantities } from '../../lib/cart-quantities';
 
 export default function Product() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -79,6 +81,7 @@ export default function Product() {
         }),
       );
       setMsg({ ok: true, text: t.mobile.product.added });
+      void refreshCartQuantities();
     } catch (e) {
       setMsg({ ok: false, text: errorText(e) });
     } finally {
@@ -165,6 +168,7 @@ export default function Product() {
           <Row label={t.catalog.schools} value={product.schools.map((s) => s.name).join(', ')} />
         ) : null}
       </Card>
+      <Recommendations slug={slug} pincode={pincode} categoryName={product.category.name} />
     </Screen>
   );
 }

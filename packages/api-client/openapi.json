@@ -1138,6 +1138,86 @@
         }
       }
     },
+    "/cart/quantities": {
+      "get": {
+        "summary": "Units in the cart per SKU (for product card steppers)",
+        "tags": ["cart"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartQuantitiesResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cart/quick": {
+      "post": {
+        "summary": "One unit more or fewer of a SKU; the server picks delivery or pickup",
+        "tags": ["cart"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "skuId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "op": {
+                    "default": "add",
+                    "type": "string",
+                    "enum": ["add", "remove"]
+                  },
+                  "pincode": {
+                    "nullable": true,
+                    "type": "string",
+                    "pattern": "^[1-9]\\d{5}$"
+                  }
+                },
+                "required": ["skuId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartQuantitiesResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/cart/items/{itemId}": {
       "patch": {
         "summary": "Change quantity, fulfilment, pickup store or open-box",
@@ -3754,6 +3834,18 @@
           "cartToken": { "nullable": true, "type": "string" }
         },
         "required": ["cart", "cartToken"],
+        "additionalProperties": false
+      },
+      "CartQuantitiesResponse": {
+        "type": "object",
+        "properties": {
+          "quantities": {
+            "type": "object",
+            "additionalProperties": { "type": "integer" }
+          },
+          "cartToken": { "nullable": true, "type": "string" }
+        },
+        "required": ["quantities", "cartToken"],
         "additionalProperties": false
       },
       "CheckoutState": {

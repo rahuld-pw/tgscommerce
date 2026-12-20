@@ -37,6 +37,14 @@ export const cartAddInputSchema = z.object({
   seenPricePaise: z.number().int().positive().nullable().optional(),
 });
 
+/** "+" / "−" on a product card: one unit more or fewer of a SKU (D-110). */
+export const cartQuickInputSchema = z.object({
+  skuId: uuidSchema,
+  op: z.enum(['add', 'remove']).default('add'),
+  /** Where the shopper is, when the app knows; else the saved location. */
+  pincode: pincodeSchema.nullable().optional(),
+});
+
 export const cartItemPatchSchema = z
   .object({
     quantity: z.number().int().min(1).max(99).optional(),

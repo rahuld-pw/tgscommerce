@@ -3,7 +3,8 @@ import { panelAccess } from '@gk/auth/roles';
 import { currentUser } from '@/server/auth';
 import { t } from '@/lib/i18n';
 import { logoutAction } from '@/app/actions/auth';
-import { cartCount } from '@gk/core';
+import { cartCount, cartQuantities } from '@gk/core';
+import { CartQuantitiesSeed } from '@/components/cart/cart-quantities';
 import { cartOwner } from '@/server/cart';
 import { menuCategories } from '@/server/categories';
 import { db } from '@/server/db';
@@ -34,8 +35,9 @@ export async function SiteHeader() {
   const user = await currentUser();
   const access = panelAccess(user);
   const owner = await cartOwner();
-  const [count, categories] = await Promise.all([
+  const [count, quantities, categories] = await Promise.all([
     owner ? cartCount(db(), owner) : Promise.resolve(0),
+    owner ? cartQuantities(db(), owner) : Promise.resolve({}),
     menuCategories(),
   ]);
   const staff: MenuLink[] = [
@@ -128,6 +130,7 @@ export async function SiteHeader() {
             </Link>
           )}
           <CartDrawer initialCount={count} />
+          <CartQuantitiesSeed quantities={quantities} />
         </nav>
       </div>
       <CategoryBar categories={categories} />
