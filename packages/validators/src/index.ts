@@ -8,3 +8,5 @@ export * from './pricing';
 export * from './checkout';
 export * from './staff';
 export * from './marketing';
+export * from './content';
+export * from './users';

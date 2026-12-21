@@ -21,7 +21,10 @@ import { db } from './db';
 import { env } from './env';
 import { providers } from './services';
 
-const g = globalThis as unknown as { __gkAuth?: AuthService };
+const g = globalThis as unknown as {
+  __gkAuth?: AuthService;
+  __gkAuthProvider?: ReturnType<typeof createAuthProvider>;
+};
 
 /**
  * Login codes of the app auth provider go out at once through the email / SMS sender that
@@ -50,13 +53,18 @@ const deliverLoginCode: OtpDelivery = async ({ channel, to, code }) => {
   if (!r.ok) throw new Error(`login code not sent: ${r.error}`);
 };
 
+/** The login provider itself (admin user management creates identities through it). */
+export function authProvider() {
+  g.__gkAuthProvider ??= createAuthProvider(env(), db(), deliverLoginCode);
+  return g.__gkAuthProvider;
+}
+
 export function authService(): AuthService {
   if (!g.__gkAuth) {
-    const e = env();
     g.__gkAuth = createAuthService({
       db: db(),
-      provider: createAuthProvider(e, db(), deliverLoginCode),
-      sessionSecret: e.SESSION_SECRET,
+      provider: authProvider(),
+      sessionSecret: env().SESSION_SECRET,
     });
   }
   return g.__gkAuth;
@@ -108,7 +116,9 @@ export async function requirePanel(
   panel: 'admin' | 'store' | 'agent',
   nextPath: string,
 ): Promise<SessionUser> {
-  const user = await requireUser(nextPath);
+  const user = await currentUser();
+  // Panels have their own sign-in page; the shopper login does not offer passwords.
+  if (!user) redirect(`/staff/login?next=${encodeURIComponent(nextPath)}`);
   if (!panelAccess(user)[panel]) redirect('/forbidden');
   return user;
 }

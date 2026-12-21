@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+import type { Route } from 'next';
 import { useActionState, useState } from 'react';
 import { Button, Card, CardTitle, FieldError, Input, Label } from '@gk/ui';
 import {
@@ -13,7 +15,7 @@ import {
 import type { Messages } from '@gk/i18n';
 
 export type CustomerLogin = 'phone' | 'email' | 'both';
-type Mode = 'phone' | 'email' | 'staff';
+type Mode = 'phone' | 'email';
 
 export function LoginForm({
   next,
@@ -27,30 +29,35 @@ export function LoginForm({
   const tabs: Mode[] = [
     ...(methods !== 'email' ? (['phone'] as const) : []),
     ...(methods !== 'phone' ? (['email'] as const) : []),
-    'staff',
   ];
   const [mode, setMode] = useState<Mode>(tabs[0]!);
   // Changing the key remounts a flow, which resets its form state ("use a different email").
   const [round, setRound] = useState(0);
-  const label = (m: Mode) =>
-    m === 'phone' ? t.phoneLabel : m === 'email' ? t.emailTab : t.staffLogin;
+  const label = (m: Mode) => (m === 'phone' ? t.phoneLabel : t.emailTab);
+  const signupHref = `/signup${next !== '/account' ? `?next=${encodeURIComponent(next)}` : ''}`;
 
   return (
     <Card className="mx-auto max-w-md space-y-6">
-      <div className="flex gap-2" role="tablist" aria-label="Login method">
-        {tabs.map((m) => (
-          <Button
-            key={m}
-            role="tab"
-            aria-selected={mode === m}
-            variant={mode === m ? 'primary' : 'secondary'}
-            size="sm"
-            onClick={() => setMode(m)}
-          >
-            {label(m)}
-          </Button>
-        ))}
+      <div className="space-y-1">
+        <h1 className="font-display text-2xl font-bold">{t.loginTitle}</h1>
+        <p className="text-sm text-ink-500">{t.loginIntro}</p>
       </div>
+      {tabs.length > 1 && (
+        <div className="flex gap-2" role="tablist" aria-label="Login method">
+          {tabs.map((m) => (
+            <Button
+              key={m}
+              role="tab"
+              aria-selected={mode === m}
+              variant={mode === m ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={() => setMode(m)}
+            >
+              {label(m)}
+            </Button>
+          ))}
+        </div>
+      )}
 
       {mode === 'phone' && (
         <OtpFlow
@@ -70,7 +77,12 @@ export function LoginForm({
           restart={() => setRound(round + 1)}
         />
       )}
-      {mode === 'staff' && <StaffForm next={next} t={t} />}
+      <p className="border-t border-ink-100 pt-4 text-center text-sm text-ink-700">
+        {t.newHere}{' '}
+        <Link href={signupHref as Route} className="font-semibold text-brand-700 hover:underline">
+          {t.createAccount}
+        </Link>
+      </p>
     </Card>
   );
 }
@@ -170,11 +182,10 @@ function OtpFlow({
   );
 }
 
-function StaffForm({ next, t }: { next: string; t: Messages['auth'] }) {
+export function StaffForm({ next, t }: { next: string; t: Messages['auth'] }) {
   const [state, login, signingIn] = useActionState<ActionState, FormData>(passwordLoginAction, {});
   return (
     <form action={login} className="space-y-4">
-      <CardTitle>{t.staffLogin}</CardTitle>
       <input type="hidden" name="next" value={next} />
       <div className="space-y-1">
         <Label htmlFor="staff-email">{t.emailLabel}</Label>

@@ -1,0 +1,174 @@
+import Link from 'next/link';
+import type { Route } from 'next';
+import { getSiteContent } from '@gk/core';
+import { POLICY_KEYS, type PolicyKey } from '@gk/validators';
+import { Card, CardTitle } from '@gk/ui';
+import { saveSiteContentAction } from '@/app/admin/content-actions';
+import { AdminForm } from '@/components/admin/admin-form';
+import { Field, Grid } from '@/components/admin/fields';
+import { policyDate } from '@/components/legal-page';
+import { format, t } from '@/lib/i18n';
+import { pageAdmin } from '@/server/admin-page';
+import { db } from '@/server/db';
+
+const POLICY_PATH: Record<PolicyKey, string> = {
+  privacy: '/privacy',
+  terms: '/terms',
+  shipping: '/policies/shipping',
+  returns: '/policies/returns',
+};
+
+function Area({
+  name,
+  label,
+  defaultValue,
+  rows = 3,
+  hint,
+  placeholder,
+}: {
+  name: string;
+  label: string;
+  defaultValue: string;
+  rows?: number;
+  hint?: string;
+  placeholder?: string;
+}) {
+  const id = `f-${name}`;
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="text-sm font-medium text-ink-900">
+        {label}
+      </label>
+      <textarea
+        id={id}
+        name={name}
+        rows={rows}
+        defaultValue={defaultValue}
+        placeholder={placeholder}
+        className="w-full rounded-xl border border-ink-300 bg-white px-3.5 py-2.5 text-sm"
+      />
+      {hint && <p className="text-xs leading-snug text-ink-500">{hint}</p>}
+    </div>
+  );
+}
+
+/** Footer, contact details, business details and policy pages (D-113). */
+export default async function ContentPage() {
+  await pageAdmin();
+  const c = await getSiteContent(db());
+  const C = t.content;
+  return (
+    <div className="space-y-5">
+      <div className="space-y-1">
+        <h1>{C.title}</h1>
+        <p className="max-w-3xl text-sm text-ink-500">{C.intro}</p>
+      </div>
+      <AdminForm action={saveSiteContentAction} className="space-y-6">
+        <div className="grid gap-6 xl:grid-cols-2">
+          <Card className="space-y-4">
+            <CardTitle>{C.footer}</CardTitle>
+            <Area
+              name="footerBlurb"
+              label={C.footerBlurb}
+              defaultValue={c.footerBlurb}
+              placeholder={t.footer.blurb}
+              hint={C.footerBlurbHint}
+            />
+            <CardTitle className="pt-2">{C.contact}</CardTitle>
+            <Grid>
+              <Field
+                name="contact.email"
+                type="email"
+                label={C.email}
+                defaultValue={c.contact.email}
+              />
+              <Field name="contact.phone" label={C.phone} defaultValue={c.contact.phone} />
+              <Field name="contact.whatsapp" label={C.whatsapp} defaultValue={c.contact.whatsapp} />
+              <Field
+                name="contact.hours"
+                label={C.hours}
+                defaultValue={c.contact.hours}
+                placeholder={C.hoursPlaceholder}
+              />
+            </Grid>
+            <Area
+              name="contact.address"
+              label={C.address}
+              defaultValue={c.contact.address}
+              rows={2}
+            />
+          </Card>
+          <Card className="space-y-4">
+            <div className="space-y-1">
+              <CardTitle>{C.business}</CardTitle>
+              <p className="text-xs text-ink-500">{C.businessHint}</p>
+            </div>
+            <Field name="business.entity" label={C.entity} defaultValue={c.business.entity} />
+            <Area
+              name="business.address"
+              label={C.businessAddress}
+              defaultValue={c.business.address}
+              rows={2}
+            />
+            <Grid>
+              <Field name="business.city" label={C.city} defaultValue={c.business.city} />
+              <Field name="business.gstin" label={C.gstin} defaultValue={c.business.gstin} />
+              <Field
+                name="business.grievanceName"
+                label={C.grievanceName}
+                defaultValue={c.business.grievanceName}
+              />
+              <Field
+                name="business.grievanceEmail"
+                type="email"
+                label={C.grievanceEmail}
+                defaultValue={c.business.grievanceEmail}
+              />
+            </Grid>
+          </Card>
+        </div>
+        <Card className="space-y-5">
+          <div className="space-y-1">
+            <CardTitle>{C.policies}</CardTitle>
+            <p className="text-xs text-ink-500">{C.policiesHint}</p>
+          </div>
+          {POLICY_KEYS.map((k) => {
+            const p = c.policies[k];
+            const builtIn = k === 'privacy' || k === 'terms';
+            return (
+              <div
+                key={k}
+                className="space-y-1.5 border-t border-ink-100 pt-4 first-of-type:border-0"
+              >
+                <Area
+                  name={`policies.${k}`}
+                  label={C.policyTitles[k]}
+                  defaultValue={p.body}
+                  rows={p.body ? 12 : 4}
+                  hint={
+                    p.body
+                      ? p.updated
+                        ? format(C.lastUpdated, { date: policyDate(p.updated) })
+                        : undefined
+                      : builtIn
+                        ? C.draftFallback
+                        : C.hiddenWhenEmpty
+                  }
+                />
+                {(builtIn || p.body) && (
+                  <Link
+                    href={POLICY_PATH[k] as Route}
+                    target="_blank"
+                    className="inline-block text-xs font-semibold text-brand-700 hover:underline"
+                  >
+                    {C.view}
+                  </Link>
+                )}
+              </div>
+            );
+          })}
+        </Card>
+      </AdminForm>
+    </div>
+  );
+}

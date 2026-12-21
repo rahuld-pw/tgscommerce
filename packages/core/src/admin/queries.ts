@@ -1,4 +1,4 @@
-import { schema, sql, withUserContext } from '@gk/db';
+import { getTableColumns, schema, sql, withUserContext } from '@gk/db';
 import { assertCan } from '../authz';
 import { notFound } from '../errors';
 import type { AdminContext } from './tx';
@@ -10,7 +10,20 @@ function read<T>(ctx: AdminContext, fn: Parameters<typeof withUserContext<T>>[2]
 }
 
 export async function adminCategories(ctx: AdminContext) {
-  return read(ctx, (tx) => tx.select().from(schema.categories).orderBy(schema.categories.path));
+  return read(ctx, (tx) =>
+    tx
+      .select({
+        ...getTableColumns(schema.categories),
+        // Products in this category and its sub-categories (archived ones left out).
+        productCount: sql<number>`(
+          select count(*)::int from products p join categories pc on pc.id = p.category_id
+          where p.status <> 'archived'
+            and (pc.path = "categories"."path" or pc.path like "categories"."path" || '/%')
+        )`,
+      })
+      .from(schema.categories)
+      .orderBy(schema.categories.path),
+  );
 }
 
 export async function adminSchools(ctx: AdminContext) {

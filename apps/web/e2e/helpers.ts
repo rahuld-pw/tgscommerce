@@ -3,8 +3,7 @@ import { expect, type Page } from '@playwright/test';
 export const PASSWORD = process.env.SEED_STAFF_PASSWORD ?? 'Gurukulam@2026';
 
 export async function staffLogin(page: Page, email: string, next = '/account') {
-  await page.goto(`/login?next=${encodeURIComponent(next)}`);
-  await page.getByRole('tab', { name: 'Staff login' }).click();
+  await page.goto(`/staff/login?next=${encodeURIComponent(next)}`);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();

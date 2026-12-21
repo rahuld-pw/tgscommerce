@@ -45,7 +45,10 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     },
     {
       label: g.marketing,
-      links: [{ href: '/admin/marketing', label: t.marketing.title, icon: 'megaphone' }],
+      links: [
+        { href: '/admin/marketing', label: t.marketing.title, icon: 'megaphone' },
+        { href: '/admin/content', label: t.content.title, icon: 'list' },
+      ],
     },
     {
       label: g.stock,
@@ -59,6 +62,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     {
       label: g.system,
       links: [
+        { href: '/admin/users', label: t.users.title, icon: 'user' },
         { href: '/admin/notifications', label: t.notify.title, icon: 'bell' },
         { href: '/admin/audit', label: t.audit.title, icon: 'list' },
         ...(isSuperAdmin(user)

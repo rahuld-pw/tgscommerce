@@ -175,3 +175,10 @@ Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 5
 - Tests: pure logic → Vitest unit; DB logic → Vitest against real Postgres (Docker/CI service); flows → Playwright.
 - Ambiguities → add an entry to `docs/DECISIONS.md` and continue; ask only when a wrong guess is expensive to undo.
 - README per app and package.
+
+## How things are wired (users, site content, sign-up)
+
+- Users and roles (D-114): `packages/core/src/admin/users.ts` (`listUsers`, `getUser`, `createStaffAccount`, `setStaffPassword`, `setUserBlocked`, `grantRole`, `revokeRole`; permission `users.manage`, admin roles only by a super admin, audited). Web `/admin/users` + `/admin/users/[id]`, actions in `app/admin/users-actions.ts`. Schemas in `packages/validators/src/users.ts`.
+- Site content (D-113): settings key `site_content` (`siteContentSchema` in `packages/validators/src/content.ts`); `getSiteContent` / `saveSiteContent` in `packages/core/src/content/` (`content.write`). Web reads `siteContent()` / `legalDetails()` (`server/legal.ts`, cached 30 s; call `siteContentChanged()` after writes). Admin `/admin/content`; footer, `/privacy`, `/terms`, `/policies/[slug]` use it.
+- Sign-up (D-112): `/signup` (email code, then `completeSignup` in `packages/core/src/account/signup.ts`); actions `requestSignupOtpAction` / `verifySignupAction` in `app/actions/auth.ts`. Customer login `/login` has no staff tab; staff use `/staff/login` (footer link), and `requirePanel` / `proxy.ts` redirect there.
+- E2E: `e2e/users-content.spec.ts`; `staffLogin` uses `/staff/login`.

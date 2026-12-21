@@ -13,6 +13,8 @@ export type Permission =
   | 'schools.write'
   | 'pricing.write'
   | 'marketing.write'
+  | 'content.write'
+  | 'users.manage'
   | 'reports.read'
   | 'audit.read'
   | 'notifications.manage'
@@ -27,6 +29,10 @@ const RULES: Record<Permission, (u: HasRoles) => boolean> = {
   'pricing.write': isAdmin,
   // Hero slides, sponsored products and pop-ups (D-108).
   'marketing.write': isAdmin,
+  // Footer, contact details and policy pages (D-113).
+  'content.write': isAdmin,
+  // Staff accounts and role grants; central admins may not grant admin roles (D-114).
+  'users.manage': isAdmin,
   // Reports, the audit log and the notification outbox/templates: central admins (D-095).
   'reports.read': isAdmin,
   'audit.read': isAdmin,

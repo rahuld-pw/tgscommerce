@@ -19,3 +19,21 @@ export type RequestEmailOtpInput = z.infer<typeof requestEmailOtpInput>;
 export type VerifyEmailOtpInput = z.infer<typeof verifyEmailOtpInput>;
 export type LoginMethods = z.infer<typeof loginMethodsResponse>;
 export type PasswordLoginInput = z.infer<typeof passwordLoginInput>;
+
+/** Customer sign-up details (web); the email itself is verified with an email OTP (D-112). */
+export const signupDetailsSchema = z.object({
+  fullName: z.string().trim().min(2).max(100),
+  studentName: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .transform((v) => v || undefined),
+  schoolId: z
+    .union([z.uuid(), z.literal('')])
+    .optional()
+    .transform((v) => v || undefined),
+  grade: z.coerce.number().int().min(-2).max(12).optional(),
+  acceptTerms: z.literal(true),
+});
+export type SignupDetails = z.infer<typeof signupDetailsSchema>;

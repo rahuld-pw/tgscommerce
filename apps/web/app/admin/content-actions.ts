@@ -1,0 +1,45 @@
+'use server';
+
+import { invalid, saveSiteContent } from '@gk/core';
+import { POLICY_KEYS, siteContentSchema } from '@gk/validators';
+import { type FormState, runAdmin } from '@/server/admin-action';
+import { siteContentChanged } from '@/server/legal';
+import { t } from '@/lib/i18n';
+
+const s = (fd: FormData, k: string) => String(fd.get(k) ?? '');
+
+/** Save footer, contact, business details and policies (every shop page shows the footer). */
+export async function saveSiteContentAction(_: FormState, fd: FormData): Promise<FormState> {
+  return runAdmin(
+    async (ctx) => {
+      const input = {
+        footerBlurb: s(fd, 'footerBlurb'),
+        contact: {
+          email: s(fd, 'contact.email').trim(),
+          phone: s(fd, 'contact.phone'),
+          whatsapp: s(fd, 'contact.whatsapp'),
+          address: s(fd, 'contact.address'),
+          hours: s(fd, 'contact.hours'),
+        },
+        business: {
+          entity: s(fd, 'business.entity'),
+          address: s(fd, 'business.address'),
+          city: s(fd, 'business.city'),
+          gstin: s(fd, 'business.gstin'),
+          grievanceName: s(fd, 'business.grievanceName'),
+          grievanceEmail: s(fd, 'business.grievanceEmail').trim(),
+        },
+        policies: Object.fromEntries(POLICY_KEYS.map((k) => [k, { body: s(fd, `policies.${k}`) }])),
+      };
+      const check = siteContentSchema.safeParse(input);
+      if (!check.success) {
+        const fields = [...new Set(check.error.issues.map((i) => i.path.join('.')))];
+        throw invalid(`${t.content.invalid} (${fields.join(', ')})`);
+      }
+      await saveSiteContent(ctx, input);
+      siteContentChanged();
+      return t.content.saved;
+    },
+    ['/admin/content', '/'],
+  );
+}

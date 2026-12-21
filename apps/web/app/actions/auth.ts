@@ -2,6 +2,8 @@
 
 import { redirect } from 'next/navigation';
 import { isAuthError } from '@gk/auth';
+import { completeSignup } from '@gk/core';
+import { signupDetailsSchema } from '@gk/validators';
 import {
   authService,
   clearSessionCookie,
@@ -10,6 +12,7 @@ import {
   setSessionCookie,
 } from '@/server/auth';
 import { mergeCartAfterLogin } from '@/server/cart';
+import { db } from '@/server/db';
 import { t } from '@/lib/i18n';
 
 export interface ActionState {
@@ -18,6 +21,8 @@ export interface ActionState {
   email?: string;
   error?: string;
   info?: string;
+  /** Sign-up fields carried from the first step to the code step (checked again there). */
+  signup?: Record<string, string>;
 }
 
 const messageFor = (err: unknown): string => {
@@ -138,4 +143,74 @@ export async function logoutAction(): Promise<void> {
   await authService().logout(await sessionToken());
   await clearSessionCookie();
   redirect('/');
+}
+
+const SIGNUP_FIELDS = ['fullName', 'studentName', 'schoolId', 'grade', 'acceptTerms'] as const;
+
+function readSignup(form: FormData) {
+  const raw = Object.fromEntries(
+    SIGNUP_FIELDS.map((k) => [k, String(form.get(k) ?? '').trim()]),
+  ) as Record<(typeof SIGNUP_FIELDS)[number], string>;
+  const parsed = signupDetailsSchema.safeParse({
+    ...raw,
+    grade: raw.grade === '' ? undefined : raw.grade,
+    acceptTerms: raw.acceptTerms === 'on' || raw.acceptTerms === 'true',
+  });
+  return { raw, parsed };
+}
+
+/** Sign-up step 1: check the details, then email a code (the email is the account, D-112). */
+export async function requestSignupOtpAction(
+  _prev: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const { raw, parsed } = readSignup(form);
+  const email = String(form.get('email') ?? '');
+  if (!parsed.success) {
+    const field = parsed.error.issues[0]?.path[0];
+    return {
+      step: 'email',
+      email,
+      signup: raw,
+      error:
+        field === 'acceptTerms'
+          ? t.auth.mustAcceptTerms
+          : field === 'fullName'
+            ? t.auth.invalidName
+            : t.common.error,
+    };
+  }
+  try {
+    const sent = await authService().requestEmailOtp(email, await clientInfo());
+    return {
+      step: 'otp',
+      email: sent.email,
+      signup: { ...raw, acceptTerms: 'true' },
+      info: t.auth.emailOtpSent.replace('{email}', sent.email),
+    };
+  } catch (err) {
+    return { step: 'email', email, signup: raw, error: messageFor(err) };
+  }
+}
+
+/** Sign-up step 2: verify the code, sign in, and save the name and student details. */
+export async function verifySignupAction(prev: ActionState, form: FormData): Promise<ActionState> {
+  let target: string;
+  try {
+    const { parsed } = readSignup(form);
+    if (!parsed.success) return { ...prev, step: 'email', error: t.auth.mustAcceptTerms };
+    const email = String(form.get('email') ?? prev.email ?? '');
+    const info = await clientInfo();
+    const session = await authService().verifyEmailOtp(email, String(form.get('otp') ?? ''), {
+      ...info,
+      client: 'web',
+    });
+    await completeSignup(db(), session.user.userId, parsed.data, info);
+    await setSessionCookie(session.token, session.expiresAt);
+    await mergeCartAfterLogin(session.user.userId);
+    target = safeNext(form.get('next'));
+  } catch (err) {
+    return { ...prev, step: 'otp', error: messageFor(err) };
+  }
+  redirect(target as never);
 }

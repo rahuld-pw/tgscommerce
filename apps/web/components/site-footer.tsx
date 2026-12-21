@@ -1,12 +1,30 @@
 import Link from 'next/link';
+import type { Route } from 'next';
+import { unstable_rethrow } from 'next/navigation';
+import type { SiteContent } from '@gk/validators';
 import { format, t } from '@/lib/i18n';
-import { legalDetails } from '@/server/legal';
+import { legalDetails, siteContent } from '@/server/legal';
 import { BrandMark } from './site-header';
 
 const link = 'text-sm text-white/70 transition-colors hover:text-white';
+const heading = 'text-xs font-bold tracking-widest text-brand-300 uppercase';
 
-export function SiteFooter() {
-  const d = legalDetails();
+/** Footer text, contact and policy links come from /admin/content (D-113). */
+export async function SiteFooter() {
+  let content: SiteContent | null = null;
+  let d: Awaited<ReturnType<typeof legalDetails>> | null = null;
+  try {
+    [content, d] = await Promise.all([siteContent(), legalDetails()]);
+  } catch (err) {
+    // The footer must never take a page down; it falls back to the built-in text.
+    unstable_rethrow(err);
+  }
+  const c = content?.contact;
+  const telHref = (n: string) => `tel:${n.replace(/[^\d+]/g, '')}`;
+  const waHref = (n: string) =>
+    `https://wa.me/${n.replace(/\D/g, '').replace(/^(?=\d{10}$)/, '91')}`;
+  const extraPolicies = (['shipping', 'returns'] as const).filter((k) => content?.policies[k].body);
+
   return (
     <footer className="mt-16 bg-accent-900 text-white" data-site-footer>
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
@@ -15,12 +33,18 @@ export function SiteFooter() {
             <BrandMark />
             <span className="font-display text-lg font-extrabold">{t.app.name}</span>
           </div>
-          <p className="max-w-xs text-sm text-white/70">{t.footer.blurb}</p>
+          <p className="max-w-xs text-sm whitespace-pre-line text-white/70">
+            {content?.footerBlurb || t.footer.blurb}
+          </p>
+          {(c?.address || c?.hours) && (
+            <address className="space-y-1 text-sm text-white/60 not-italic">
+              {c.address && <p className="whitespace-pre-line">{c.address}</p>}
+              {c.hours && <p>{c.hours}</p>}
+            </address>
+          )}
         </div>
         <nav aria-label={t.footer.shop} className="space-y-3">
-          <h2 className="text-xs font-bold tracking-widest text-brand-300 uppercase">
-            {t.footer.shop}
-          </h2>
+          <h2 className={heading}>{t.footer.shop}</h2>
           <ul className="space-y-2">
             <li>
               <Link href="/schools" className={link}>
@@ -40,9 +64,7 @@ export function SiteFooter() {
           </ul>
         </nav>
         <nav aria-label={t.footer.help} className="space-y-3">
-          <h2 className="text-xs font-bold tracking-widest text-brand-300 uppercase">
-            {t.footer.help}
-          </h2>
+          <h2 className={heading}>{t.footer.help}</h2>
           <ul className="space-y-2">
             <li>
               <Link href="/account/orders" className={link}>
@@ -54,15 +76,42 @@ export function SiteFooter() {
                 {t.nav.account}
               </Link>
             </li>
-            <li className="text-sm text-white/70">
-              {format(t.legal.footer.contact, { email: d.email })}
+            <li>
+              <Link href="/signup" className={link}>
+                {t.content.footerLinks.signup}
+              </Link>
             </li>
+            {d && (
+              <li>
+                {d.email === t.legal.missing ? (
+                  <span className="text-sm text-white/70">
+                    {format(t.legal.footer.contact, { email: d.email })}
+                  </span>
+                ) : (
+                  <a href={`mailto:${d.email}`} className={link}>
+                    {format(t.content.footerLinks.email, { email: d.email })}
+                  </a>
+                )}
+              </li>
+            )}
+            {c?.phone && (
+              <li>
+                <a href={telHref(c.phone)} className={link}>
+                  {format(t.content.footerLinks.phone, { phone: c.phone })}
+                </a>
+              </li>
+            )}
+            {c?.whatsapp && (
+              <li>
+                <a href={waHref(c.whatsapp)} className={link} rel="noopener" target="_blank">
+                  {format(t.content.footerLinks.whatsapp, { phone: c.whatsapp })}
+                </a>
+              </li>
+            )}
           </ul>
         </nav>
-        <nav aria-label={t.legal.footer.privacy} className="space-y-3">
-          <h2 className="text-xs font-bold tracking-widest text-brand-300 uppercase">
-            {t.footer.legal}
-          </h2>
+        <nav aria-label={t.footer.legal} className="space-y-3">
+          <h2 className={heading}>{t.footer.legal}</h2>
           <ul className="space-y-2">
             <li>
               <Link href="/privacy" className={link}>
@@ -74,13 +123,34 @@ export function SiteFooter() {
                 {t.legal.footer.terms}
               </Link>
             </li>
+            {extraPolicies.map((k) => (
+              <li key={k}>
+                <Link href={`/policies/${k}` as Route} className={link}>
+                  {t.content.policyTitles[k]}
+                </Link>
+              </li>
+            ))}
           </ul>
         </nav>
       </div>
       <div className="border-t border-white/10">
-        <p className="mx-auto max-w-6xl px-4 py-5 text-xs text-white/60">
-          {format(t.legal.footer.entity, { year: new Date().getFullYear(), entity: d.entity })}
-        </p>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-5 text-xs text-white/60">
+          <p>
+            {format(t.legal.footer.entity, {
+              year: new Date().getFullYear(),
+              entity: d?.entity ?? t.legal.missing,
+            })}
+            {content?.business.gstin &&
+              ` · ${format(t.content.footerLinks.gstin, { gstin: content.business.gstin })}`}
+          </p>
+          <Link
+            href="/staff/login"
+            className="text-white/50 transition-colors hover:text-white"
+            data-testid="staff-login-link"
+          >
+            {t.content.footerLinks.staffLogin}
+          </Link>
+        </div>
       </div>
     </footer>
   );

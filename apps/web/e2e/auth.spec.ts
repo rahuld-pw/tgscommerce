@@ -30,9 +30,19 @@ test('customer logs in with phone OTP and logs out', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible();
 });
 
-test('panel routes redirect anonymous users to login', async ({ page }) => {
+test('panel routes redirect anonymous users to the staff login', async ({ page }) => {
   await page.goto('/admin');
-  await expect(page).toHaveURL(/\/login\?next=%2Fadmin/);
+  await expect(page).toHaveURL(/\/staff\/login\?next=%2Fadmin/);
+});
+
+test('the customer login has no staff tab; the footer links to the staff login', async ({
+  page,
+}) => {
+  await page.goto('/login');
+  await expect(page.getByRole('tab', { name: 'Staff login' })).toHaveCount(0);
+  await page.getByTestId('staff-login-link').click();
+  await expect(page).toHaveURL(/\/staff\/login$/);
+  await expect(page.getByLabel('Password')).toBeVisible();
 });
 
 test('store staff only see their own store', async ({ page }) => {
@@ -53,8 +63,7 @@ test('admins can open the admin dashboard and see every store', async ({ page })
 });
 
 test('wrong staff password shows an error', async ({ page }) => {
-  await page.goto('/login');
-  await page.getByRole('tab', { name: 'Staff login' }).click();
+  await page.goto('/staff/login');
   await page.getByLabel('Email').fill('admin@gurukulam.test');
   await page.getByLabel('Password').fill('not-the-password');
   await page.getByRole('button', { name: 'Sign in' }).click();
