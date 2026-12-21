@@ -8,6 +8,7 @@ import { Check, Field, Grid, Select } from '@/components/admin/fields';
 import { LayersIcon } from '@/components/icons';
 import { format, t } from '@/lib/i18n';
 import { pageAdmin } from '@/server/admin-page';
+import { SlugField } from '@/components/admin/slug-field';
 
 type Policy = keyof typeof t.admin.categoryList.policies;
 const policyLabel = (p: string) => t.admin.categoryList.policies[p as Policy] ?? p;
@@ -129,13 +130,7 @@ export default async function CategoriesPage({ searchParams }: PageProps<'/admin
         <AdminForm action={saveCategory} key={editing?.id ?? 'new'}>
           {editing && <input type="hidden" name="id" value={editing.id} />}
           <Field name="name" label={t.admin.name} defaultValue={editing?.name} required />
-          <Field
-            name="slug"
-            label={t.admin.slug}
-            defaultValue={editing?.slug}
-            required
-            hint={L.slugHint}
-          />
+          <SlugField defaultValue={editing?.slug} />
           <Select
             name="parentId"
             label={t.admin.parent}

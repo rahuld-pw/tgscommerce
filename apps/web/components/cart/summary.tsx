@@ -1,4 +1,4 @@
-import type { CartQuote, PlanShipment } from '@gk/core';
+import type { CartQuote, PickupStore, PlanShipment } from '@gk/core';
 import { etaText, formatInr, shortDate } from '@/lib/catalog-format';
 import { format, t } from '@/lib/i18n';
 
@@ -50,7 +50,14 @@ const modeText = (m: PlanShipment['mode']) =>
       ? t.catalog.courier
       : t.cart.delivery;
 
-export function ShipmentList({ shipments }: { shipments: PlanShipment[] }) {
+export function ShipmentList({
+  shipments,
+  pickupStores = [],
+}: {
+  shipments: PlanShipment[];
+  pickupStores?: PickupStore[];
+}) {
+  const stores = new Map(pickupStores.map((p) => [p.locationId, p]));
   if (!shipments.length) return null;
   return (
     <section className="space-y-1 text-sm" data-testid="shipments">
@@ -73,9 +80,33 @@ export function ShipmentList({ shipments }: { shipments: PlanShipment[] }) {
                   eta: etaText(s.etaMinDays, s.etaMaxDays),
                 })}
             {s.awaitingTransfer && ` (${t.cart.awaitingTransfer})`}
+            {s.mode === 'pickup' && stores.get(s.locationId) && (
+              <PickupAddress store={stores.get(s.locationId)!} />
+            )}
           </li>
         ))}
       </ul>
     </section>
+  );
+}
+
+/** Where to collect a pickup order: store name, address and phone. */
+function PickupAddress({ store }: { store: PickupStore }) {
+  return (
+    <address
+      className="mt-1 rounded-xl bg-brand-50/60 px-3 py-2 text-xs not-italic text-ink-700 ring-1 ring-brand-600/10"
+      data-testid="pickup-address"
+    >
+      <span className="block font-semibold text-ink-900">{store.name}</span>
+      {store.addressLine}, {store.city} {store.pincode}
+      {store.phone && (
+        <span className="block">
+          {t.cart.storePhone}{' '}
+          <a href={`tel:${store.phone}`} className="font-medium text-brand-700">
+            {store.phone}
+          </a>
+        </span>
+      )}
+    </address>
   );
 }

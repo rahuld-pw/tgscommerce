@@ -183,23 +183,40 @@ export default function CartScreen() {
                 ? t.cart.oneShipment
                 : format(t.cart.shipments, { n: cart.shipments.length })}
             </Text>
-            {cart.shipments.map((s) => (
-              <Muted key={s.key}>
-                {s.mode === 'pickup'
-                  ? format(t.cart.shipmentPickup, {
-                      name: s.locationName,
-                      date: s.readyDate ? istDate(s.readyDate) : '',
-                    })
-                  : format(t.cart.shipmentDelivery, {
-                      mode: s.mode === 'courier' ? t.catalog.courier : t.catalog.ownDelivery,
-                      name: s.locationName,
-                      eta:
-                        s.etaMinDays === s.etaMaxDays
-                          ? format(t.catalog.deliveryInExact, { n: s.etaMinDays })
-                          : format(t.catalog.deliveryIn, { min: s.etaMinDays, max: s.etaMaxDays }),
-                    })}
-              </Muted>
-            ))}
+            {cart.shipments.map((s) => {
+              const store =
+                s.mode === 'pickup'
+                  ? cart.pickupStores.find((p) => p.locationId === s.locationId)
+                  : undefined;
+              return (
+                <View key={s.key} className="gap-0.5">
+                  <Muted>
+                    {s.mode === 'pickup'
+                      ? format(t.cart.shipmentPickup, {
+                          name: s.locationName,
+                          date: s.readyDate ? istDate(s.readyDate) : '',
+                        })
+                      : format(t.cart.shipmentDelivery, {
+                          mode: s.mode === 'courier' ? t.catalog.courier : t.catalog.ownDelivery,
+                          name: s.locationName,
+                          eta:
+                            s.etaMinDays === s.etaMaxDays
+                              ? format(t.catalog.deliveryInExact, { n: s.etaMinDays })
+                              : format(t.catalog.deliveryIn, {
+                                  min: s.etaMinDays,
+                                  max: s.etaMaxDays,
+                                }),
+                        })}
+                  </Muted>
+                  {store ? (
+                    <Text className="text-xs text-ink-700" testID="pickup-address">
+                      {store.name}, {store.addressLine}, {store.city} {store.pincode}
+                      {store.phone ? ` · ${t.cart.storePhone} ${store.phone}` : ''}
+                    </Text>
+                  ) : null}
+                </View>
+              );
+            })}
             <View className="flex-row items-center justify-between gap-3">
               <View className="flex-1">
                 <Text className="text-sm font-medium text-ink-900">{t.cart.shipTogether}</Text>

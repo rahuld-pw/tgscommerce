@@ -54,6 +54,14 @@ export default async function UsersPage({ searchParams }: PageProps<'/admin/user
           </span>
         </div>
         <p className="max-w-3xl text-sm text-ink-500">{U.intro}</p>
+        {(one('removed') === 'deleted' || one('removed') === 'anonymised') && (
+          <p
+            role="status"
+            className="rounded-xl bg-green-50 px-4 py-3 text-sm font-medium text-success ring-1 ring-green-600/20"
+          >
+            {one('removed') === 'deleted' ? U.removedDeleted : U.removedAnonymised}
+          </p>
+        )}
         <form method="get" role="search" className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-56 flex-1">
             <SearchIcon

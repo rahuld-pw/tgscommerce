@@ -41,3 +41,19 @@ export type AppRole = z.infer<typeof appRoleSchema>;
 export const gradeSchema = z.number().int().min(-2).max(12);
 export const gradeLabel = (g: number): string =>
   g === -2 ? 'Nursery' : g === -1 ? 'LKG' : g === 0 ? 'UKG' : `Class ${g}`;
+
+/**
+ * Turn a name into a URL slug: lowercase ASCII words joined by single hyphens
+ * ("Class 5 – Maths & EVS" → "class-5-maths-evs"). Empty when nothing usable is left.
+ */
+export function slugify(name: string, max = 80): string {
+  return name
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, max)
+    .replace(/-+$/g, '');
+}

@@ -1,3 +1,4 @@
+import { gradeLabel } from '../../lib/logic';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -8,8 +9,6 @@ import { t } from '../../lib/i18n';
 import { useLocation } from '../../lib/location';
 import { useLoad } from '../../lib/use-load';
 
-const gradeLabel = (g: number) =>
-  g === -2 ? 'Nursery' : g === -1 ? 'LKG' : g === 0 ? 'UKG' : `Class ${g}`;
 
 export default function School() {
   const { slug } = useLocalSearchParams<{ slug: string }>();

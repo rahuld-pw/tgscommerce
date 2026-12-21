@@ -47,13 +47,13 @@ test('CSV export → dry-run import reports no changes', async ({ page }) => {
 
 test('locations: read-only for central admin, editable by super admin', async ({ page }) => {
   await staffLogin(page, 'catalog@gurukulam.test', '/admin/locations');
-  await page.getByRole('link', { name: 'GK-BLR-S' }).click();
+  await page.getByRole('row').filter({ hasText: /GK-BLR-S\b/ }).getByRole('link').click();
   await expect(page.getByText('Read only')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Generate pincodes' })).toHaveCount(0);
 
   await logout(page);
   await staffLogin(page, 'admin@gurukulam.test', '/admin/locations');
-  await page.getByRole('link', { name: 'GK-BLR-S' }).click();
+  await page.getByRole('row').filter({ hasText: /GK-BLR-S\b/ }).getByRole('link').click();
   await page.getByRole('button', { name: 'Generate pincodes' }).click();
   await expect(page.getByTestId('form-status')).toContainText('pincodes within the radius');
 });

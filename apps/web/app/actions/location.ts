@@ -6,7 +6,7 @@ import { rateLimit } from '@gk/db';
 import { pincodeSchema } from '@gk/validators';
 import { clientInfo } from '@/server/auth';
 import { db } from '@/server/db';
-import { clearLocationCookie, setLocationCookie } from '@/server/location';
+import { clearLocationCookie, setLocationCookie, setShopModeCookie } from '@/server/location';
 import { geo } from '@/server/services';
 
 export type LocationActionResult =
@@ -45,5 +45,11 @@ export async function setPointAction(lat: number, lng: number): Promise<Location
 
 export async function clearLocationAction(): Promise<void> {
   await clearLocationCookie();
+  revalidatePath('/', 'layout');
+}
+
+/** Switch between home delivery and collecting from a store in the shopper's city. */
+export async function setShopModeAction(mode: 'delivery' | 'pickup'): Promise<void> {
+  await setShopModeCookie(mode === 'pickup' ? 'pickup' : 'delivery');
   revalidatePath('/', 'layout');
 }

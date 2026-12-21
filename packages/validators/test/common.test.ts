@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseServerEnv, phoneSchema, pincodeSchema } from '../src';
+import { parseServerEnv, phoneSchema, pincodeSchema, slugify } from '../src';
 
 describe('phoneSchema', () => {
   it.each(['9876543210', '+919876543210', '09876543210', '98765 43210', '919876543210'])(
@@ -62,5 +62,14 @@ describe('parseServerEnv', () => {
     expect(
       parseServerEnv({ ...prod, FAKE_AUTH_ALLOW_IN_PRODUCTION: 'true' }).PAYMENTS_PROVIDER,
     ).toBe('fake');
+  });
+});
+
+describe('slugify', () => {
+  it('makes URL slugs from names', () => {
+    expect(slugify('Class 5 – Maths & EVS')).toBe('class-5-maths-and-evs');
+    expect(slugify('  Café   Notebooks!! ')).toBe('cafe-notebooks');
+    expect(slugify('नमस्ते')).toBe('');
+    expect(slugify('a'.repeat(100)).length).toBe(80);
   });
 });

@@ -228,6 +228,13 @@ export default function Login() {
           />
         </View>
       )}
+      {tab !== 'staff' ? (
+        <Button
+          title={`${t.auth.newHere} ${t.auth.createAccount}`}
+          variant="ghost"
+          onPress={() => router.replace('/signup')}
+        />
+      ) : null}
       <Text className="text-xs text-ink-500">{t.app.tagline}</Text>
     </Screen>
   );

@@ -4,7 +4,11 @@ import { productListQuerySchema, type ProductListQuery } from '@gk/validators';
 type Raw = Record<string, string | string[] | undefined>;
 
 /** Parse listing filters from page searchParams; invalid values are dropped, not errors. */
-export function listingQuery(raw: Raw): Omit<ProductListQuery, 'pincode'> {
+export function listingQuery(
+  raw: Raw,
+  /** The shopper's shop-wide choice: "pickup" filters to items they can collect, unless the URL says `mode=any`. */
+  shopMode?: 'delivery' | 'pickup',
+): Omit<ProductListQuery, 'pincode'> {
   const flat: Record<string, string> = {};
   for (const [k, v] of Object.entries(raw)) {
     const s = Array.isArray(v) ? v[0] : v;
@@ -20,6 +24,7 @@ export function listingQuery(raw: Raw): Omit<ProductListQuery, 'pincode'> {
     const r = shape[k as keyof typeof shape].safeParse(v);
     if (r.success) out[k] = r.data;
   }
+  if (shopMode === 'pickup' && !out.mode && flat.mode !== 'any') out.mode = 'pickup';
   return out as Omit<ProductListQuery, 'pincode'>;
 }
 

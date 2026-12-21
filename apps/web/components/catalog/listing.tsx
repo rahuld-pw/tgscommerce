@@ -87,7 +87,7 @@ export function Listing({
   if (query.mode)
     active.push({
       label: query.mode === 'pickup' ? t.catalog.pickupOnly : t.catalog.deliveryOnly,
-      href: withParams(basePath, { ...keep, mode: undefined }),
+      href: withParams(basePath, { ...keep, mode: 'any' }),
     });
   if (query.type)
     active.push({
@@ -118,7 +118,7 @@ export function Listing({
             type="radio"
             name={name}
             value={v}
-            defaultChecked={(value ?? '') === v}
+            defaultChecked={(value ?? (name === 'mode' ? 'any' : '')) === v}
             className="size-4 accent-brand-600"
           />
           {label}
@@ -211,7 +211,7 @@ export function Listing({
               {radios(
                 'mode',
                 [
-                  ['', t.catalog.anyMode],
+                  ['any', t.catalog.anyMode],
                   ['pickup', t.catalog.pickupOnly],
                   ['delivery', t.catalog.deliveryOnly],
                 ],

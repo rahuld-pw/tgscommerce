@@ -24,7 +24,7 @@ import { cartOwner, checkoutDeps, couponCheckAllowed } from '@/server/cart';
 import { clientInfo, requireUser } from '@/server/auth';
 import { env } from '@/server/env';
 import { payments, sendSoon } from '@/server/services';
-import { currentLocation } from '@/server/location';
+import { currentLocation, shopMode } from '@/server/location';
 import { t } from '@/lib/i18n';
 
 export type CartActionState = { ok: boolean; message: string; at: number } | null;
@@ -95,6 +95,7 @@ export async function quickCartAction(_: QuickCartState, fd: FormData): Promise<
         : await quickAddToCart(db(), owner, {
             skuId,
             pincode: (await currentLocation())?.pincode ?? null,
+            prefer: await shopMode(),
           });
     revalidatePath('/', 'layout');
     return { ok: true, message: null, at: Date.now(), quantities };

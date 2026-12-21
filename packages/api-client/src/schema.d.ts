@@ -269,6 +269,72 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/auth/signup': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Customer sign-up: verify the code from /auth/email-otp/request, save the name and first student; returns a bearer token */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** Format: email */
+            email: string;
+            otp: string;
+            fullName: string;
+            studentName?: string;
+            /** Format: uuid */
+            schoolId?: string;
+            grade?: number;
+            /** @enum {boolean} */
+            acceptTerms: true;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              token: string;
+              expiresAt: string;
+              user: {
+                [key: string]: unknown;
+              };
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/auth/password': {
     parameters: {
       query?: never;
@@ -3437,6 +3503,14 @@ export type components = {
       openBox: boolean;
       readyDate: string | null;
     };
+    PickupStore: {
+      locationId: string;
+      name: string;
+      addressLine: string;
+      city: string;
+      pincode: string;
+      phone: string | null;
+    };
     Cart: {
       id: string | null;
       pincode: string | null;
@@ -3446,6 +3520,7 @@ export type components = {
       lines: components['schemas']['CartLine'][];
       itemCount: number;
       shipments: components['schemas']['PlannedShipment'][];
+      pickupStores: components['schemas']['PickupStore'][];
       quote: components['schemas']['CartQuote'] | null;
       ready: boolean;
     };

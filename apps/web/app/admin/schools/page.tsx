@@ -7,6 +7,7 @@ import { AdminForm } from '@/components/admin/admin-form';
 import { Check, Field, Grid, Select } from '@/components/admin/fields';
 import { t } from '@/lib/i18n';
 import { pageAdmin } from '@/server/admin-page';
+import { SlugField } from '@/components/admin/slug-field';
 
 export default async function SchoolsAdminPage({ searchParams }: PageProps<'/admin/schools'>) {
   const { ctx } = await pageAdmin();
@@ -62,7 +63,7 @@ export default async function SchoolsAdminPage({ searchParams }: PageProps<'/adm
         <AdminForm action={saveSchool} key={editing?.id ?? 'new'}>
           {editing && <input type="hidden" name="id" value={editing.id} />}
           <Field name="name" label={t.admin.name} defaultValue={editing?.name} required />
-          <Field name="slug" label={t.admin.slug} defaultValue={editing?.slug} required />
+          <SlugField defaultValue={editing?.slug} />
           <Grid>
             <Field name="city" label="City" defaultValue={editing?.city} required />
             <Field name="board" label="Board" defaultValue={editing?.board} placeholder="CBSE" />

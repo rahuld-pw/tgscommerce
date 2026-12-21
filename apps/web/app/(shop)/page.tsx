@@ -15,7 +15,7 @@ import { MarketingHero } from '@/components/marketing/hero';
 import { categoryLook } from '@/lib/category-look';
 import { t } from '@/lib/i18n';
 import { db } from '@/server/db';
-import { currentLocation } from '@/server/location';
+import { currentLocation, shopMode } from '@/server/location';
 import { cachedHomeMarketing } from '@/server/marketing';
 import { storage } from '@/server/services';
 
@@ -80,7 +80,15 @@ export default async function HomePage() {
   const [categories, schools, kits, marketing] = await Promise.all([
     listCategoryTree(db()),
     listSchools(db()),
-    listProducts(db(), { type: 'kit', pageSize: 8 }, { pincode: loc?.pincode ?? null }),
+    listProducts(
+      db(),
+      {
+        type: 'kit',
+        pageSize: 8,
+        mode: loc && (await shopMode()) === 'pickup' ? 'pickup' : undefined,
+      },
+      { pincode: loc?.pincode ?? null },
+    ),
     cachedHomeMarketing(loc?.pincode ?? null),
   ]);
   const hasSlides = marketing.slides.length > 0;

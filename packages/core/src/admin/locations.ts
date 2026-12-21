@@ -1,5 +1,7 @@
 import { schema, sql } from '@gk/db';
 import {
+  type LocationCreate,
+  locationCreateSchema,
   type LocationUpdate,
   locationUpdateSchema,
   type RadiusInput,
@@ -15,6 +17,98 @@ import { type AdminContext, adminTx } from './tx';
 function invalidateLocations() {
   invalidateServiceContexts();
   invalidateServiceable();
+}
+
+const DEFAULT_PICKUP_HOURS = Object.fromEntries(
+  (['mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const).map((d) => [d, [['09:00', '18:00']]]),
+) as Record<'mon', [string, string][]>;
+
+/** `GK-BLR-…` style code from the city and name: first letters, then a number if taken. */
+function codeBase(city: string, name: string) {
+  const part = (s: string, n: number) =>
+    s
+      .normalize('NFKD')
+      .toUpperCase()
+      .replace(/[^A-Z0-9 ]/g, '')
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((w) => w.slice(0, n))
+      .join('')
+      .slice(0, 6);
+  return ['GK', part(city, 3), part(name, 1)].filter(Boolean).join('-').slice(0, 16);
+}
+
+/**
+ * Add a school store, campus or warehouse. The pincode must be a real one: it is added to the
+ * pincode list (city, state as entered) if the dataset does not have it yet. A school store with
+ * pickup gets a pickup service area for its city, so shoppers there can collect from it at once.
+ */
+export async function createLocation(ctx: AdminContext, raw: LocationCreate) {
+  const input = locationCreateSchema.parse(raw);
+  const row = await adminTx(ctx, 'locations.write', async (tx, audit) => {
+    let code = input.code;
+    if (!code) {
+      const base = codeBase(input.city, input.name);
+      const taken = new Set(
+        (
+          await tx
+            .select({ code: schema.locations.code })
+            .from(schema.locations)
+            .where(sql`${schema.locations.code} like ${`${base}%`}`)
+        ).map((r) => r.code),
+      );
+      code = base;
+      for (let n = 2; taken.has(code); n++) code = `${base}-${n}`;
+    }
+    const [pin] = await tx
+      .select()
+      .from(schema.pincodes)
+      .where(sql`${schema.pincodes.pincode} = ${input.pincode}`);
+    if (!pin)
+      await tx.insert(schema.pincodes).values({
+        pincode: input.pincode,
+        city: input.city,
+        district: input.city,
+        state: input.state,
+      });
+    const pickup = input.type === 'school_store' && input.pickupEnabled;
+    const [loc] = await tx
+      .insert(schema.locations)
+      .values({
+        type: input.type,
+        code,
+        name: input.name,
+        addressLine: input.addressLine,
+        city: input.city,
+        state: input.state,
+        pincode: input.pincode,
+        phone: input.phone ?? null,
+        lat: pin?.lat ?? null,
+        lng: pin?.lng ?? null,
+        pickupEnabled: pickup,
+        // Editable afterwards; a store with no hours would never offer a collection slot.
+        pickupHours: pickup ? DEFAULT_PICKUP_HOURS : {},
+      })
+      .returning();
+    if (pickup)
+      await tx.insert(schema.locationServiceAreas).values({
+        locationId: loc!.id,
+        mode: 'pickup',
+        city: input.city,
+        etaMinDays: 0,
+        etaMaxDays: 1,
+        source: 'manual',
+      });
+    await audit({
+      action: 'location.create',
+      entityType: 'location',
+      entityId: loc!.id,
+      after: loc,
+    });
+    return loc!;
+  });
+  invalidateLocations();
+  return row;
 }
 
 export async function updateLocation(ctx: AdminContext, locationId: string, raw: LocationUpdate) {

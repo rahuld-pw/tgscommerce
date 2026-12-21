@@ -219,6 +219,71 @@
         }
       }
     },
+    "/auth/signup": {
+      "post": {
+        "summary": "Customer sign-up: verify the code from /auth/email-otp/request, save the name and first student; returns a bearer token",
+        "tags": ["auth"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  },
+                  "otp": { "type": "string", "pattern": "^\\d{6}$" },
+                  "fullName": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100
+                  },
+                  "studentName": { "type": "string", "maxLength": 100 },
+                  "schoolId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "grade": { "type": "integer", "minimum": -2, "maximum": 12 },
+                  "acceptTerms": { "type": "boolean", "enum": [true] }
+                },
+                "required": ["email", "otp", "fullName", "acceptTerms"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": { "type": "string" },
+                    "expiresAt": { "type": "string" },
+                    "user": { "type": "object", "additionalProperties": {} }
+                  },
+                  "required": ["token", "expiresAt", "user"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/password": {
       "post": {
         "summary": "Staff email + password login",
@@ -3790,6 +3855,26 @@
         ],
         "additionalProperties": false
       },
+      "PickupStore": {
+        "type": "object",
+        "properties": {
+          "locationId": { "type": "string" },
+          "name": { "type": "string" },
+          "addressLine": { "type": "string" },
+          "city": { "type": "string" },
+          "pincode": { "type": "string" },
+          "phone": { "nullable": true, "type": "string" }
+        },
+        "required": [
+          "locationId",
+          "name",
+          "addressLine",
+          "city",
+          "pincode",
+          "phone"
+        ],
+        "additionalProperties": false
+      },
       "Cart": {
         "type": "object",
         "properties": {
@@ -3807,6 +3892,10 @@
             "type": "array",
             "items": { "$ref": "#/components/schemas/PlannedShipment" }
           },
+          "pickupStores": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PickupStore" }
+          },
           "quote": {
             "nullable": true,
             "allOf": [{ "$ref": "#/components/schemas/CartQuote" }]
@@ -3822,6 +3911,7 @@
           "lines",
           "itemCount",
           "shipments",
+          "pickupStores",
           "quote",
           "ready"
         ],

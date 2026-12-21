@@ -11,7 +11,7 @@ test.describe('location', () => {
     await expect(page.getByTestId('location-error')).toContainText('do not deliver');
     await page.getByLabel('Pincode').fill('560094');
     await page.getByRole('button', { name: 'Apply', exact: true }).click();
-    await expect(page.getByTestId('location-chip')).toContainText('560094, Bengaluru');
+    await expect(page.getByTestId('location-chip')).toContainText('Bengaluru 560094');
   });
 
   test('"use my current location" resolves the device position to a pincode', async ({
@@ -25,7 +25,7 @@ test.describe('location', () => {
     await page.goto('/');
     await page.getByTestId('location-chip').click();
     await page.getByRole('button', { name: 'Use my current location' }).click();
-    await expect(page.getByTestId('location-chip')).toContainText('570017, Mysuru');
+    await expect(page.getByTestId('location-chip')).toContainText('Mysuru 570017');
     await ctx.close();
   });
 });

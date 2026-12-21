@@ -1,6 +1,7 @@
 import { gradeLabel } from '@gk/validators';
 import { t } from '@/lib/i18n';
 import { Field, Grid, Select } from './fields';
+import { SlugField } from '@/components/admin/slug-field';
 
 type Option = { value: string; label: string };
 export const GRADE_OPTIONS: Option[] = Array.from({ length: 15 }, (_, i) => i - 2).map((g) => ({
@@ -36,13 +37,7 @@ export function CommonProductFields({
     <>
       <Field name="name" label={t.admin.name} defaultValue={p?.name} required />
       <Grid>
-        <Field
-          name="slug"
-          label={t.admin.slug}
-          defaultValue={p?.slug}
-          required
-          hint="URL: lowercase-with-hyphens"
-        />
+        <SlugField defaultValue={p?.slug} />
         <Select
           name="status"
           label={t.admin.status}

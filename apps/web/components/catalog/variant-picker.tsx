@@ -13,12 +13,20 @@ type Props = {
   availability: Record<string, ItemAvailability>;
   pincode: string | null;
   initialSkuId?: string;
+  preferPickup?: boolean;
 };
 
 const label = (axis: string) => axis.charAt(0).toUpperCase() + axis.slice(1);
 
 /** Option buttons per axis (size, colour…) → the matching SKU's price and fulfilment options. */
-export function VariantPicker({ skus, optionAxes, availability, pincode, initialSkuId }: Props) {
+export function VariantPicker({
+  skus,
+  optionAxes,
+  availability,
+  pincode,
+  initialSkuId,
+  preferPickup,
+}: Props) {
   const initial =
     skus.find((s) => s.id === initialSkuId) ??
     skus.find((s) => availability[s.id]?.serviceable) ??
@@ -80,6 +88,7 @@ export function VariantPicker({ skus, optionAxes, availability, pincode, initial
         <FulfilmentOptions item={sku ? availability[sku.id] : undefined} pincode={pincode} />
       </section>
       <AddToCart
+        preferPickup={preferPickup}
         key={sku?.id ?? 'none'}
         skuId={sku?.id ?? null}
         availability={sku ? availability[sku.id] : undefined}

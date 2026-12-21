@@ -42,12 +42,13 @@ async function latestLine(db: Executor, cartId: string, skuId: string) {
 /**
  * One more unit of `skuId`. If the cart already has the SKU, its latest line grows (keeping the
  * delivery or pickup choice made there). Otherwise a line is added: delivery when it reaches the
- * pincode (or no pincode is known), else pickup at the first store that has it.
+ * pincode (or no pincode is known), else pickup at the first store that has it. A shopper who
+ * chose "collect from a store" (`prefer: 'pickup'`) gets pickup whenever a store has it.
  */
 export async function quickAddToCart(
   db: Database,
   owner: CartOwner,
-  input: { skuId: string; pincode: string | null; now?: Date },
+  input: { skuId: string; pincode: string | null; prefer?: 'pickup' | 'delivery'; now?: Date },
 ): Promise<CartQuantities> {
   let choice: { fulfilment: 'delivery' | 'pickup'; pickupLocationId: string | null } = {
     fulfilment: 'delivery',
@@ -69,7 +70,7 @@ export async function quickAddToCart(
         available: a.maxQuantity,
       });
     const pickup = a.pickupLocations[0];
-    if (a.deliveryOptions.length === 0 && pickup)
+    if (pickup && (input.prefer === 'pickup' || a.deliveryOptions.length === 0))
       choice = { fulfilment: 'pickup', pickupLocationId: pickup.locationId };
   }
   const cart = inCart > 0 ? await findCart(db, owner) : null;

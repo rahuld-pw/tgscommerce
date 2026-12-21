@@ -9,7 +9,7 @@ import { format, t } from '@/lib/i18n';
 import { listingQuery, toListFilters } from '@/lib/search-params';
 import { categoryTree, menuCategories } from '@/server/categories';
 import { db } from '@/server/db';
-import { currentLocation } from '@/server/location';
+import { currentLocation, shopMode } from '@/server/location';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,8 +22,8 @@ export default async function CategoryPage({ params, searchParams }: PageProps<'
   const { slug } = await params;
   const category = await getCategoryBySlug(db(), slug);
   if (!category) notFound();
-  const query = listingQuery(await searchParams);
   const loc = await currentLocation();
+  const query = listingQuery(await searchParams, loc ? await shopMode() : undefined);
   const [result, tree, menu] = await Promise.all([
     listProducts(
       db(),

@@ -7,6 +7,7 @@ import {
   grantRole,
   revokeRole,
   setStaffPassword,
+  removeUser,
   setUserBlocked,
 } from '@gk/core';
 import type { StaffRole } from '@gk/validators';
@@ -75,4 +76,14 @@ export async function setBlockedAction(
     await setUserBlocked(ctx, userId, blocked);
     return blocked ? t.users.blockedDone : t.users.unblockedDone;
   }, PATHS);
+}
+
+/** Delete or anonymise an account (see removeUser), then go back to the list. */
+export async function removeUserAction(userId: string, _: FormState): Promise<FormState> {
+  let result: string | null = null;
+  const state = await runAdmin(async (ctx) => {
+    result = await removeUser(ctx, userId);
+  }, PATHS);
+  if (result) redirect(`/admin/users?removed=${result}` as Route);
+  return state;
 }

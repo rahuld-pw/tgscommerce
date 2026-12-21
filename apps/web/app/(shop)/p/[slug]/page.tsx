@@ -8,7 +8,7 @@ import { gradeLabel } from '@gk/validators';
 import { VariantPicker } from '@/components/catalog/variant-picker';
 import { t } from '@/lib/i18n';
 import { db } from '@/server/db';
-import { currentLocation } from '@/server/location';
+import { currentLocation, shopMode } from '@/server/location';
 import { storage } from '@/server/services';
 import { ProductImage } from '@/components/catalog/product-image';
 import { placeholderEmoji } from '@/components/catalog/product-card';
@@ -37,6 +37,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
   const sp = await searchParams;
   const skuCode = typeof sp.sku === 'string' ? sp.sku.toUpperCase() : undefined;
   const loc = await currentLocation();
+  const preferPickup = !!loc && (await shopMode()) === 'pickup';
   const availability = loc
     ? await resolveAvailability(
         db(),
@@ -116,6 +117,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
             </p>
           )}
           <VariantPicker
+            preferPickup={preferPickup}
             skus={product.skus}
             optionAxes={product.optionAxes}
             availability={bySku}

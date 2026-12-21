@@ -9,7 +9,7 @@ import { ProductRecommendations } from '@/components/catalog/recommendations';
 import { KitConfigurator } from '@/components/catalog/kit-configurator';
 import { format, t } from '@/lib/i18n';
 import { db } from '@/server/db';
-import { currentLocation } from '@/server/location';
+import { currentLocation, shopMode } from '@/server/location';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,6 +31,7 @@ export default async function KitPage({ params }: PageProps<'/kits/[slug]'>) {
   const { slug } = await params;
   const kit = await load(slug);
   const loc = await currentLocation();
+  const preferPickup = !!loc && (await shopMode()) === 'pickup';
   const availability = loc
     ? await resolveAvailability(db(), [{ skuId: kit.kit.skuId }], loc.pincode)
     : null;
@@ -70,6 +71,7 @@ export default async function KitPage({ params }: PageProps<'/kits/[slug]'>) {
           )}
         </div>
         <KitConfigurator
+          preferPickup={preferPickup}
           skuId={kit.kit.skuId}
           slug={slug}
           components={kit.kit.components}

@@ -47,11 +47,32 @@ export interface CartView {
   itemCount: number;
   /** Shipments the order would be split into (only lines without problems). */
   shipments: PlanShipment[];
+  /** Where the pickup shipments are collected: address and phone of each store. */
+  pickupStores: PickupStore[];
   plan: AllocationPlan | null;
   /** Price of the lines that can be ordered, with delivery fees and the coupon. */
   quote: CartQuote | null;
   /** True when every line can be ordered as it stands. */
   ready: boolean;
+}
+
+export interface PickupStore {
+  locationId: string;
+  name: string;
+  addressLine: string;
+  city: string;
+  pincode: string;
+  phone: string | null;
+}
+
+/** Address details of the stores the pickup shipments go to (locations are public). */
+async function pickupStoresFor(db: Executor, shipments: PlanShipment[]): Promise<PickupStore[]> {
+  const ids = [...new Set(shipments.filter((s) => s.mode === 'pickup').map((s) => s.locationId))];
+  if (ids.length === 0) return [];
+  return (await db.execute(sql`
+    select id as "locationId", name, address_line as "addressLine", city, pincode, phone
+    from ${schema.locations} where id = any(${uuidArray(ids)})
+    order by name`)) as unknown as PickupStore[];
 }
 
 type SkuRow = {
@@ -87,6 +108,7 @@ const emptyView = (cart: Cart | null): CartView => ({
   lines: [],
   itemCount: 0,
   shipments: [],
+  pickupStores: [],
   plan: null,
   quote: null,
   ready: false,
@@ -232,6 +254,7 @@ export async function viewCart(
   const okShipmentKeys = new Set(
     plan?.parts.filter((p) => okIds.has(p.lineId)).map((p) => p.shipmentKey) ?? [],
   );
+  const shipments = plan?.shipments.filter((s) => okShipmentKeys.has(s.key)) ?? [];
   return {
     id: cart.id,
     pincode,
@@ -241,7 +264,8 @@ export async function viewCart(
     couponCode: cart.couponCode,
     lines,
     itemCount: items.reduce((n, i) => n + i.quantity, 0),
-    shipments: plan?.shipments.filter((s) => okShipmentKeys.has(s.key)) ?? [],
+    shipments,
+    pickupStores: await pickupStoresFor(db, shipments),
     plan,
     quote: summary,
     ready: lines.length > 0 && lines.every((l) => !l.problem),

@@ -7,6 +7,7 @@ import { Badge, Card, CardTitle } from '@gk/ui';
 import {
   grantRoleAction,
   revokeRoleAction,
+  removeUserAction,
   setBlockedAction,
   setPasswordAction,
 } from '@/app/admin/users-actions';
@@ -205,6 +206,23 @@ export default async function UserPage({ params, searchParams }: PageProps<'/adm
                 variant={user.isBlocked ? 'secondary' : 'danger'}
               >
                 {null}
+              </AdminForm>
+            </Card>
+          )}
+
+          {!isMe && (
+            <Card className="space-y-3 ring-1 ring-red-600/15" data-testid="remove-user">
+              <CardTitle>{U.removeTitle}</CardTitle>
+              <p className="text-xs text-ink-500">{U.removeHint}</p>
+              <AdminForm
+                action={removeUserAction.bind(null, user.id)}
+                submitLabel={U.remove}
+                variant="danger"
+              >
+                <label className="gk-check">
+                  <input type="checkbox" name="confirm" required />
+                  <span>{U.removeConfirm}</span>
+                </label>
               </AdminForm>
             </Card>
           )}

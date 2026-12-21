@@ -70,6 +70,27 @@ export async function setLocationCookie(pincode: string, source: LocationSource)
   });
 }
 
+export const SHOP_MODE_COOKIE = 'gk_mode';
+export type ShopMode = 'delivery' | 'pickup';
+
+/** The shopper's choice: home delivery (default) or collect from a store in their city. */
+export const shopMode = cache(async (): Promise<ShopMode> =>
+  (await cookies()).get(SHOP_MODE_COOKIE)?.value === 'pickup' ? 'pickup' : 'delivery',
+);
+
+export async function setShopModeCookie(mode: ShopMode) {
+  const jar = await cookies();
+  if (mode === 'delivery') jar.delete(SHOP_MODE_COOKIE);
+  else
+    jar.set(SHOP_MODE_COOKIE, mode, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+      maxAge: MAX_AGE,
+    });
+}
+
 export async function clearLocationCookie() {
   (await cookies()).delete(LOCATION_COOKIE);
 }

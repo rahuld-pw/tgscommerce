@@ -426,6 +426,17 @@ export const planShipmentSchema = z
   })
   .meta({ id: 'PlannedShipment' });
 
+export const pickupStoreSchema = z
+  .object({
+    locationId: z.string(),
+    name: z.string(),
+    addressLine: z.string(),
+    city: z.string(),
+    pincode: z.string(),
+    phone: z.string().nullable(),
+  })
+  .meta({ id: 'PickupStore' });
+
 export const cartSchema = z
   .object({
     id: z.string().nullable(),
@@ -436,6 +447,8 @@ export const cartSchema = z
     lines: z.array(cartLineSchema),
     itemCount: int,
     shipments: z.array(planShipmentSchema),
+    /** Address and phone of each store a pickup shipment is collected from. */
+    pickupStores: z.array(pickupStoreSchema),
     quote: cartQuoteSchema.nullable(),
     ready: z.boolean(),
   })

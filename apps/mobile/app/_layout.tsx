@@ -48,6 +48,10 @@ export default function RootLayout() {
               options={{ presentation: 'modal', title: t.mobile.login.title }}
             />
             <Stack.Screen
+              name="signup"
+              options={{ presentation: 'modal', title: t.auth.signupTitle }}
+            />
+            <Stack.Screen
               name="location"
               options={{ presentation: 'modal', title: t.location.title }}
             />

@@ -5,14 +5,14 @@ import { format, t } from '@/lib/i18n';
 import { listingQuery, toListFilters } from '@/lib/search-params';
 import { db } from '@/server/db';
 import { menuCategories } from '@/server/categories';
-import { currentLocation } from '@/server/location';
+import { currentLocation, shopMode } from '@/server/location';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Search', robots: { index: false } };
 
 export default async function SearchPage({ searchParams }: PageProps<'/search'>) {
-  const query = listingQuery(await searchParams);
   const loc = await currentLocation();
+  const query = listingQuery(await searchParams, loc ? await shopMode() : undefined);
   const [result, menu] = await Promise.all([
     listProducts(db(), toListFilters(query), { pincode: loc?.pincode ?? null }),
     menuCategories(),

@@ -17,12 +17,15 @@ import {
   removeProductRelation,
   setSkuActive,
   updateLocation,
+  createLocation,
   upsertCategory,
   upsertKit,
   upsertProduct,
   upsertSchool,
   upsertServiceArea,
   upsertSku,
+  autoSlug,
+  type AdminContext,
 } from '@gk/core';
 import type { PickupHours } from '@gk/db/schema';
 import {
@@ -39,6 +42,16 @@ import {
 import { storage } from '@/server/services';
 import { format, t } from '@/lib/i18n';
 
+/** The typed slug, or a free one made from the name when the field was left empty. */
+async function slugFor(
+  ctx: AdminContext,
+  kind: 'category' | 'product' | 'school',
+  fd: FormData,
+  id?: string,
+) {
+  return str(fd, 'slug') ?? autoSlug(ctx, kind, str(fd, 'name') ?? '', id);
+}
+
 // ---------------------------------------------------------------- categories
 
 export async function saveCategory(_: FormState, fd: FormData): Promise<FormState> {
@@ -46,7 +59,7 @@ export async function saveCategory(_: FormState, fd: FormData): Promise<FormStat
     await upsertCategory(ctx, {
       id: str(fd, 'id'),
       name: str(fd, 'name') ?? '',
-      slug: str(fd, 'slug') ?? '',
+      slug: await slugFor(ctx, 'category', fd, str(fd, 'id')),
       parentId: nullable(fd, 'parentId'),
       sort: int(fd, 'sort') ?? 0,
       returnWindowDays: int(fd, 'returnWindowDays') ?? 7,
@@ -61,7 +74,6 @@ export async function saveCategory(_: FormState, fd: FormData): Promise<FormStat
 function productFields(fd: FormData) {
   return {
     name: str(fd, 'name') ?? '',
-    slug: str(fd, 'slug') ?? '',
     status: (str(fd, 'status') ?? 'draft') as 'draft',
     description: str(fd, 'description') ?? '',
     categoryId: str(fd, 'categoryId') ?? '',
@@ -77,6 +89,7 @@ export async function saveProduct(_: FormState, fd: FormData): Promise<FormState
     const row = await upsertProduct(ctx, {
       id,
       ...productFields(fd),
+      slug: await slugFor(ctx, 'product', fd, id),
       brand: nullable(fd, 'brand'),
       board: nullable(fd, 'board'),
       subject: nullable(fd, 'subject'),
@@ -199,6 +212,7 @@ export async function saveKit(_: FormState, fd: FormData): Promise<FormState> {
     const result = await upsertKit(ctx, {
       productId,
       ...productFields(fd),
+      slug: await slugFor(ctx, 'product', fd, productId),
       skuCode: str(fd, 'skuCode') ?? '',
       schoolId: nullable(fd, 'schoolId'),
       grade: str(fd, 'grade') !== undefined ? Number(str(fd, 'grade')) : null,
@@ -237,7 +251,7 @@ export async function saveSchool(_: FormState, fd: FormData): Promise<FormState>
     await upsertSchool(ctx, {
       id: str(fd, 'id'),
       name: str(fd, 'name') ?? '',
-      slug: str(fd, 'slug') ?? '',
+      slug: await slugFor(ctx, 'school', fd, str(fd, 'id')),
       city: str(fd, 'city') ?? '',
       board: nullable(fd, 'board'),
       locationId: nullable(fd, 'locationId'),
@@ -264,6 +278,26 @@ function parseHours(fd: FormData): PickupHours {
     });
   }
   return out;
+}
+
+export async function createLocationAction(_: FormState, fd: FormData): Promise<FormState> {
+  let id: string | null = null;
+  const state = await runAdmin(async (ctx) => {
+    const row = await createLocation(ctx, {
+      type: (str(fd, 'type') ?? 'school_store') as 'school_store',
+      code: str(fd, 'code'),
+      name: str(fd, 'name') ?? '',
+      addressLine: str(fd, 'addressLine') ?? '',
+      city: str(fd, 'city') ?? '',
+      state: str(fd, 'state') ?? '',
+      pincode: str(fd, 'pincode') ?? '',
+      phone: nullable(fd, 'phone'),
+      pickupEnabled: bool(fd, 'pickupEnabled'),
+    });
+    id = row.id;
+  });
+  if (id) redirect(`/admin/locations/${id}?created=1` as Route);
+  return state;
 }
 
 export async function saveLocation(

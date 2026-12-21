@@ -111,6 +111,8 @@ export async function listUsers(
         digits.length >= 4 ? sql` or p.phone like ${`%${digits}%`}` : sql``
       })`
     : sql`true`;
+  // Removed (anonymised) accounts have nothing left to show.
+  const searchFilterAll = sql`${searchFilter} and (p.email is not null or p.phone is not null or p.full_name is not null)`;
   const offset = (q.page - 1) * PAGE_SIZE;
 
   const { rows, total } = await withUserContext(
@@ -131,7 +133,7 @@ export async function listUsers(
         (select count(*)::int from orders o where o.user_id = p.id) as orders,
         count(*) over ()::int as total
       from profiles p
-      where ${roleFilter} and ${locationFilter} and ${searchFilter}
+      where ${roleFilter} and ${locationFilter} and ${searchFilterAll}
       order by
         exists (select 1 from user_roles r where r.user_id = p.id and r.role <> 'customer') desc,
         p.created_at desc
@@ -427,4 +429,82 @@ export async function roleLocations(ctx: AdminContext) {
     .from(schema.locations)
     .where(eq(schema.locations.active, true))
     .orderBy(schema.locations.type, schema.locations.name);
+}
+
+export type RemoveUserResult = 'deleted' | 'anonymised';
+
+/**
+ * Remove an account. A person with no orders, stock records or other history is deleted outright.
+ * Anyone the business records still point at (orders, invoices, stock moves, audit) is
+ * anonymised instead: name, email and phone are cleared, roles, password, sessions, devices,
+ * students and saved addresses go, and the account is blocked. The email or phone can then sign
+ * up again as a new account. Same guards as blocking, plus never the last super admin.
+ */
+export async function removeUser(ctx: AdminContext, userId: string): Promise<RemoveUserResult> {
+  assertCan(ctx.actor, 'users.manage');
+  if (userId === ctx.actor.userId) throw forbidden('you cannot remove your own account');
+  if (!isSuperAdmin(ctx.actor) && (await holdsAdminRole(ctx, userId)))
+    throw forbidden('only a super admin can remove an admin');
+  return withServiceTx(ctx.db, async (tx) => {
+    const [before] = await tx
+      .select()
+      .from(schema.profiles)
+      .where(eq(schema.profiles.id, userId))
+      .for('update');
+    if (!before) throw notFound('user');
+    const supers = await tx.execute<{ id: string }>(
+      sql`select user_id as id from user_roles where role = 'super_admin' for update`,
+    );
+    if (supers.some((r) => r.id === userId) && supers.length <= 1)
+      throw forbidden('the last super admin cannot be removed');
+
+    let result: RemoveUserResult = 'deleted';
+    try {
+      // A savepoint: if anything still references the profile, roll back just this part.
+      await tx.transaction(async (sp) => {
+        await sp.delete(schema.profiles).where(eq(schema.profiles.id, userId));
+      });
+    } catch (e) {
+      const err = e as { code?: string; cause?: { code?: string } };
+      if ((err.cause?.code ?? err.code) !== '23503') throw e;
+      result = 'anonymised';
+      await tx.execute(sql`delete from user_roles where user_id = ${userId}`);
+      await tx.execute(sql`delete from user_credentials where user_id = ${userId}`);
+      await tx.execute(sql`delete from dev_credentials where user_id = ${userId}`);
+      await tx.execute(sql`delete from push_tokens where user_id = ${userId}`);
+      await tx.execute(sql`delete from student_profiles where user_id = ${userId}`);
+      await tx.execute(
+        sql`update auth_sessions set revoked_at = now() where user_id = ${userId} and revoked_at is null`,
+      );
+      await tx
+        .update(schema.profiles)
+        .set({
+          email: null,
+          phone: null,
+          fullName: null,
+          defaultAddressId: null,
+          isBlocked: true,
+          marketingSmsConsent: false,
+          whatsappConsent: false,
+          emailUpdates: false,
+          pushUpdates: false,
+          updatedAt: sql`now()`,
+        })
+        .where(eq(schema.profiles.id, userId));
+      // Orders keep their own copy of the address, so saved addresses can all go.
+      await tx.execute(sql`delete from addresses where user_id = ${userId}`);
+    }
+    await writeAudit(tx, {
+      actorType: 'user',
+      actorId: ctx.actor.userId,
+      action: 'user.removed',
+      entityType: 'user',
+      entityId: userId,
+      // No personal data in the log: only what kind of account it was and what happened.
+      after: { result, hadEmail: !!before.email, hadPhone: !!before.phone },
+      ip: ctx.ip ?? null,
+      userAgent: ctx.userAgent ?? null,
+    });
+    return result;
+  });
 }

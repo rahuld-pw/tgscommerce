@@ -1,7 +1,7 @@
-import type { InputHTMLAttributes, LabelHTMLAttributes, ReactNode } from 'react';
+import type { ComponentProps, LabelHTMLAttributes, ReactNode } from 'react';
 import { cn } from './cn';
 
-export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+export function Input({ className, ...props }: ComponentProps<'input'>) {
   return (
     <input
       className={cn(

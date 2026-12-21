@@ -14,8 +14,12 @@ import { pageAdmin } from '@/server/admin-page';
 
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 
-export default async function LocationPage({ params }: PageProps<'/admin/locations/[id]'>) {
+export default async function LocationPage({
+  params,
+  searchParams,
+}: PageProps<'/admin/locations/[id]'>) {
   const { id } = await params;
+  const created = (await searchParams).created === '1';
   const { ctx, user } = await pageAdmin();
   const { location: l, areas } = await adminLocation(ctx, id).catch((e: unknown) => {
     if (e instanceof DomainError && e.status === 404) notFound();
@@ -35,6 +39,14 @@ export default async function LocationPage({ params }: PageProps<'/admin/locatio
       <h1 className="text-2xl font-semibold">
         {l.code} · {l.name}
       </h1>
+      {created && (
+        <p
+          role="status"
+          className="rounded-xl bg-green-50 px-4 py-3 text-sm font-medium text-success ring-1 ring-green-600/20"
+        >
+          {t.admin.locationList.created}
+        </p>
+      )}
       {!editable && (
         <p className="text-sm text-ink-500">
           Read only: locations and service areas are managed by super admins.

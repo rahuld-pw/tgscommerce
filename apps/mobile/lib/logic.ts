@@ -96,3 +96,7 @@ export function tenDigitPhone(input: string): string | null {
   const d = input.replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '');
   return /^[6-9]\d{9}$/.test(d) ? d : null;
 }
+
+/** Class names as the web shows them (Nursery, LKG, UKG, Class 1–12). */
+export const gradeLabel = (g: number): string =>
+  g === -2 ? 'Nursery' : g === -1 ? 'LKG' : g === 0 ? 'UKG' : `Class ${g}`;

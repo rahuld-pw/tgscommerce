@@ -17,6 +17,8 @@ type Props = {
   /** Shelf price shown to the customer (for the cart's "price updated" note). */
   seenPricePaise?: number | null;
   disabled?: boolean;
+  /** The shopper chose "collect from a store": start on pickup when a store has it. */
+  preferPickup?: boolean;
 };
 
 /**
@@ -30,12 +32,13 @@ export function AddToCart({
   deselected = [],
   seenPricePaise,
   disabled,
+  preferPickup,
 }: Props) {
   const [state, action, pending] = useActionState(addToCartAction, null);
   const pickups = availability?.pickupLocations ?? [];
   const canDeliver = !pincode || (availability?.deliveryOptions.length ?? 0) > 0;
   const [choice, setChoice] = useState<string>(
-    canDeliver ? 'delivery' : pickups[0] ? `pickup:${pickups[0].locationId}` : 'delivery',
+    pickups[0] && (preferPickup || !canDeliver) ? `pickup:${pickups[0].locationId}` : 'delivery',
   );
   const unavailable = !!pincode && !!availability && !availability.serviceable;
   const max = Math.max(1, Math.min(99, availability?.maxQuantity || 99));

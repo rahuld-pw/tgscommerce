@@ -152,7 +152,7 @@ export default async function CartPage() {
           })}
         </ul>
         <ShipTogetherToggle checked={view.shipTogether} />
-        <ShipmentList shipments={view.shipments} />
+        <ShipmentList shipments={view.shipments} pickupStores={view.pickupStores} />
       </section>
       <aside className="space-y-4">
         <Card className="space-y-4">

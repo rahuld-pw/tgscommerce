@@ -194,6 +194,27 @@ export const locationUpdateSchema = z.object({
 });
 export type LocationUpdate = z.input<typeof locationUpdateSchema>;
 
+/** A new store, campus or warehouse. An empty code is made from the city and name. */
+export const locationCreateSchema = z.object({
+  type: z.enum(['school_store', 'central_warehouse']),
+  code: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/, { message: 'invalid_code' })
+    .max(20)
+    .optional(),
+  name: text(120),
+  addressLine: text(300),
+  city: text(80),
+  state: text(80),
+  pincode: pincodeSchema,
+  phone: optionalText(20),
+  /** School stores only: let shoppers in this city collect orders here. */
+  pickupEnabled: z.boolean().default(true),
+});
+export type LocationCreate = z.input<typeof locationCreateSchema>;
+
 const etaFields = {
   etaMinDays: z.number().int().min(0).max(30),
   etaMaxDays: z.number().int().min(0).max(30),

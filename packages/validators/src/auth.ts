@@ -37,3 +37,15 @@ export const signupDetailsSchema = z.object({
   acceptTerms: z.literal(true),
 });
 export type SignupDetails = z.infer<typeof signupDetailsSchema>;
+
+/** App sign-up: the emailed code plus the details above, as JSON. */
+export const signupVerifyInput = z.object({
+  email: emailSchema,
+  otp: otpSchema,
+  fullName: z.string().trim().min(2).max(100),
+  studentName: z.string().trim().max(100).optional(),
+  schoolId: z.uuid().optional(),
+  grade: z.number().int().min(-2).max(12).optional(),
+  acceptTerms: z.literal(true),
+});
+export type SignupVerifyInput = z.infer<typeof signupVerifyInput>;

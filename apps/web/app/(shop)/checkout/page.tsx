@@ -115,7 +115,7 @@ export default async function CheckoutPage({ searchParams }: PageProps<'/checkou
               </li>
             ))}
           </ul>
-          <ShipmentList shipments={view.shipments} />
+          <ShipmentList shipments={view.shipments} pickupStores={view.pickupStores} />
           <Link href="/cart" className="text-sm text-brand-700 underline">
             {t.checkout.review}
           </Link>

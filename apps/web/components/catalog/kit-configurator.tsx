@@ -15,6 +15,7 @@ type Props = {
   initial: Pick<KitQuote, 'pricePaise' | 'mrpPaise' | 'offer'>;
   initialAvailability: ItemAvailability | undefined;
   pincode: string | null;
+  preferPickup?: boolean;
 };
 
 /**
@@ -28,6 +29,7 @@ export function KitConfigurator({
   initial,
   initialAvailability,
   pincode,
+  preferPickup,
 }: Props) {
   const [removed, setRemoved] = useState<string[]>([]);
   const [quote, setQuote] = useState<
@@ -141,6 +143,7 @@ export function KitConfigurator({
         <FulfilmentOptions item={availability} pincode={pincode} />
       </section>
       <AddToCart
+        preferPickup={preferPickup}
         key={removed.join(',')}
         skuId={skuId}
         availability={availability}

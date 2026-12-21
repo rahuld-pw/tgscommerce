@@ -182,3 +182,12 @@ Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 5
 - Site content (D-113): settings key `site_content` (`siteContentSchema` in `packages/validators/src/content.ts`); `getSiteContent` / `saveSiteContent` in `packages/core/src/content/` (`content.write`). Web reads `siteContent()` / `legalDetails()` (`server/legal.ts`, cached 30 s; call `siteContentChanged()` after writes). Admin `/admin/content`; footer, `/privacy`, `/terms`, `/policies/[slug]` use it.
 - Sign-up (D-112): `/signup` (email code, then `completeSignup` in `packages/core/src/account/signup.ts`); actions `requestSignupOtpAction` / `verifySignupAction` in `app/actions/auth.ts`. Customer login `/login` has no staff tab; staff use `/staff/login` (footer link), and `requirePanel` / `proxy.ts` redirect there.
 - E2E: `e2e/users-content.spec.ts`; `staffLogin` uses `/staff/login`.
+
+## How things are wired (locations, slugs, removal, pickup mode)
+
+- Locations (D-115): `createLocation` in `packages/core/src/admin/locations.ts` (`locations.write`; code, pincode row, pickup hours and city pickup area made for you). Admin `/admin/locations` add form, `createLocationAction`.
+- Slugs (D-116): `slugify()` in `@gk/validators`, `autoSlug(ctx, kind, name, excludeId)` in `packages/core/src/admin/slug.ts`; forms use `SlugField` (`components/admin/slug-field.tsx`), actions call `slugFor()`.
+- Removing users (D-117): `removeUser` in `packages/core/src/admin/users.ts` (delete in a savepoint, anonymise on FK error 23503); `removeUserAction`.
+- Pickup mode (D-118): cookie `gk_mode` (`shopMode()` / `setShopModeCookie` in `server/location.ts`, `setShopModeAction`). `listingQuery(raw, shopMode)` turns it into `mode=pickup` unless the URL has a mode (`any` = no filter). `quickAddToCart({prefer})`, `AddToCart preferPickup`. Stores near a pincode: `pickupStoresNear()`; cart pickup addresses: `CartView.pickupStores` (`ShipmentList` renders them).
+- App sign-up (D-119): `apps/mobile/app/signup.tsx` → `POST /api/v1/auth/signup` (`signupVerifyInput`).
+- E2E: `e2e/batch2.spec.ts`.

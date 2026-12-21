@@ -163,6 +163,15 @@ const paths: Record<string, Record<string, Op>> = {
       response: sessionResponse,
     },
   },
+  '/auth/signup': {
+    post: {
+      summary:
+        'Customer sign-up: verify the code from /auth/email-otp/request, save the name and first student; returns a bearer token',
+      tags: ['auth'],
+      body: v.signupVerifyInput,
+      response: sessionResponse,
+    },
+  },
   '/auth/password': {
     post: {
       summary: 'Staff email + password login',
