@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import type { Route } from 'next';
-import { getSiteContent } from '@gk/core';
+import { getSiteBrand, getSiteContent } from '@gk/core';
 import { POLICY_KEYS, type PolicyKey } from '@gk/validators';
 import { Card, CardTitle } from '@gk/ui';
-import { saveSiteContentAction } from '@/app/admin/content-actions';
+import { saveBrandAction, saveSiteContentAction } from '@/app/admin/content-actions';
 import { AdminForm } from '@/components/admin/admin-form';
-import { Field, Grid } from '@/components/admin/fields';
+import { Check, Field, Grid } from '@/components/admin/fields';
+import { BrandMark } from '@/components/panel/brand-mark';
+import { logoUrl } from '@/server/brand';
 import { policyDate } from '@/components/legal-page';
 import { format, t } from '@/lib/i18n';
 import { pageAdmin } from '@/server/admin-page';
@@ -55,7 +57,7 @@ function Area({
 /** Footer, contact details, business details and policy pages (D-113). */
 export default async function ContentPage() {
   await pageAdmin();
-  const c = await getSiteContent(db());
+  const [c, brand] = await Promise.all([getSiteContent(db()), getSiteBrand(db())]);
   const C = t.content;
   return (
     <div className="space-y-5">
@@ -63,6 +65,54 @@ export default async function ContentPage() {
         <h1>{C.title}</h1>
         <p className="max-w-3xl text-sm text-ink-500">{C.intro}</p>
       </div>
+      <Card className="space-y-4" data-testid="brand-card">
+        <div className="space-y-1">
+          <CardTitle>{C.brandTitle}</CardTitle>
+          <p className="text-xs text-ink-500">{C.brandHint}</p>
+        </div>
+        <AdminForm
+          action={saveBrandAction}
+          encType="multipart/form-data"
+          submitLabel={C.saveBrand}
+          className="space-y-4"
+        >
+          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-ink-100 bg-canvas p-4">
+            <BrandMark logoUrl={brand.logo ? logoUrl(brand.logo.version) : null} />
+            <span className="font-display text-lg font-extrabold text-ink-900">
+              {brand.shopName || t.app.name}
+            </span>
+            <span className="text-xs text-ink-500">
+              {brand.logo ? C.logoCurrent : C.logoDefault}
+            </span>
+          </div>
+          <Grid>
+            <Field
+              name="shopName"
+              label={C.shopName}
+              defaultValue={brand.shopName}
+              placeholder={t.app.name}
+              hint={C.shopNameHint}
+            />
+            <div className="space-y-1.5">
+              <label htmlFor="f-logo" className="text-sm font-medium text-ink-900">
+                {C.logo}
+              </label>
+              <input
+                id="f-logo"
+                name="logo"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="block text-sm"
+              />
+              <p className="text-xs leading-snug text-ink-500">{C.logoHint}</p>
+            </div>
+          </Grid>
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            <Check name="showName" label={C.showName} defaultChecked={brand.showName} />
+            {brand.logo && <Check name="removeLogo" label={C.removeLogo} />}
+          </div>
+        </AdminForm>
+      </Card>
       <AdminForm action={saveSiteContentAction} className="space-y-6">
         <div className="grid gap-6 xl:grid-cols-2">
           <Card className="space-y-4">

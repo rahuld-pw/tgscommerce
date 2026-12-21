@@ -972,6 +972,30 @@
         }
       }
     },
+    "/site/brand": {
+      "get": {
+        "summary": "Shop name and logo set by admins (D-122)",
+        "tags": ["site"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SiteBrand" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/location/pickup-stores": {
       "get": {
         "summary": "School stores a shopper at this pincode can collect from (D-118)",
@@ -3919,6 +3943,16 @@
           "pincode",
           "phone"
         ],
+        "additionalProperties": false
+      },
+      "SiteBrand": {
+        "type": "object",
+        "properties": {
+          "shopName": { "type": "string" },
+          "showName": { "type": "boolean" },
+          "logoUrl": { "nullable": true, "type": "string" }
+        },
+        "required": ["shopName", "showName", "logoUrl"],
         "additionalProperties": false
       },
       "NearbyPickupStore": {

@@ -1,3 +1,4 @@
+import { BrandTitle } from '../../components/brand-title';
 import { Tabs } from 'expo-router';
 import { Text, type ColorValue } from 'react-native';
 import { colors } from '@gk/ui-tokens';
@@ -18,7 +19,12 @@ export default function ShopTabs() {
     >
       <Tabs.Screen
         name="index"
-        options={{ title: t.app.name, tabBarLabel: t.mobile.tabs.shop, tabBarIcon: icon('🏠') }}
+        options={{
+          title: t.app.name,
+          headerTitle: () => <BrandTitle />,
+          tabBarLabel: t.mobile.tabs.shop,
+          tabBarIcon: icon('🏠'),
+        }}
       />
       <Tabs.Screen
         name="categories"

@@ -56,3 +56,4 @@ export * from './integrations';
 export * from './marketing';
 export * from './account/signup';
 export * from './content/site-content';
+export * from './content/brand';

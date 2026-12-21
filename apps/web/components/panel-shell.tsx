@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { siteBrand } from '@/server/brand';
 import { PanelNav, type PanelGroup } from './panel/panel-nav';
 
 export type { PanelGroup, PanelLink } from './panel/panel-nav';
@@ -8,7 +9,7 @@ export type { PanelGroup, PanelLink } from './panel/panel-nav';
  * `data-panel` widens the page and hides the shop footer; `.panel-content` styles tables and
  * headings (globals.css).
  */
-export function PanelShell({
+export async function PanelShell({
   title,
   subtitle,
   groups,
@@ -21,9 +22,15 @@ export function PanelShell({
   links?: { href: string; label: string }[];
   children: ReactNode;
 }) {
+  const { logoUrl } = await siteBrand();
   return (
     <div className="grid gap-6 lg:grid-cols-[16.5rem_1fr]" data-panel>
-      <PanelNav title={title} subtitle={subtitle} groups={groups ?? [{ links: links ?? [] }]} />
+      <PanelNav
+        title={title}
+        subtitle={subtitle}
+        logoUrl={logoUrl}
+        groups={groups ?? [{ links: links ?? [] }]}
+      />
       <div className="panel-content min-w-0">{children}</div>
     </div>
   );

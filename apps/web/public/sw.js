@@ -5,7 +5,7 @@
  * - Build assets under /_next/static are content-hashed, so they are served cache-first.
  * - Web Push: shows order updates and opens the order page when tapped.
  */
-const VERSION = 'gk-v1';
+const VERSION = 'gk-v2'; // v2: new icons (D-122)
 const STATIC_CACHE = `${VERSION}-static`;
 const OFFLINE_URL = '/offline.html';
 const PRECACHE = [OFFLINE_URL, '/icons/icon-192.png', '/icons/badge-96.png'];

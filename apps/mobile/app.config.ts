@@ -16,6 +16,7 @@ const config: ExpoConfig = {
   version: '0.8.0',
   orientation: 'portrait',
   userInterfaceStyle: 'light',
+  icon: './assets/icon.png',
   ios: {
     bundleIdentifier: `in.gurukulam.store${suffix}`,
     supportsTablet: false,
@@ -23,6 +24,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: `in.gurukulam.store${suffix}`,
+    adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#1e1b4b' },
     permissions: ['CAMERA', 'ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION'],
   },
   plugins: [
@@ -51,7 +53,10 @@ const config: ExpoConfig = {
           'Gurukulam uses your location to show what can be delivered to you and, for delivery staff, to record where a parcel was handed over.',
       },
     ],
-    ['expo-notifications', { defaultChannel: 'orders' }],
+    [
+      'expo-notifications',
+      { defaultChannel: 'orders', icon: './assets/notification-icon.png', color: '#1e1b4b' },
+    ],
   ],
   experiments: { typedRoutes: true },
   runtimeVersion: { policy: 'appVersion' },

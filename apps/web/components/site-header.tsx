@@ -13,6 +13,8 @@ import { SchoolIcon, SearchIcon, UserIcon } from './icons';
 import { LocationChip } from './location-chip';
 import { CategoryBar } from './nav/category-bar';
 import { MobileMenu, type MenuLink } from './nav/mobile-menu';
+import { BrandMark } from './panel/brand-mark';
+import { siteBrand } from '@/server/brand';
 
 const navBase =
   'h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-ink-700 transition-colors hover:bg-brand-50 hover:text-brand-700';
@@ -20,19 +22,9 @@ const navLink = `inline-flex ${navBase}`;
 /** Only on wide screens; below lg these links live in the slide-in menu. */
 const wideLink = `hidden lg:inline-flex ${navBase}`;
 
-export function BrandMark({ className = '' }: { className?: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-400 via-brand-500 to-brand-700 font-display text-lg font-extrabold text-white shadow-sm ${className}`}
-    >
-      G
-    </span>
-  );
-}
-
 export async function SiteHeader() {
   const user = await currentUser();
+  const brand = await siteBrand();
   const access = panelAccess(user);
   const owner = await cartOwner();
   const [count, quantities, categories] = await Promise.all([
@@ -59,11 +51,16 @@ export async function SiteHeader() {
           account={account}
           staff={staff}
           signedIn={Boolean(user)}
+          brand={brand}
         />
         <Link href="/" className="flex items-center gap-2.5 rounded-xl pr-1">
-          <BrandMark />
-          <span className="font-display text-base font-extrabold tracking-tight text-ink-900 sm:text-lg">
-            {t.app.name}
+          <BrandMark logoUrl={brand.logoUrl} />
+          <span
+            className={`font-display text-base font-extrabold tracking-tight text-ink-900 sm:text-lg ${
+              brand.showName ? '' : 'sr-only'
+            }`}
+          >
+            {brand.name}
           </span>
         </Link>
         <div className="order-4 w-full md:order-none md:w-auto">

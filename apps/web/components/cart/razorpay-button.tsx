@@ -35,6 +35,8 @@ export function RazorpayButton(props: {
   providerOrderId: string;
   amountPaise: number;
   label: string;
+  /** Shop name shown in the Razorpay window (D-122). */
+  shopName: string;
   prefill: { name?: string | null; contact?: string | null; email?: string | null };
 }) {
   const router = useRouter();
@@ -50,7 +52,7 @@ export function RazorpayButton(props: {
         order_id: props.providerOrderId,
         amount: props.amountPaise,
         currency: 'INR',
-        name: t.app.name,
+        name: props.shopName,
         prefill: props.prefill,
         handler: async (r: RazorpayResponse) => {
           const res = await verifyPaymentAction({

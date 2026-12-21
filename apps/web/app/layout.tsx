@@ -6,6 +6,7 @@ import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { PopupHost } from '@/components/marketing/popup-host';
 import { t } from '@/lib/i18n';
+import { siteBrand } from '@/server/brand';
 import './globals.css';
 
 const body = Noto_Sans({
@@ -20,14 +21,18 @@ const heading = Plus_Jakarta_Sans({
   display: 'swap',
 });
 
-export const metadata: Metadata = {
-  title: { default: t.app.name, template: `%s · ${t.app.name}` },
-  description: t.app.tagline,
-  applicationName: t.app.name,
-  appleWebApp: { capable: true, title: t.pwa.shortName, statusBarStyle: 'default' },
-  icons: { apple: '/icons/apple-touch-icon.png' },
-  formatDetection: { telephone: false },
-};
+/** Page titles use the shop name set at Admin → Site content (D-122). */
+export async function generateMetadata(): Promise<Metadata> {
+  const { name } = await siteBrand();
+  return {
+    title: { default: name, template: `%s · ${name}` },
+    description: t.app.tagline,
+    applicationName: name,
+    appleWebApp: { capable: true, title: t.pwa.shortName, statusBarStyle: 'default' },
+    icons: { apple: '/icons/apple-touch-icon.png' },
+    formatDetection: { telephone: false },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: '#ea7a12',

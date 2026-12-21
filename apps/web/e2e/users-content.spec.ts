@@ -54,7 +54,7 @@ test('admins edit footer text and policies', async ({ page }, info) => {
   await staffLogin(page, 'admin@gurukulam.test', '/admin/content');
   await page.getByLabel('Footer text').fill(`Books and uniforms for every class. ${marker}`);
   await page.getByLabel('Shipping and delivery policy').fill(`## Delivery\n\n${marker}`);
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Site content saved')).toBeVisible();
   await page.goto('/');
   await expect(page.locator('footer')).toContainText(marker);

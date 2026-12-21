@@ -1055,6 +1055,51 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/site/brand': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Shop name and logo set by admins (D-122) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SiteBrand'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/location/pickup-stores': {
     parameters: {
       query?: never;
@@ -3562,6 +3607,11 @@ export type components = {
       city: string;
       pincode: string;
       phone: string | null;
+    };
+    SiteBrand: {
+      shopName: string;
+      showName: boolean;
+      logoUrl: string | null;
     };
     NearbyPickupStore: {
       locationId: string;

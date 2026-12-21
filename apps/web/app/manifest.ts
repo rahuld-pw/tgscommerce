@@ -1,11 +1,13 @@
 import type { MetadataRoute } from 'next';
 import { t } from '@/lib/i18n';
+import { siteBrand } from '@/server/brand';
 
 /** Web app manifest: makes the store installable as a PWA (D-107). */
-export default function manifest(): MetadataRoute.Manifest {
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const { name } = await siteBrand();
   return {
     id: '/',
-    name: t.app.name,
+    name,
     short_name: t.pwa.shortName,
     description: t.pwa.description,
     start_url: '/?source=pwa',

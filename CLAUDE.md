@@ -193,3 +193,9 @@ Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 5
 - App pickup mode (D-120): `useLocation()` in `apps/mobile/lib/location.tsx` has `mode`/`setMode`/`stores` (`GET /api/v1/location/pickup-stores`); listings add `mode=pickup`, `PickupBanner`, `quickCart(…, prefer)`, `defaultChoice(a, preferPickup)`.
 - Device position → pincode (D-121): `resolveLocationFromPoint` adds geocoded pincodes it lacks (rounded coords) and uses the nearest known one only within `NEAREST_PINCODE_MAX_KM` (10). `geo()` in `server/services.ts` is async and part of `providers()`; Google key under Integrations (`googlemaps`).
 - E2E: `e2e/batch2.spec.ts`.
+
+## How things are wired (shop name and logo)
+
+- D-122: settings key `site_brand` (`siteBrandSchema` in `packages/validators/src/content.ts`); `getSiteBrand` / `saveSiteBrand` / `checkLogo` in `packages/core/src/content/brand.ts` (`content.write`, logo bytes in the DB, ≤ 256 KB, PNG/JPEG/WebP). Web: `siteBrand()` / `savedBrand()` (`server/brand.ts`, cached 30 s; call `brandChanged()` after writes), logo route `/brand/logo?v=`, `BrandMark` / `DefaultMark` (`components/panel/brand-mark.tsx`). Use `siteBrand().name` instead of `t.app.name` in UI. REST `GET /api/v1/site/brand`; app `useBrand()` / `BrandTitle`.
+- Icons: favicon `app/icon.png`, `public/icons/*`, `apps/mobile/assets/*` are rendered from the `DefaultMark` drawing; bump `VERSION` in `public/sw.js` when they change.
+- E2E: `e2e/branding.spec.ts` (desktop only).

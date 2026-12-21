@@ -8,6 +8,7 @@ import { RazorpayButton } from '@/components/cart/razorpay-button';
 import { formatInr } from '@/lib/catalog-format';
 import { format, t } from '@/lib/i18n';
 import { requireUser } from '@/server/auth';
+import { siteBrand } from '@/server/brand';
 import { checkoutDeps } from '@/server/cart';
 
 export const metadata: Metadata = { title: 'Payment' };
@@ -59,6 +60,7 @@ export default async function PayPage({
           providerOrderId={state.payment.providerOrderId}
           amountPaise={state.payment.amountPaise}
           label={format(t.checkout.pay, { amount })}
+          shopName={(await siteBrand()).name}
           prefill={{ name: user.fullName, contact: user.phone, email: user.email }}
         />
       )}

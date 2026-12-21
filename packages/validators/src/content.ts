@@ -65,3 +65,31 @@ export const siteContentSchema = z.object({
 
 export type SiteContent = z.infer<typeof siteContentSchema>;
 export type SiteContentInput = z.input<typeof siteContentSchema>;
+
+/** Logo formats admins may upload (no SVG: it can carry script). */
+export const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
+export type LogoType = (typeof LOGO_TYPES)[number];
+/** Logos are kept in the database (D-122), so they stay small. */
+export const MAX_LOGO_BYTES = 256 * 1024;
+
+/**
+ * Shop name and logo, edited at /admin/content and stored in `settings` under `site_brand`
+ * (D-122). An empty name falls back to the built-in one; no logo shows the default mark.
+ */
+export const siteBrandSchema = z.object({
+  shopName: line(60),
+  /** Show the name next to the logo (turn off when the logo already holds the name). */
+  showName: z.boolean().default(true),
+  logo: z
+    .object({
+      type: z.enum(LOGO_TYPES),
+      /** Base64 of the image bytes. */
+      data: z.string().max(Math.ceil((MAX_LOGO_BYTES * 4) / 3) + 4),
+      /** Content hash, used in the logo URL so browsers can cache it for good. */
+      version: z.string().regex(/^[a-f0-9]{8,64}$/),
+    })
+    .nullable()
+    .default(null),
+});
+
+export type SiteBrand = z.infer<typeof siteBrandSchema>;

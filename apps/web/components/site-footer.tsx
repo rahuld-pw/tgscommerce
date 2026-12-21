@@ -4,13 +4,15 @@ import { unstable_rethrow } from 'next/navigation';
 import type { SiteContent } from '@gk/validators';
 import { format, t } from '@/lib/i18n';
 import { legalDetails, siteContent } from '@/server/legal';
-import { BrandMark } from './site-header';
+import { siteBrand } from '@/server/brand';
+import { BrandMark } from './panel/brand-mark';
 
 const link = 'text-sm text-white/70 transition-colors hover:text-white';
 const heading = 'text-xs font-bold tracking-widest text-brand-300 uppercase';
 
 /** Footer text, contact and policy links come from /admin/content (D-113). */
 export async function SiteFooter() {
+  const brand = await siteBrand();
   let content: SiteContent | null = null;
   let d: Awaited<ReturnType<typeof legalDetails>> | null = null;
   try {
@@ -30,8 +32,18 @@ export async function SiteFooter() {
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="space-y-3">
           <div className="flex items-center gap-2.5">
-            <BrandMark />
-            <span className="font-display text-lg font-extrabold">{t.app.name}</span>
+            {brand.logoUrl ? (
+              <span className="rounded-xl bg-white p-1.5">
+                <BrandMark logoUrl={brand.logoUrl} />
+              </span>
+            ) : (
+              <BrandMark />
+            )}
+            <span
+              className={`font-display text-lg font-extrabold ${brand.showName ? '' : 'sr-only'}`}
+            >
+              {brand.name}
+            </span>
           </div>
           <p className="max-w-xs text-sm whitespace-pre-line text-white/70">
             {content?.footerBlurb || t.footer.blurb}

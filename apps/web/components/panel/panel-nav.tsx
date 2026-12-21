@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { t } from '@/lib/i18n';
 import { CloseIcon, MenuIcon } from '../icons';
-import { BrandMarkClient } from './brand-mark';
+import { BrandMark } from './brand-mark';
 import { NAV_ICONS, type NavIconName } from './nav-icons';
 
 export interface PanelLink {
@@ -86,10 +86,13 @@ function NavList({
 export function PanelNav({
   title,
   subtitle,
+  logoUrl,
   groups,
 }: {
   title: string;
   subtitle?: string;
+  /** Uploaded shop logo (D-122), shown on a white tile so it reads on the dark sidebar. */
+  logoUrl?: string | null;
   groups: PanelGroup[];
 }) {
   const pathname = usePathname();
@@ -109,7 +112,13 @@ export function PanelNav({
 
   const head = (
     <div className="flex items-center gap-3 px-3">
-      <BrandMarkClient />
+      {logoUrl ? (
+        <span className="shrink-0 rounded-xl bg-white p-1">
+          <BrandMark logoUrl={logoUrl} className="h-8 max-w-[6rem]" />
+        </span>
+      ) : (
+        <BrandMark />
+      )}
       <div className="min-w-0">
         <p className="font-display text-base leading-tight font-extrabold text-white">{title}</p>
         {subtitle && <p className="truncate text-xs text-white/55">{subtitle}</p>}

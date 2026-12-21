@@ -437,6 +437,15 @@ export const pickupStoreSchema = z
   })
   .meta({ id: 'PickupStore' });
 
+export const siteBrandResponseSchema = z
+  .object({
+    shopName: z.string(),
+    showName: z.boolean(),
+    /** Absolute URL of the uploaded logo, or null for the default mark. */
+    logoUrl: z.string().nullable(),
+  })
+  .meta({ id: 'SiteBrand' });
+
 export const nearbyPickupStoreSchema = pickupStoreSchema
   .extend({ schoolName: z.string().nullable() })
   .meta({ id: 'NearbyPickupStore' });

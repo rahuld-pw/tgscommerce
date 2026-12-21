@@ -9,7 +9,8 @@ import { logoutAction } from '@/app/actions/auth';
 import { categoryLook } from '@/lib/category-look';
 import { format, t } from '@/lib/i18n';
 import type { MenuCategory } from '@/server/categories';
-import { BrandMarkClient } from '../panel/brand-mark';
+import type { Brand } from '@/server/brand';
+import { BrandMark } from '../panel/brand-mark';
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -38,11 +39,13 @@ export function MobileMenu({
   account,
   staff,
   signedIn,
+  brand,
 }: {
   categories: MenuCategory[];
   account: MenuLink[];
   staff: MenuLink[];
   signedIn: boolean;
+  brand: Brand;
 }) {
   const [open, setOpen] = useState(false);
   const mounted = useMounted();
@@ -97,9 +100,13 @@ export function MobileMenu({
           >
             <div className="flex items-center justify-between border-b border-ink-300/60 bg-white px-4 py-3">
               <Link href="/" className="flex items-center gap-2.5" onClick={() => setOpen(false)}>
-                <BrandMarkClient />
-                <span className="font-display text-lg font-extrabold tracking-tight">
-                  {t.app.name}
+                <BrandMark logoUrl={brand.logoUrl} />
+                <span
+                  className={`font-display text-lg font-extrabold tracking-tight ${
+                    brand.showName ? '' : 'sr-only'
+                  }`}
+                >
+                  {brand.name}
                 </span>
               </Link>
               <button
