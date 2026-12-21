@@ -9,7 +9,6 @@ import { t } from '../../lib/i18n';
 import { useLocation } from '../../lib/location';
 import { useLoad } from '../../lib/use-load';
 
-
 export default function School() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { pincode } = useLocation();

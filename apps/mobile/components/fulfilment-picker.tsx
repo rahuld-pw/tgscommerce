@@ -8,11 +8,15 @@ export type Choice = { fulfilment: 'delivery' } | { fulfilment: 'pickup'; locati
 export const choiceKey = (c: Choice | null) =>
   !c ? '' : c.fulfilment === 'delivery' ? 'delivery' : c.locationId;
 
-/** Default: delivery when possible, else the first pickup store. */
-export function defaultChoice(a: Schemas['ItemAvailability'] | undefined): Choice | null {
+/** Default: delivery when possible, else the first pickup store; pickup first when preferred. */
+export function defaultChoice(
+  a: Schemas['ItemAvailability'] | undefined,
+  preferPickup = false,
+): Choice | null {
   if (!a) return null;
-  if (a.bestDelivery) return { fulfilment: 'delivery' };
   const p = a.pickupLocations[0];
+  if (preferPickup && p) return { fulfilment: 'pickup', locationId: p.locationId };
+  if (a.bestDelivery) return { fulfilment: 'delivery' };
   return p ? { fulfilment: 'pickup', locationId: p.locationId } : null;
 }
 

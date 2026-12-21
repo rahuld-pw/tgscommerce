@@ -28,7 +28,7 @@ import { refreshCartQuantities } from '../../lib/cart-quantities';
 
 export default function Product() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const { pincode } = useLocation();
+  const { pincode, mode } = useLocation();
   const r = useLoad(
     async () =>
       call(
@@ -53,7 +53,7 @@ export default function Product() {
     );
   }, [product, opts]);
   const availability = r.data?.availability?.items.find((i) => i.skuId === sku?.id);
-  useEffect(() => setChoice(defaultChoice(availability)), [availability]);
+  useEffect(() => setChoice(defaultChoice(availability, mode === 'pickup')), [availability, mode]);
 
   if (r.loading && !r.data) return <Loading />;
   if (r.error || !product || !sku)

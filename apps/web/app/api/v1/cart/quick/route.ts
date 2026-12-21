@@ -4,7 +4,7 @@ import { cartQuickInputSchema } from '@gk/validators';
 import { handleApiError, parseJson } from '@/server/api';
 import { cartOwner } from '@/server/cart';
 import { db } from '@/server/db';
-import { currentLocation } from '@/server/location';
+import { currentLocation, shopMode } from '@/server/location';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,6 +23,7 @@ export async function POST(req: Request) {
         : await quickAddToCart(db(), owner, {
             skuId: body.skuId,
             pincode: body.pincode ?? (await currentLocation())?.pincode ?? null,
+            prefer: body.prefer ?? (await shopMode()),
           });
     return NextResponse.json(
       { quantities, cartToken: 'guestToken' in owner ? owner.guestToken : null },

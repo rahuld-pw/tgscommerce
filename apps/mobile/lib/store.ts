@@ -4,7 +4,7 @@ import * as SecureStore from 'expo-secure-store';
  * Small persisted values. The session token lives in the platform keychain/keystore
  * (expo-secure-store); the rest is stored there too for simplicity (all tiny strings).
  */
-type Key = 'session_token' | 'cart_token' | 'mode' | 'pincode' | 'push_token';
+type Key = 'session_token' | 'cart_token' | 'mode' | 'pincode' | 'push_token' | 'shop_mode';
 
 const opts: SecureStore.SecureStoreOptions = {
   keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,

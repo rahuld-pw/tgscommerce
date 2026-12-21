@@ -285,6 +285,14 @@ const paths: Record<string, Record<string, Op>> = {
       response: z.object({ location: v.resolvedLocationSchema }),
     },
   },
+  '/location/pickup-stores': {
+    get: {
+      summary: 'School stores a shopper at this pincode can collect from (D-118)',
+      tags: ['location'],
+      query: z.object({ pincode: v.pincodeSchema }),
+      response: v.pickupStoresResponseSchema,
+    },
+  },
   '/pricing/quote': {
     post: {
       summary:

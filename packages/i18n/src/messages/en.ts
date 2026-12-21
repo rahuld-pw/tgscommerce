@@ -1008,6 +1008,8 @@ export const en = {
     location: {
       set: 'Set your location',
       deliverTo: 'Deliver to {city} {pincode}',
+      collectIn: 'Collect in {city} {pincode}',
+      showAll: 'Show all',
     },
     login: {
       title: 'Log in',
@@ -1256,6 +1258,7 @@ export const en = {
       messages: 'Messages and login codes',
       payments: 'Payments',
       couriers: 'Couriers',
+      location: 'Location',
     },
     names: {
       smtp: 'Email (Gmail or any SMTP server)',
@@ -1265,6 +1268,7 @@ export const en = {
       razorpay: 'Razorpay',
       shiprocket: 'Shiprocket',
       delhivery: 'Delhivery',
+      googlemaps: 'Google Maps (find the pincode from a phone or browser location)',
     },
     help: {
       smtp: 'Gmail: turn on 2-Step Verification, create an app password (Google Account → Security → App passwords) and enter it here with smtp.gmail.com and port 465. Login codes and order emails are sent from this address.',
@@ -1277,6 +1281,8 @@ export const en = {
         'Start with test keys (rzp_test_…). In the Razorpay dashboard, point the webhook at {url}/api/v1/webhooks/razorpay with the same webhook secret.',
       shiprocket: 'Webhook URL: {url}/api/v1/webhooks/shipping/rocket, with the token below.',
       delhivery: 'Webhook URL: {url}/api/v1/webhooks/shipping/delhivery, with the token below.',
+      googlemaps:
+        'Optional. An API key with the Geocoding API enabled. Without it the shop uses OpenStreetMap when the server has GEO_PROVIDER=nominatim, which is free but less exact in some areas.',
     },
     fields: {
       WEB_PUSH_VAPID_PUBLIC_KEY: 'VAPID public key',
@@ -1299,6 +1305,7 @@ export const en = {
       SHIPROCKET_WEBHOOK_TOKEN: 'Webhook token',
       DELHIVERY_API_TOKEN: 'API token',
       DELHIVERY_WEBHOOK_TOKEN: 'Webhook token',
+      GOOGLE_MAPS_API_KEY: 'API key',
     },
     enabled: 'Turn on',
     on: 'On',

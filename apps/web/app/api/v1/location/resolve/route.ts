@@ -28,7 +28,7 @@ export async function POST(req: Request) {
       const rl = await rateLimit(db(), `geo:ip:${ip ?? 'unknown'}`, 30, 3600);
       if (!rl.allowed)
         return apiError(429, 'rate_limited', undefined, { 'Retry-After': String(rl.retryAfter) });
-      resolved = await resolveLocationFromPoint(db(), geo(), body);
+      resolved = await resolveLocationFromPoint(db(), await geo(), body);
       if (!resolved)
         return apiError(
           404,

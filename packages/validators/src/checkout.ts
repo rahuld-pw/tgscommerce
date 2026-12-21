@@ -43,6 +43,8 @@ export const cartQuickInputSchema = z.object({
   op: z.enum(['add', 'remove']).default('add'),
   /** Where the shopper is, when the app knows; else the saved location. */
   pincode: pincodeSchema.nullable().optional(),
+  /** The shopper's delivery-or-pickup choice (D-118); without it the web's saved choice. */
+  prefer: z.enum(['pickup', 'delivery']).optional(),
 });
 
 export const cartItemPatchSchema = z

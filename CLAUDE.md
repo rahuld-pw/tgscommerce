@@ -190,4 +190,6 @@ Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 5
 - Removing users (D-117): `removeUser` in `packages/core/src/admin/users.ts` (delete in a savepoint, anonymise on FK error 23503); `removeUserAction`.
 - Pickup mode (D-118): cookie `gk_mode` (`shopMode()` / `setShopModeCookie` in `server/location.ts`, `setShopModeAction`). `listingQuery(raw, shopMode)` turns it into `mode=pickup` unless the URL has a mode (`any` = no filter). `quickAddToCart({prefer})`, `AddToCart preferPickup`. Stores near a pincode: `pickupStoresNear()`; cart pickup addresses: `CartView.pickupStores` (`ShipmentList` renders them).
 - App sign-up (D-119): `apps/mobile/app/signup.tsx` → `POST /api/v1/auth/signup` (`signupVerifyInput`).
+- App pickup mode (D-120): `useLocation()` in `apps/mobile/lib/location.tsx` has `mode`/`setMode`/`stores` (`GET /api/v1/location/pickup-stores`); listings add `mode=pickup`, `PickupBanner`, `quickCart(…, prefer)`, `defaultChoice(a, preferPickup)`.
+- Device position → pincode (D-121): `resolveLocationFromPoint` adds geocoded pincodes it lacks (rounded coords) and uses the nearest known one only within `NEAREST_PINCODE_MAX_KM` (10). `geo()` in `server/services.ts` is async and part of `providers()`; Google key under Integrations (`googlemaps`).
 - E2E: `e2e/batch2.spec.ts`.

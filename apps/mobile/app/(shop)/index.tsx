@@ -1,7 +1,7 @@
 import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { LocationChip } from '../../components/location-chip';
+import { LocationChip, PickupBanner } from '../../components/location-chip';
 import { ProductCard } from '../../components/product-card';
 import { Empty, ErrorBox, Field, H2, Loading, Notice, Screen } from '../../components/ui';
 import { api, call } from '../../lib/api';
@@ -10,7 +10,8 @@ import { useLocation } from '../../lib/location';
 import { useLoad } from '../../lib/use-load';
 
 export default function Home() {
-  const { pincode } = useLocation();
+  const { pincode, mode } = useLocation();
+  const pickup = !!pincode && mode === 'pickup';
   const [q, setQ] = useState('');
   const home = useLoad(async () => {
     const [cats, schools, products] = await Promise.all([
@@ -18,16 +19,24 @@ export default function Home() {
       call(api.GET('/schools')),
       call(
         api.GET('/products', {
-          params: { query: { pageSize: 12, page: 1, ...(pincode ? { pincode } : {}) } },
+          params: {
+            query: {
+              pageSize: 12,
+              page: 1,
+              ...(pincode ? { pincode } : {}),
+              ...(pickup ? { mode: 'pickup' as const } : {}),
+            },
+          },
         }),
       ),
     ]);
     return { cats: cats.categories, schools: schools.schools, products: products.items };
-  }, [pincode]);
+  }, [pincode, pickup]);
 
   return (
     <Screen refreshing={home.refreshing} onRefresh={home.refresh}>
       <LocationChip />
+      <PickupBanner />
       {!pincode ? <Notice message={t.location.noLocationBanner} /> : null}
       <Field
         label={t.catalog.search}

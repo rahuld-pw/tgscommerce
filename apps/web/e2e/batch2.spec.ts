@@ -89,11 +89,58 @@ test('REST: app sign-up with an emailed code', async ({ request }) => {
   });
   expect(bad.status()).toBe(422);
   const r = await request.post('/api/v1/auth/signup', {
-    data: { email, otp: CODE, fullName: 'App User', studentName: 'Kid', grade: 3, acceptTerms: true },
+    data: {
+      email,
+      otp: CODE,
+      fullName: 'App User',
+      studentName: 'Kid',
+      grade: 3,
+      acceptTerms: true,
+    },
   });
   expect(r.status()).toBe(200);
   const body = await r.json();
   expect(body.token).toBeTruthy();
-  const me = await request.get('/api/v1/me', { headers: { authorization: `Bearer ${body.token}` } });
+  const me = await request.get('/api/v1/me', {
+    headers: { authorization: `Bearer ${body.token}` },
+  });
   expect((await me.json()).user.fullName).toBe('App User');
+});
+
+test('REST: pickup stores for a pincode, and quick add that prefers pickup', async ({
+  request,
+}) => {
+  const near = await request.get('/api/v1/location/pickup-stores?pincode=560094');
+  expect(near.ok()).toBe(true);
+  const { stores } = (await near.json()) as {
+    stores: { locationId: string; addressLine: string; city: string }[];
+  };
+  expect(stores.length).toBeGreaterThan(0);
+  expect(stores[0]!.city).toBe('Bengaluru');
+  expect(stores[0]!.addressLine).not.toBe('');
+  const none = await request.get('/api/v1/location/pickup-stores?pincode=400001');
+  expect(((await none.json()) as { stores: unknown[] }).stores).toEqual([]);
+
+  const list = await request.get(
+    '/api/v1/products?pincode=560094&mode=pickup&category=writing&pageSize=24',
+  );
+  const { items } = (await list.json()) as { items: { quickAddSkuId: string | null }[] };
+  const skuId = items.find((p) => p.quickAddSkuId)?.quickAddSkuId;
+  expect(skuId).toBeTruthy();
+  const quick = await request.post('/api/v1/cart/quick', {
+    data: { skuId, pincode: '560094', prefer: 'pickup' },
+  });
+  expect(quick.ok()).toBe(true);
+  const { cartToken } = (await quick.json()) as { cartToken: string };
+  const cart = await request.get('/api/v1/cart?pincode=560094', {
+    headers: { 'x-cart-token': cartToken },
+  });
+  const { cart: body } = (await cart.json()) as {
+    cart: {
+      lines: { fulfilment: string; pickupLocationId: string | null }[];
+      pickupStores: { locationId: string }[];
+    };
+  };
+  expect(body.lines[0]).toMatchObject({ fulfilment: 'pickup' });
+  expect(body.pickupStores.map((s) => s.locationId)).toContain(body.lines[0]!.pickupLocationId);
 });

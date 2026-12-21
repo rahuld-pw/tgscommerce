@@ -8,7 +8,7 @@ import { env } from '@/server/env';
 import { saveIntegrationAction, testEmailAction } from '../integrations-actions';
 
 const input = 'w-full rounded-md border border-ink-300 px-3 py-1.5';
-const GROUPS = ['messages', 'payments', 'couriers'] as const;
+const GROUPS = ['messages', 'payments', 'couriers', 'location'] as const;
 
 export default async function IntegrationsPage() {
   const { ctx } = await pageAdmin();

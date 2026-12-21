@@ -8,7 +8,7 @@ import { useLocation } from '../lib/location';
 /** "Add" on a product card; − n + once the item is in the cart (D-110). */
 export function QuickAdd({ skuId, name }: { skuId: string; name: string }) {
   const qty = useCartQuantity(skuId);
-  const { pincode } = useLocation();
+  const { pincode, mode } = useLocation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -16,7 +16,7 @@ export function QuickAdd({ skuId, name }: { skuId: string; name: string }) {
     setBusy(true);
     setError(null);
     try {
-      await quickCart(skuId, op, pincode);
+      await quickCart(skuId, op, pincode, mode);
     } catch (e) {
       setError(errorText(e));
     } finally {

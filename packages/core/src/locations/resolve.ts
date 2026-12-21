@@ -1,5 +1,11 @@
 import { type Executor, schema, sql } from '@gk/db';
-import { type GeoProvider, type LatLng, isInIndia, isValidPoint } from '@gk/geo';
+import {
+  type GeoProvider,
+  type GeocodeResult,
+  type LatLng,
+  isInIndia,
+  isValidPoint,
+} from '@gk/geo';
 import { invalid } from '../errors';
 import { lookupPincode, type PincodeInfo } from './context';
 
@@ -40,8 +46,36 @@ export async function nearestPincode(
 }
 
 /**
- * Turn a browser/device position into a pincode we know. Reverse geocoding first; if the
- * provider has no answer or returns a pincode missing from our table, use the nearest known one.
+ * How far the nearest known pincode may be when reverse geocoding has no answer. Pincode areas in
+ * cities are a few km across, so anything further is likely another town (D-121).
+ */
+export const NEAREST_PINCODE_MAX_KM = 10;
+
+/**
+ * Add a pincode the geocoder found but our table lacks, so the shopper sees their own area
+ * rather than a neighbouring city's (D-121). Coordinates are rounded to ~1 km so a shopper's
+ * exact position is never stored. Existing rows (imported data) are never changed.
+ */
+async function rememberGeocodedPincode(
+  db: Executor,
+  g: GeocodeResult & { pincode: string },
+  point: LatLng,
+): Promise<void> {
+  const city = (g.city ?? '').trim();
+  const state = (g.state ?? '').trim();
+  if (!city || !state) return;
+  const round = (n: number) => Math.round(n * 100) / 100;
+  await db.execute(sql`
+    insert into ${schema.pincodes} (pincode, city, district, state, lat, lng)
+    values (${g.pincode}, ${city.slice(0, 80)}, ${city.slice(0, 80)}, ${state.slice(0, 80)},
+      ${round(point.lat)}, ${round(point.lng)})
+    on conflict (pincode) do nothing`);
+}
+
+/**
+ * Turn a browser/device position into a pincode. Reverse geocoding first (a pincode we do not
+ * know yet is added); without an answer, the nearest known pincode within
+ * NEAREST_PINCODE_MAX_KM, else null so the shopper types their pincode.
  */
 export async function resolveLocationFromPoint(
   db: Executor,
@@ -52,10 +86,14 @@ export async function resolveLocationFromPoint(
   if (!isInIndia(point)) return null;
   const geocoded = await geo.reverseGeocode(point);
   if (geocoded?.pincode) {
-    const info = await lookupPincode(db, geocoded.pincode);
+    let info = await lookupPincode(db, geocoded.pincode);
+    if (!info) {
+      await rememberGeocodedPincode(db, { ...geocoded, pincode: geocoded.pincode }, point);
+      info = await lookupPincode(db, geocoded.pincode);
+    }
     if (info) return { ...info, source: 'geolocation' };
   }
-  const near = await nearestPincode(db, point);
+  const near = await nearestPincode(db, point, NEAREST_PINCODE_MAX_KM);
   if (!near) return null;
   const { distanceKm: _d, ...info } = near;
   return { ...info, source: 'nearest' };

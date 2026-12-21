@@ -33,7 +33,7 @@ export async function setPointAction(lat: number, lng: number): Promise<Location
   const rl = await rateLimit(db(), `geo:ip:${ip ?? 'unknown'}`, 30, 3600);
   if (!rl.allowed) return { ok: false, error: 'rate_limited' };
   try {
-    const loc = await resolveLocationFromPoint(db(), geo(), { lat, lng });
+    const loc = await resolveLocationFromPoint(db(), await geo(), { lat, lng });
     if (!loc) return { ok: false, error: 'not_found' };
     await setLocationCookie(loc.pincode, loc.source);
     revalidatePath('/', 'layout');

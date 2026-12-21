@@ -1,3 +1,4 @@
+import { PickupBanner } from './location-chip';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { api, call, type Schemas } from '../lib/api';
@@ -21,7 +22,8 @@ export function ProductList({
   school?: string;
   header?: React.ReactNode;
 }) {
-  const { pincode } = useLocation();
+  const { pincode, mode } = useLocation();
+  const pickup = !!pincode && mode === 'pickup';
   const [sort, setSort] = useState<Sort>(q ? 'relevance' : 'name');
   const [items, setItems] = useState<Schemas['ProductCard'][]>([]);
   const [page, setPage] = useState(1);
@@ -37,17 +39,19 @@ export function ProductList({
             ...(category ? { category } : {}),
             ...(school ? { school } : {}),
             ...(pincode ? { pincode } : {}),
+            ...(pickup ? { mode: 'pickup' as const } : {}),
           },
         },
       }),
     );
     setItems((prev) => (page === 1 ? res.items : [...prev, ...res.items]));
     return res;
-  }, [q, category, school, pincode, sort, page]);
+  }, [q, category, school, pincode, pickup, sort, page]);
 
   return (
     <Screen refreshing={r.refreshing} onRefresh={() => (page === 1 ? r.refresh() : setPage(1))}>
       {header}
+      <PickupBanner />
       <Chips
         options={[
           ...(q ? [{ value: 'relevance' as Sort, label: t.catalog.sortRelevance }] : []),

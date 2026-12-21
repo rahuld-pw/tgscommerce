@@ -1055,6 +1055,56 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/location/pickup-stores': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** School stores a shopper at this pincode can collect from (D-118) */
+    get: {
+      parameters: {
+        query: {
+          pincode: string;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              pincode: string;
+              stores: components['schemas']['NearbyPickupStore'][];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/pricing/quote': {
     parameters: {
       query?: never;
@@ -1336,6 +1386,8 @@ export type paths = {
              */
             op?: 'add' | 'remove';
             pincode?: string | null;
+            /** @enum {string} */
+            prefer?: 'pickup' | 'delivery';
           };
         };
       };
@@ -3510,6 +3562,15 @@ export type components = {
       city: string;
       pincode: string;
       phone: string | null;
+    };
+    NearbyPickupStore: {
+      locationId: string;
+      name: string;
+      addressLine: string;
+      city: string;
+      pincode: string;
+      phone: string | null;
+      schoolName: string | null;
     };
     Cart: {
       id: string | null;

@@ -21,10 +21,10 @@ interface Providers {
   payments: PaymentProvider;
   shipping: Shipping;
   notifier: Notifier;
+  geo: GeoProvider;
 }
 
 const g = globalThis as unknown as {
-  __gkGeo?: GeoProvider;
   __gkStorage?: StorageProvider;
   __gkProviders?: Providers;
 };
@@ -37,11 +37,6 @@ function repoRoot(): string {
     dir = path.dirname(dir);
   }
   return process.cwd();
-}
-
-export function geo(): GeoProvider {
-  g.__gkGeo ??= createGeoProvider(env());
-  return g.__gkGeo;
 }
 
 export function storage(): StorageProvider {
@@ -74,6 +69,7 @@ export async function providers(): Promise<Providers> {
     payments: createPayments(e),
     shipping: createShipping(e),
     notifier: createNotifier(e),
+    geo: safeGeo(e),
   };
   return g.__gkProviders;
 }
@@ -84,6 +80,18 @@ export async function webPushPublicKey(): Promise<string | null> {
   return webPushEnabled(e) ? e.WEB_PUSH_VAPID_PUBLIC_KEY!.trim() : null;
 }
 
+/** A Google key saved without the right settings must not break the location dialog. */
+function safeGeo(e: ServerEnv): GeoProvider {
+  try {
+    return createGeoProvider(e);
+  } catch (err) {
+    logger.error({ err }, 'geocoder settings rejected; using nearest known pincodes');
+    return createGeoProvider({ GEO_PROVIDER: 'none' });
+  }
+}
+
+/** Reverse geocoder: env GEO_PROVIDER, or Google when its key is saved under Integrations. */
+export const geo = async () => (await providers()).geo;
 export const payments = async () => (await providers()).payments;
 export const shipping = async () => (await providers()).shipping;
 export const notifier = async () => (await providers()).notifier;

@@ -44,7 +44,12 @@ export function useCartQuantity(skuId: string): number {
 }
 
 /** One unit more or fewer; the server picks delivery or pickup and re-checks availability. */
-export async function quickCart(skuId: string, op: 'add' | 'remove', pincode: string | null) {
-  const r = await call(api.POST('/cart/quick', { body: { skuId, op, pincode } }));
+export async function quickCart(
+  skuId: string,
+  op: 'add' | 'remove',
+  pincode: string | null,
+  prefer: 'delivery' | 'pickup' = 'delivery',
+) {
+  const r = await call(api.POST('/cart/quick', { body: { skuId, op, pincode, prefer } }));
   setCartQuantities(r.quantities);
 }

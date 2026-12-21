@@ -21,14 +21,14 @@ export interface IntegrationField {
 
 export interface IntegrationDef {
   id: IntegrationId;
-  group: 'messages' | 'payments' | 'couriers';
+  group: 'messages' | 'payments' | 'couriers' | 'location';
   fields: IntegrationField[];
   /** Env variables this integration supplies when enabled. */
   toEnv(values: Record<string, string>): Record<string, string>;
 }
 
 export type IntegrationId =
-  'smtp' | 'msg91' | 'expo' | 'webpush' | 'razorpay' | 'shiprocket' | 'delhivery';
+  'smtp' | 'msg91' | 'expo' | 'webpush' | 'razorpay' | 'shiprocket' | 'delhivery' | 'googlemaps';
 
 const f = (key: string, opts: Partial<Omit<IntegrationField, 'key'>> = {}): IntegrationField => ({
   key,
@@ -143,6 +143,12 @@ export const INTEGRATIONS: readonly IntegrationDef[] = [
       DELHIVERY_API_TOKEN: v.DELHIVERY_API_TOKEN!,
       DELHIVERY_WEBHOOK_TOKEN: v.DELHIVERY_WEBHOOK_TOKEN!,
     }),
+  },
+  {
+    id: 'googlemaps',
+    group: 'location',
+    fields: [f('GOOGLE_MAPS_API_KEY', { secret: true })],
+    toEnv: (v) => ({ GEO_PROVIDER: 'google', GOOGLE_MAPS_API_KEY: v.GOOGLE_MAPS_API_KEY! }),
   },
 ];
 

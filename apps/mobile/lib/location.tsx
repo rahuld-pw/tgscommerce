@@ -4,10 +4,17 @@ import { api, call, type Schemas } from './api';
 import { kv } from './store';
 
 type Resolved = Schemas['ResolvedLocation'];
+export type ShopMode = 'delivery' | 'pickup';
+type PickupStore = Schemas['NearbyPickupStore'];
 
 interface LocationState {
   pincode: string | null;
   city: string | null;
+  /** Delivery or collect from a store in the shopper's city (D-118, D-120). */
+  mode: ShopMode;
+  setMode: (mode: ShopMode) => Promise<void>;
+  /** Pickup stores for the pincode; null while loading or without a pincode. */
+  stores: PickupStore[] | null;
   setPincode: (pincode: string) => Promise<Resolved>;
   /** Ask for permission, read GPS once and resolve the nearest pincode. */
   useCurrent: () => Promise<Resolved>;
@@ -24,6 +31,8 @@ export class LocationProblem extends Error {
 export function LocationProvider({ children }: { children: React.ReactNode }) {
   const [pincode, setPin] = useState<string | null>(null);
   const [city, setCity] = useState<string | null>(null);
+  const [mode, setModeState] = useState<ShopMode>('delivery');
+  const [stores, setStores] = useState<PickupStore[] | null>(null);
 
   useEffect(() => {
     void kv.get('pincode').then((p) => {
@@ -32,7 +41,30 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
       setPin(pin ?? null);
       setCity(c || null);
     });
+    void kv.get('shop_mode').then((m) => m === 'pickup' && setModeState('pickup'));
   }, []);
+
+  const setMode = useCallback(async (m: ShopMode) => {
+    setModeState(m);
+    await kv.set('shop_mode', m);
+  }, []);
+
+  // Stores for the pincode; pickup falls back to delivery where there is none.
+  useEffect(() => {
+    setStores(null);
+    if (!pincode) return;
+    let live = true;
+    call(api.GET('/location/pickup-stores', { params: { query: { pincode } } }))
+      .then((r) => {
+        if (!live) return;
+        setStores(r.stores);
+        if (r.stores.length === 0) setModeState((m) => (m === 'pickup' ? 'delivery' : m));
+      })
+      .catch(() => live && setStores([]));
+    return () => {
+      live = false;
+    };
+  }, [pincode]);
 
   const save = useCallback(async (loc: Resolved) => {
     setPin(loc.pincode);
@@ -47,6 +79,9 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
     () => ({
       pincode,
       city,
+      mode,
+      setMode,
+      stores,
       setPincode: async (p) =>
         save((await call(api.POST('/location/resolve', { body: { pincode: p } }))).location),
       useCurrent: async () => {
@@ -66,7 +101,7 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
         return save(r.location);
       },
     }),
-    [pincode, city, save],
+    [pincode, city, mode, setMode, stores, save],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

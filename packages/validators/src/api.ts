@@ -437,6 +437,15 @@ export const pickupStoreSchema = z
   })
   .meta({ id: 'PickupStore' });
 
+export const nearbyPickupStoreSchema = pickupStoreSchema
+  .extend({ schoolName: z.string().nullable() })
+  .meta({ id: 'NearbyPickupStore' });
+
+export const pickupStoresResponseSchema = z.object({
+  pincode: z.string(),
+  stores: z.array(nearbyPickupStoreSchema),
+});
+
 export const cartSchema = z
   .object({
     id: z.string().nullable(),

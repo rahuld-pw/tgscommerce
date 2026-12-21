@@ -1,9 +1,72 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Button, ErrorBox, Field, Muted, Screen } from '../components/ui';
+import { Linking, Pressable, Text, View } from 'react-native';
+import { Body, Button, Card, ErrorBox, Field, H2, Loading, Muted, Screen } from '../components/ui';
 import { errorText } from '../lib/api';
-import { t } from '../lib/i18n';
-import { LocationProblem, useLocation } from '../lib/location';
+import { format, t } from '../lib/i18n';
+import { LocationProblem, type ShopMode, useLocation } from '../lib/location';
+
+/** Delivery or pickup (D-120): mirrors the web location dialog. */
+function ModeChoice() {
+  const { pincode, city, mode, setMode, stores } = useLocation();
+  if (!pincode) return null;
+  const place = city ?? pincode;
+  const noStores = stores !== null && stores.length === 0;
+  const option = (value: ShopMode, title: string, hint: string, disabled = false) => {
+    const on = mode === value;
+    return (
+      <Pressable
+        testID={`mode-${value}`}
+        accessibilityRole="radio"
+        accessibilityState={{ checked: on, disabled }}
+        disabled={disabled}
+        onPress={() => void setMode(value)}
+        className={`flex-1 gap-1 rounded-lg border p-3 ${
+          on ? 'border-brand-600 bg-brand-50' : 'border-ink-300 bg-surface'
+        } ${disabled ? 'opacity-50' : ''}`}
+      >
+        <Text className={`font-semibold ${on ? 'text-brand-700' : 'text-ink-900'}`}>{title}</Text>
+        <Text className="text-xs text-ink-500">{hint}</Text>
+      </Pressable>
+    );
+  };
+  return (
+    <View className="gap-3">
+      <Card testID="location-selected">
+        <Muted>{t.location.selected}</Muted>
+        <H2>{format(t.location.cityPincode, { city: city ?? '', pincode })}</H2>
+      </Card>
+      <H2>{t.location.howTitle}</H2>
+      <View className="flex-row gap-2">
+        {option('delivery', t.location.modeDelivery, t.location.modeDeliveryHint)}
+        {option(
+          'pickup',
+          t.location.modePickup,
+          format(t.location.modePickupHint, { city: place }),
+          noStores,
+        )}
+      </View>
+      {stores === null ? <Loading /> : null}
+      {noStores ? <Muted>{format(t.location.noStores, { city: place })}</Muted> : null}
+      {stores && stores.length > 0 ? (
+        <View testID="pickup-stores" className="gap-2">
+          <H2>{format(t.location.storesTitle, { city: place })}</H2>
+          {stores.map((s) => (
+            <Card key={s.locationId}>
+              <Text className="font-semibold text-ink-900">{s.schoolName ?? s.name}</Text>
+              <Body>{`${s.addressLine}, ${s.city} ${s.pincode}`}</Body>
+              {s.phone ? (
+                <Pressable onPress={() => void Linking.openURL(`tel:${s.phone}`)}>
+                  <Text className="text-sm text-brand-700">{`${t.cart.storePhone} ${s.phone}`}</Text>
+                </Pressable>
+              ) : null}
+            </Card>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
 
 export default function LocationScreen() {
   const loc = useLocation();
@@ -16,7 +79,7 @@ export default function LocationScreen() {
     setError(null);
     try {
       await fn();
-      router.back();
+      // Stay so the shopper can pick delivery or pickup for the new place (D-120).
     } catch (e) {
       setError(
         e instanceof LocationProblem
@@ -55,6 +118,10 @@ export default function LocationScreen() {
         disabled={pincode.length !== 6}
         onPress={() => void run('pin', () => loc.setPincode(pincode))}
       />
+      <ModeChoice />
+      {loc.pincode ? (
+        <Button title={t.mobile.common.done} variant="secondary" onPress={() => router.back()} />
+      ) : null}
     </Screen>
   );
 }

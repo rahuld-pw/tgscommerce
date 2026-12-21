@@ -972,6 +972,51 @@
         }
       }
     },
+    "/location/pickup-stores": {
+      "get": {
+        "summary": "School stores a shopper at this pincode can collect from (D-118)",
+        "tags": ["location"],
+        "parameters": [
+          {
+            "name": "pincode",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "pattern": "^[1-9]\\d{5}$" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "pincode": { "type": "string" },
+                    "stores": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/NearbyPickupStore"
+                      }
+                    }
+                  },
+                  "required": ["pincode", "stores"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/pricing/quote": {
       "post": {
         "summary": "Server-side price of cart lines at this moment, with offers, an optional coupon and the GST breakup (coupon checks are rate limited)",
@@ -1254,7 +1299,8 @@
                     "nullable": true,
                     "type": "string",
                     "pattern": "^[1-9]\\d{5}$"
-                  }
+                  },
+                  "prefer": { "type": "string", "enum": ["pickup", "delivery"] }
                 },
                 "required": ["skuId"]
               }
@@ -3872,6 +3918,28 @@
           "city",
           "pincode",
           "phone"
+        ],
+        "additionalProperties": false
+      },
+      "NearbyPickupStore": {
+        "type": "object",
+        "properties": {
+          "locationId": { "type": "string" },
+          "name": { "type": "string" },
+          "addressLine": { "type": "string" },
+          "city": { "type": "string" },
+          "pincode": { "type": "string" },
+          "phone": { "nullable": true, "type": "string" },
+          "schoolName": { "nullable": true, "type": "string" }
+        },
+        "required": [
+          "locationId",
+          "name",
+          "addressLine",
+          "city",
+          "pincode",
+          "phone",
+          "schoolName"
         ],
         "additionalProperties": false
       },
