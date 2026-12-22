@@ -8,6 +8,7 @@ import { placeholderEmoji, productHref } from '../catalog/product-card';
 import { Price } from '../catalog/price';
 import { ProductImage } from '../catalog/product-image';
 import { ArrowRightIcon, SparkIcon } from '../icons';
+import { AutoScrollList } from './auto-scroll-list';
 import { HeroSlider } from './hero-slider';
 
 const m = () => t.marketing.shop;
@@ -116,7 +117,7 @@ function Slide({ slide, first, now }: { slide: HeroSlide; first: boolean; now: D
 
 /**
  * Promoted products. Beside the slider on wide screens the list takes the slider's height and
- * scrolls inside it, so more products never make the hero taller.
+ * moves through them by itself (`AutoScrollList`), so more products never make the hero taller.
  */
 function SponsoredList({ items, beside }: { items: SponsoredCard[]; beside: boolean }) {
   return (
@@ -132,10 +133,10 @@ function SponsoredList({ items, beside }: { items: SponsoredCard[]; beside: bool
         >
           {m().sponsored}
         </p>
-        <ul
+        <AutoScrollList
           className={`relative -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1 lg:mx-0 lg:flex-col lg:px-0 ${
             beside
-              ? 'lg:min-h-0 lg:flex-1 lg:snap-y lg:overflow-x-hidden lg:overflow-y-auto lg:overscroll-contain lg:pr-1 lg:[scrollbar-width:thin]'
+              ? 'lg:min-h-0 lg:flex-1 lg:snap-y lg:overflow-x-hidden lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden'
               : 'lg:overflow-visible'
           }`}
         >
@@ -159,7 +160,7 @@ function SponsoredList({ items, beside }: { items: SponsoredCard[]; beside: bool
               </Link>
             </li>
           ))}
-        </ul>
+        </AutoScrollList>
       </div>
     </aside>
   );
