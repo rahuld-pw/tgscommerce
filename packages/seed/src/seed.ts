@@ -992,6 +992,48 @@ export async function seed({
         })
         .onConflictDoNothing();
     }
+    // The early-bird discount is an offer campaign the list owns (as saveBooklist makes it).
+    if (l.earlyBird) {
+      const campaignId = sid(`offer:booklist:${l.key}`);
+      const pct = l.earlyBird.bp / 100;
+      await db
+        .insert(schema.offerCampaigns)
+        .values({
+          id: campaignId,
+          name: `Early bird: ${l.title}`,
+          description: 'Made by the booklist (D-128); edit it on the booklist page.',
+          priority: 10,
+        })
+        .onConflictDoNothing();
+      await db
+        .insert(schema.offerTiers)
+        .values({
+          id: sid(`tier:booklist:${l.key}`),
+          campaignId,
+          startsAt: istMidnight('2026-12-01'),
+          endsAt: istMidnight(l.earlyBird.until),
+          discountType: 'percent',
+          value: l.earlyBird.bp,
+          label: `Early bird ${pct.toFixed(pct % 1 ? 1 : 0)}% off`,
+        })
+        .onConflictDoNothing();
+      for (const it of l.items) {
+        const skuId = skuIdByKey.get(it.sku);
+        if (!skuId) continue;
+        await db
+          .insert(schema.offerScopes)
+          .values({
+            id: sid(`scope:booklist:${l.key}:${it.sku}`),
+            campaignId,
+            scope: 'sku',
+            refId: skuId,
+          })
+          .onConflictDoNothing();
+      }
+      await db.execute(
+        sql`update booklists set offer_campaign_id = ${campaignId} where id = ${booklistId} and offer_campaign_id is null`,
+      );
+    }
   }
   // 15-minute pickup slots, 12 families each, at the Bengaluru North store (only if unset).
   await db.execute(sql`update locations set pickup_slot_minutes = 15, pickup_slot_capacity = 12,
