@@ -4,6 +4,8 @@ import type { Route } from 'next';
 import { notFound } from 'next/navigation';
 import { agentDrops, shipmentDetail } from '@gk/core';
 import { Badge, Card, CardTitle } from '@gk/ui';
+import { ContactButtons } from '@/components/agent/contact-buttons';
+import { ChevronLeftIcon, PinIcon, WalletIcon } from '@/components/icons';
 import {
   completeDeliveryAction,
   dispatchAction,
@@ -15,7 +17,7 @@ import { AdminForm } from '@/components/admin/admin-form';
 import { Field, Select } from '@/components/admin/fields';
 import { GpsFields } from '@/components/fulfilment/gps-fields';
 import { formatInr } from '@/lib/catalog-format';
-import { shipmentTone, telHref } from '@/lib/fulfilment-format';
+import { shipmentTone } from '@/lib/fulfilment-format';
 import { format, t } from '@/lib/i18n';
 import { orNotFound } from '@/server/admin-page';
 import { requirePanel } from '@/server/auth';
@@ -32,49 +34,59 @@ export default async function AgentDropPage({ params }: PageProps<'/agent/[shipm
   const drop = (await agentDrops(db(), user)).find((d) => d.id === v.id);
   const out = v.status === 'out_for_delivery';
   return (
-    <div className="space-y-3">
-      <Link href={'/agent' as Route} className="text-sm text-brand-700 underline">
-        ← {t.agent.back}
+    <div className="space-y-4">
+      <Link
+        href={'/agent' as Route}
+        className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline"
+      >
+        <ChevronLeftIcon className="size-4" />
+        {t.agent.back}
       </Link>
-      <div className="flex items-baseline justify-between gap-2">
-        <h1 className="text-xl font-semibold">{format(t.agent.drop, { no: v.shipmentNo })}</h1>
-        <Badge tone={shipmentTone(v.status)} data-testid="drop-status">
-          {t.orders.shipmentStatus[v.status]}
-        </Badge>
-      </div>
-      <Card className="space-y-1 text-sm">
-        <p className="font-medium">{v.customerName}</p>
-        {drop && <p>{drop.addressText}</p>}
-        <div className="flex gap-4">
-          {v.customerPhone && (
-            <a href={telHref(v.customerPhone)} className="text-brand-700 underline">
-              {t.agent.call}
-            </a>
-          )}
-          {drop?.mapUrl && (
-            <a
-              href={drop.mapUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="text-brand-700 underline"
-            >
-              {t.agent.navigate}
-            </a>
-          )}
+      <section className="overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-ink-300/60">
+        <div className="bg-gradient-to-br from-ink-900 via-accent-900 to-accent-700 px-5 py-4 text-white">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="font-display text-xl font-extrabold text-white sm:text-2xl">
+                {format(t.agent.drop, { no: v.shipmentNo })}
+              </h1>
+              <p className="mt-0.5 text-sm text-white/75">{v.customerName}</p>
+            </div>
+            <Badge tone={shipmentTone(v.status)} data-testid="drop-status">
+              {t.orders.shipmentStatus[v.status]}
+            </Badge>
+          </div>
         </div>
-        {drop && drop.collectPaise > 0 && (
-          <p className="font-medium text-warning">
-            {format(t.agent.collect, { amount: formatInr(drop.collectPaise) })}
-          </p>
-        )}
-        <ul className="pt-1">
-          {v.items.map((i) => (
-            <li key={i.id}>
-              {i.name} × {i.quantity}
-            </li>
-          ))}
-        </ul>
-      </Card>
+        <div className="space-y-3 p-4 text-sm">
+          {drop && (
+            <p className="flex items-start gap-2 text-ink-700">
+              <PinIcon className="mt-0.5 size-4 shrink-0 text-ink-500" />
+              {drop.addressText}
+            </p>
+          )}
+          {drop && drop.collectPaise > 0 && (
+            <p className="flex items-center gap-2 rounded-xl bg-warning/10 px-3 py-2 font-semibold text-warning">
+              <WalletIcon className="size-4" />
+              {format(t.agent.collect, { amount: formatInr(drop.collectPaise) })}
+            </p>
+          )}
+          <ContactButtons phone={v.customerPhone} mapUrl={drop?.mapUrl ?? null} />
+          <div className="border-t border-ink-100 pt-3">
+            <p className="mb-2 text-xs font-bold tracking-[0.12em] text-ink-500 uppercase">
+              {t.agent.items}
+            </p>
+            <ul className="divide-y divide-ink-100 rounded-2xl bg-canvas ring-1 ring-ink-300/50">
+              {v.items.map((i) => (
+                <li key={i.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                  <span className="min-w-0 font-medium text-ink-900">{i.name}</span>
+                  <span className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-xs font-bold tabular-nums ring-1 ring-ink-300/60">
+                    × {i.quantity}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
 
       {v.next.includes('out_for_delivery') && (
         <AdminForm action={dispatchAction} submitLabel={t.agent.start}>

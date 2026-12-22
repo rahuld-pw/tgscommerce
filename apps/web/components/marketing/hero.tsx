@@ -93,6 +93,25 @@ function Slide({ slide, first, now }: { slide: HeroSlide; first: boolean; now: D
               <ArrowRightIcon className="size-4" />
             </Link>
           </div>
+          {slide.product && (
+            // Phones: the slide's product as a compact strip (the large card needs md+).
+            <Link
+              href={productHref(slide.product)}
+              className="flex max-w-sm items-center gap-3 rounded-2xl bg-white/95 p-2 pr-3 text-ink-900 shadow-lg ring-1 ring-black/5 md:hidden"
+              data-testid="hero-product-compact"
+            >
+              <Thumb card={slide.product} size="size-14 shrink-0" />
+              <span className="min-w-0 flex-1">
+                <span className="line-clamp-1 text-sm font-semibold">{slide.product.name}</span>
+                <Price
+                  pricePaise={slide.product.pricePaise}
+                  mrpPaise={slide.product.mrpPaise}
+                  offer={slide.product.offer}
+                />
+              </span>
+              <ArrowRightIcon className="size-4 shrink-0 text-ink-500" />
+            </Link>
+          )}
         </div>
         {slide.product && (
           <Link

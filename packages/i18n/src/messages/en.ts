@@ -1049,6 +1049,10 @@ export const en = {
   },
   agent: {
     dashboard: "Today's deliveries",
+    stats: { drops: 'To deliver', out: 'Out for delivery', cash: 'Cash to collect' },
+    doneToday: 'Done today',
+    itemCount: { one: '1 item', other: '{n} items' },
+    items: 'Items',
     none: 'No drops assigned to you right now.',
     drop: 'Drop {no}',
     call: 'Call',
@@ -1670,6 +1674,7 @@ export const en = {
       stock: 'Stock',
       system: 'System',
       desk: 'Desk',
+      today: 'Today',
       locations: 'Locations',
     },
     table: {
