@@ -1544,6 +1544,8 @@ export const en = {
     saved: 'Your choices are saved.',
   },
   marketing: {
+    waitsForOffer: 'Waits for its offer (from {from})',
+    offerNotRunning: 'Hidden: its offer is not running',
     title: 'Marketing',
     intro: 'Hero slider, promoted products and pop-ups on the shop.',
     slides: 'Hero slides',

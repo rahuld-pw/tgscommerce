@@ -57,13 +57,48 @@ async function assertProduct(tx: Executor, id: string | null | undefined) {
   if (!p) throw notFound('product');
 }
 
-export async function adminHeroSlides(ctx: AdminContext) {
-  return adminTx(ctx, 'marketing.write', (tx) =>
-    tx
+/**
+ * Hero slides for the admin list. A slide linked to an offer only shows while that offer runs
+ * (see `homeMarketing`), so each row says whether its offer is running now and, if not, when
+ * its next tier starts (`null` when it never will).
+ */
+export async function adminHeroSlides(ctx: AdminContext, now: Date = new Date()) {
+  return adminTx(ctx, 'marketing.write', async (tx) => {
+    const rows = await tx
       .select()
       .from(schema.heroSlides)
-      .orderBy(schema.heroSlides.sort, schema.heroSlides.createdAt),
-  );
+      .orderBy(schema.heroSlides.sort, schema.heroSlides.createdAt);
+    const ids = [...new Set(rows.map((r) => r.offerCampaignId).filter(Boolean))] as string[];
+    const at = now.toISOString();
+    const states = ids.length
+      ? ((await tx.execute(sql`
+          select c.id,
+            c.active and bool_or(t.starts_at <= ${at}::timestamptz
+              and (t.ends_at is null or t.ends_at > ${at}::timestamptz)) as running,
+            case when c.active then min(t.starts_at) filter (where t.starts_at > ${at}::timestamptz) end
+              as next_start
+          from offer_campaigns c left join offer_tiers t on t.campaign_id = c.id
+          where c.id = any(${uuidArray(ids)})
+          group by c.id, c.active`)) as unknown as {
+          id: string;
+          running: boolean | null;
+          next_start: Date | string | null;
+        }[])
+      : [];
+    const by = new Map(states.map((x) => [x.id, x]));
+    return rows.map((r) => {
+      const st = r.offerCampaignId ? by.get(r.offerCampaignId) : undefined;
+      return {
+        ...r,
+        offer: r.offerCampaignId
+          ? {
+              running: !!st?.running,
+              nextStart: st?.next_start ? new Date(st.next_start) : null,
+            }
+          : null,
+      };
+    });
+  });
 }
 
 export async function saveHeroSlide(ctx: AdminContext, input: HeroSlideInput) {

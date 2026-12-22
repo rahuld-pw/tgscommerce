@@ -114,37 +114,53 @@ function Slide({ slide, first, now }: { slide: HeroSlide; first: boolean; now: D
   );
 }
 
-function SponsoredList({ items }: { items: SponsoredCard[] }) {
+/**
+ * Promoted products. Beside the slider on wide screens the list takes the slider's height and
+ * scrolls inside it, so more products never make the hero taller.
+ */
+function SponsoredList({ items, beside }: { items: SponsoredCard[]; beside: boolean }) {
   return (
-    <aside aria-labelledby="sponsored-title" data-testid="sponsored" className="min-w-0">
-      <p
-        id="sponsored-title"
-        className="mb-2.5 flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-ink-500 uppercase"
-      >
-        {m().sponsored}
-      </p>
-      <ul className="relative -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
-        {items.slice(0, 4).map((c) => (
-          <li key={c.id} className="w-[16.5rem] shrink-0 snap-start lg:w-auto">
-            <Link
-              href={productHref(c)}
-              className="group flex h-full items-center gap-3 rounded-2xl border border-ink-300/70 bg-white p-2.5 shadow-[var(--shadow-card)] transition hover:border-brand-300 hover:shadow-[var(--shadow-lift)]"
-              data-testid="sponsored-card"
-            >
-              <Thumb card={c} size="size-[4.5rem]" />
-              <span className="min-w-0 flex-1 space-y-0.5">
-                <span className="block text-[10px] font-bold tracking-wider text-ink-500 uppercase">
-                  {c.sponsor ? format(m().sponsoredBy, { name: c.sponsor }) : m().sponsored}
+    <aside
+      aria-labelledby="sponsored-title"
+      data-testid="sponsored"
+      className={`min-w-0 ${beside ? 'lg:relative' : ''}`}
+    >
+      <div className={beside ? 'lg:absolute lg:inset-0 lg:flex lg:flex-col' : ''}>
+        <p
+          id="sponsored-title"
+          className="mb-2.5 flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-ink-500 uppercase"
+        >
+          {m().sponsored}
+        </p>
+        <ul
+          className={`relative -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1 lg:mx-0 lg:flex-col lg:px-0 ${
+            beside
+              ? 'lg:min-h-0 lg:flex-1 lg:snap-y lg:overflow-x-hidden lg:overflow-y-auto lg:overscroll-contain lg:pr-1 lg:[scrollbar-width:thin]'
+              : 'lg:overflow-visible'
+          }`}
+        >
+          {items.map((c) => (
+            <li key={c.id} className="w-[16.5rem] shrink-0 snap-start lg:w-auto">
+              <Link
+                href={productHref(c)}
+                className="group flex h-full items-center gap-3 rounded-2xl border border-ink-300/70 bg-white p-2.5 shadow-[var(--shadow-card)] transition hover:border-brand-300 hover:shadow-[var(--shadow-lift)]"
+                data-testid="sponsored-card"
+              >
+                <Thumb card={c} size="size-[4.5rem]" />
+                <span className="min-w-0 flex-1 space-y-0.5">
+                  <span className="block text-[10px] font-bold tracking-wider text-ink-500 uppercase">
+                    {c.sponsor ? format(m().sponsoredBy, { name: c.sponsor }) : m().sponsored}
+                  </span>
+                  <span className="line-clamp-2 text-sm leading-snug font-semibold text-ink-900 group-hover:text-brand-700">
+                    {c.name}
+                  </span>
+                  <Price pricePaise={c.pricePaise} mrpPaise={c.mrpPaise} offer={c.offer} />
                 </span>
-                <span className="line-clamp-2 text-sm leading-snug font-semibold text-ink-900 group-hover:text-brand-700">
-                  {c.name}
-                </span>
-                <Price pricePaise={c.pricePaise} mrpPaise={c.mrpPaise} offer={c.offer} />
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
     </aside>
   );
 }
@@ -180,7 +196,7 @@ export function MarketingHero({
           ))}
         </HeroSlider>
       )}
-      {sponsored.length > 0 && <SponsoredList items={sponsored} />}
+      {sponsored.length > 0 && <SponsoredList items={sponsored} beside={slides.length > 0} />}
     </div>
   );
 }

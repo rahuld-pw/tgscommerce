@@ -7,7 +7,7 @@ import { deleteMarketingAction, saveSponsoredAction } from '@/app/admin/marketin
 import { AdminForm } from '@/components/admin/admin-form';
 import { Field, Select } from '@/components/admin/fields';
 import { marketingState } from '@/components/marketing/admin-fields';
-import { t } from '@/lib/i18n';
+import { format, t } from '@/lib/i18n';
 import { pageAdmin } from '@/server/admin-page';
 import { storage } from '@/server/services';
 
@@ -59,7 +59,17 @@ export default async function MarketingPage() {
             </thead>
             <tbody>
               {slides.map((r) => {
-                const st = marketingState(r, now);
+                const base = marketingState(r, now);
+                // A live slide linked to an offer stays hidden until that offer runs.
+                const st =
+                  base.tone === 'success' && r.offer && !r.offer.running
+                    ? {
+                        tone: r.offer.nextStart ? ('info' as const) : ('warning' as const),
+                        label: r.offer.nextStart
+                          ? format(m.waitsForOffer, { from: istText(r.offer.nextStart) })
+                          : m.offerNotRunning,
+                      }
+                    : base;
                 return (
                   <tr key={r.id}>
                     <td>
