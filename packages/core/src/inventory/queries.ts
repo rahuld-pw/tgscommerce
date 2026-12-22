@@ -93,7 +93,7 @@ export async function locationStock(
   const pageSize = Math.min(opts.pageSize ?? 50, 200);
   const page = Math.max(opts.page ?? 1, 1);
   const q = opts.q?.trim();
-  const where: SQL[] = [sql`(k.sku_id is null or k.stock_mode = 'preassembled')`];
+  const where: SQL[] = [sql`(k.sku_id is null or k.stock_mode <> 'virtual')`];
   if (q) {
     const like = `%${q.replace(/[%_\\]/g, '\\$&')}%`;
     where.push(sql`(s.sku_code ilike ${like} or p.name ilike ${like} or s.title ilike ${like})`);
@@ -189,7 +189,7 @@ export async function skuStockDetail(ctx: AdminContext, locationId: string, skuI
         left join ${schema.kits} k on k.sku_id = s.id
         left join ${schema.inventoryLevels} l on l.sku_id = s.id and l.location_id = ${locationId}
         left join ${schema.skuLocationCosts} c on c.sku_id = s.id and c.location_id = ${locationId}
-        where s.id = ${skuId} and (k.sku_id is null or k.stock_mode = 'preassembled')`),
+        where s.id = ${skuId} and (k.sku_id is null or k.stock_mode <> 'virtual')`),
     );
     return row;
   });

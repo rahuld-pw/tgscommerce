@@ -28,6 +28,40 @@ export const hsnSchema = z
   .trim()
   .regex(/^\d{4,8}$/, { message: 'invalid_hsn' });
 
+// ------------------------------------------------------------------ catalogue lists (D-123)
+
+/** Admin-managed lists that products and kits are tagged with, in the order filters show them. */
+export const CATALOG_TERM_KINDS = [
+  'board',
+  'stream',
+  'subject',
+  'medium',
+  'publisher',
+  'section',
+] as const;
+export type CatalogTermKind = (typeof CATALOG_TERM_KINDS)[number];
+
+export const catalogTermInputSchema = z.object({
+  id: uuidSchema.optional(),
+  kind: z.enum(CATALOG_TERM_KINDS),
+  name: text(80),
+  slug: slugSchema,
+  sort: z.number().int().min(-1000).max(1000).default(0),
+  active: z.boolean().default(true),
+});
+export type CatalogTermInput = z.input<typeof catalogTermInputSchema>;
+
+const termIdsSchema = z.array(uuidSchema).max(60).optional();
+
+/** ISBN-10 or ISBN-13; spaces and hyphens are dropped. Empty means none. */
+export const isbnSchema = z
+  .string()
+  .trim()
+  .transform((v) => v.replace(/[\s-]/g, '').toUpperCase())
+  .refine((v) => v === '' || /^(\d{9}[\dX]|\d{13})$/.test(v), { message: 'invalid_isbn' })
+  .transform((v) => (v === '' ? null : v))
+  .nullish();
+
 // ------------------------------------------------------------------ admin inputs
 
 export const categoryInputSchema = z.object({
@@ -55,6 +89,15 @@ export const productInputSchema = z.object({
   board: optionalText(40),
   subject: optionalText(80),
   language: optionalText(40),
+  author: optionalText(160),
+  isbn: isbnSchema,
+  edition: optionalText(60),
+  /**
+   * Board, stream, subject, medium, publisher and section tags (D-123). When given, they replace
+   * the product's tags and the board / subject / language text is derived from them; when left
+   * out (CSV import), that text is matched to tags instead.
+   */
+  termIds: termIdsSchema,
   hsnCode: hsnSchema,
   gstRateBp: gstRateBpSchema,
   openBoxDefault: z.boolean().default(false),
@@ -113,7 +156,12 @@ export const kitInputSchema = z
       .trim()
       .regex(/^\d{4}-\d{2}$/, { message: 'invalid_academic_year' })
       .nullish(),
-    stockMode: z.enum(['virtual', 'preassembled']),
+    /** virtual: built from component stock; preassembled: built in advance from components;
+     * packed: bought ready-made, own stock, no components (D-124). */
+    stockMode: z.enum(['virtual', 'preassembled', 'packed']),
+    /** What a packed kit holds, one line each, shown on the kit page. */
+    contents: z.array(text(160)).max(100).default([]),
+    termIds: termIdsSchema,
     pricingMode: z.enum(['fixed', 'components_minus_discount']),
     /** Fixed price (fixed mode). */
     fixedPricePaise: paiseSchema.nullish(),
@@ -130,8 +178,20 @@ export const kitInputSchema = z
           optional: z.boolean().default(false),
         }),
       )
-      .min(1)
-      .max(100),
+      .max(100)
+      .default([]),
+  })
+  .refine((k) => k.stockMode === 'packed' || k.components.length > 0, {
+    message: 'components_required',
+    path: ['components'],
+  })
+  .refine((k) => k.stockMode !== 'packed' || k.components.length === 0, {
+    message: 'packed_kit_has_no_components',
+    path: ['components'],
+  })
+  .refine((k) => k.stockMode !== 'packed' || k.pricingMode === 'fixed', {
+    message: 'packed_kit_fixed_price',
+    path: ['pricingMode'],
   })
   .refine((k) => k.pricingMode !== 'fixed' || k.fixedPricePaise != null, {
     message: 'fixed_price_required',
@@ -249,6 +309,12 @@ export const productListQuerySchema = z.object({
   category: slugSchema.optional(),
   school: slugSchema.optional(),
   grade: intParam.min(-2).max(12).optional(),
+  board: slugSchema.optional(),
+  stream: slugSchema.optional(),
+  subject: slugSchema.optional(),
+  medium: slugSchema.optional(),
+  publisher: slugSchema.optional(),
+  section: slugSchema.optional(),
   minPrice: intParam.min(0).optional(),
   maxPrice: intParam.min(0).optional(),
   mode: z.enum(['pickup', 'delivery']).optional(),

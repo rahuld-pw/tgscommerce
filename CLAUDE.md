@@ -199,3 +199,11 @@ Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 5
 - D-122: settings key `site_brand` (`siteBrandSchema` in `packages/validators/src/content.ts`); `getSiteBrand` / `saveSiteBrand` / `checkLogo` in `packages/core/src/content/brand.ts` (`content.write`, logo bytes in the DB, ≤ 256 KB, PNG/JPEG/WebP). Web: `siteBrand()` / `savedBrand()` (`server/brand.ts`, cached 30 s; call `brandChanged()` after writes), logo route `/brand/logo?v=`, `BrandMark` / `DefaultMark` (`components/panel/brand-mark.tsx`). Use `siteBrand().name` instead of `t.app.name` in UI. REST `GET /api/v1/site/brand`; app `useBrand()` / `BrandTitle`.
 - Icons: favicon `app/icon.png`, `public/icons/*`, `apps/mobile/assets/*` are rendered from the `DefaultMark` drawing; bump `VERSION` in `public/sw.js` when they change.
 - E2E: `e2e/branding.spec.ts` (desktop only).
+
+## How things are wired (catalogue lists, book fields, packed kits)
+
+- Lists (D-123): `catalog_terms` (kinds `board`, `stream`, `subject`, `medium`, `publisher`, `section`; `CATALOG_TERM_KINDS` in `@gk/validators`) + `product_terms`. Services in `packages/core/src/catalog/terms.ts` (`saveTerm`, `deleteTerm`, `listTerms`, `termFacets`, `replaceProductTerms`, `syncTextTerms`; `catalog.write`, audited). Product/kit inputs take `termIds` (form) or, from CSV, the board/subject/language text; that text is always re-derived from the tags. Classes stay grades −2…12.
+- Filters: `ListFilters.terms` (`{kind: slug}`); query params `board, stream, subject, medium, publisher, section`. Web `catalogFacets()` in `server/categories.ts` (30 s cache; call `catalogListsChanged()` after catalogue writes) → `Listing facets`. REST `GET /api/v1/catalog/filters`. App: filter chips in `components/product-list.tsx`, details via `lib/facts.ts`.
+- Admin: `/admin/lists` (actions `app/admin/lists-actions.ts`), `TermPicker` on product and kit forms; book fields `author`, `isbn`, `edition`. Product pages use `ProductFacts` (tags link to `/search?<kind>=<slug>`).
+- Packed kits (D-124): `kits.stock_mode = 'packed'`, no components, own stock (ledger kind `standard`), fixed price, `kits.contents` lines; `KitConfigurator contents`. Seed: Class 11 books with streams, `kit-blr-north-11-pcm-lab`.
+- E2E: `e2e/academic.spec.ts`.

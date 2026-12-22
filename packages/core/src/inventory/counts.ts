@@ -68,7 +68,7 @@ export async function startCount(ctx: AdminContext, raw: CountStartInput) {
       join ${schema.products} p on p.id = s.product_id
       left join ${schema.kits} k on k.sku_id = s.id
       where l.location_id = ${input.locationId}
-        and (k.sku_id is null or k.stock_mode = 'preassembled')
+        and (k.sku_id is null or k.stock_mode <> 'virtual')
         and (s.active or l.on_hand <> 0)
         and ${categoryFilter}`);
     await audit({

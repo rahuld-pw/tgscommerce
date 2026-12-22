@@ -533,6 +533,51 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/catalog/filters': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Board, stream, subject, medium, publisher and section filter values */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CatalogFilters'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/products': {
     parameters: {
       query?: never;
@@ -548,6 +593,12 @@ export type paths = {
           category?: string;
           school?: string;
           grade?: number;
+          board?: string;
+          stream?: string;
+          subject?: string;
+          medium?: string;
+          publisher?: string;
+          section?: string;
           minPrice?: number;
           maxPrice?: number;
           mode?: 'pickup' | 'delivery';
@@ -3346,6 +3397,23 @@ export type components = {
       mrpPaise: number;
       offer: components['schemas']['OfferBadge'] | null;
     };
+    CatalogTermRef: {
+      /** @enum {string} */
+      kind: 'board' | 'stream' | 'subject' | 'medium' | 'publisher' | 'section';
+      name: string;
+      slug: string;
+    };
+    CatalogFilters: {
+      facets: {
+        /** @enum {string} */
+        kind: 'board' | 'stream' | 'subject' | 'medium' | 'publisher' | 'section';
+        terms: {
+          name: string;
+          slug: string;
+          count: number;
+        }[];
+      }[];
+    };
     ProductDetail: {
       id: string;
       slug: string;
@@ -3357,6 +3425,10 @@ export type components = {
       board: string | null;
       subject: string | null;
       language: string | null;
+      author: string | null;
+      isbn: string | null;
+      edition: string | null;
+      terms: components['schemas']['CatalogTermRef'][];
       category: {
         id: string;
         name: string;
@@ -3393,6 +3465,10 @@ export type components = {
       board: string | null;
       subject: string | null;
       language: string | null;
+      author: string | null;
+      isbn: string | null;
+      edition: string | null;
+      terms: components['schemas']['CatalogTermRef'][];
       category: {
         id: string;
         name: string;
@@ -3415,7 +3491,7 @@ export type components = {
       kit: {
         skuId: string;
         /** @enum {string} */
-        stockMode: 'virtual' | 'preassembled';
+        stockMode: 'virtual' | 'preassembled' | 'packed';
         /** @enum {string} */
         pricingMode: 'fixed' | 'components_minus_discount';
         school: {
@@ -3435,6 +3511,7 @@ export type components = {
           unitPricePaise: number;
           unitMrpPaise: number;
         }[];
+        contents: string[];
       };
     };
     KitResponse: {

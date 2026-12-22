@@ -11,6 +11,8 @@ import {
 import { notFound } from '../errors';
 import { postgresSearch, type SearchProvider } from './search';
 import { type OfferBadge, offerPrices, toBadge } from '../pricing/quote';
+import type { CatalogTermKind } from '@gk/validators';
+import { productTermsOf } from './terms';
 
 // ---------------------------------------------------------------- categories
 
@@ -65,6 +67,8 @@ export interface ListFilters {
   categorySlug?: string;
   schoolSlug?: string;
   grade?: number;
+  /** Catalogue list filters (D-123): slug per kind; a product must carry every one given. */
+  terms?: Partial<Record<CatalogTermKind, string>>;
   minPricePaise?: number;
   maxPricePaise?: number;
   mode?: 'pickup' | 'delivery';
@@ -147,6 +151,11 @@ export async function listProducts(
     conditions.push(
       sql`exists (select 1 from product_grades pg where pg.product_id = p.id and pg.grade = ${filters.grade})`,
     );
+  }
+  for (const [kind, slug] of Object.entries(filters.terms ?? {})) {
+    if (!slug) continue;
+    conditions.push(sql`exists (select 1 from product_terms pt join catalog_terms t on t.id = pt.term_id
+      where pt.product_id = p.id and t.active and t.kind = ${kind} and t.slug = ${slug})`);
   }
   if (filters.type) conditions.push(sql`p.type = ${filters.type}`);
 
@@ -287,6 +296,11 @@ export interface ProductDetail {
   board: string | null;
   subject: string | null;
   language: string | null;
+  author: string | null;
+  isbn: string | null;
+  edition: string | null;
+  /** Board, stream, subject, medium, publisher and section tags (D-123). */
+  terms: { kind: CatalogTermKind; name: string; slug: string }[];
   category: { id: string; name: string; slug: string };
   images: { key: string; alt: string }[];
   skus: SkuView[];
@@ -316,7 +330,7 @@ export async function getProductDetail(
     .limit(1);
   if (!p) throw notFound('product');
   const pid = p.product.id;
-  const [skus, images, grades, schools] = await Promise.all([
+  const [skus, images, grades, schools, terms] = await Promise.all([
     db
       .select()
       .from(schema.skus)
@@ -338,6 +352,7 @@ export async function getProductDetail(
       .innerJoin(schema.schools, sql`${schema.schools.id} = ${schema.productSchools.schoolId}`)
       .where(sql`${schema.productSchools.productId} = ${pid} and ${schema.schools.active}`)
       .orderBy(schema.schools.name),
+    productTermsOf(db, pid),
   ]);
   if (skus.length === 0) throw notFound('product');
   const offers = await offerPrices(
@@ -363,6 +378,10 @@ export async function getProductDetail(
     board: p.product.board,
     subject: p.product.subject,
     language: p.product.language,
+    author: p.product.author,
+    isbn: p.product.isbn,
+    edition: p.product.edition,
+    terms: terms.map(({ kind, name, slug }) => ({ kind, name, slug })),
     category: p.category,
     images: images.map((i) => ({ key: i.storageKey, alt: i.alt || p.product.name })),
     skus: skus.map((s) => ({
@@ -396,12 +415,14 @@ export interface KitComponentView {
 export interface KitDetail extends ProductDetail {
   kit: {
     skuId: string;
-    stockMode: 'virtual' | 'preassembled';
+    stockMode: 'virtual' | 'preassembled' | 'packed';
     pricingMode: 'fixed' | 'components_minus_discount';
     school: { id: string; name: string; slug: string } | null;
     grade: number | null;
     academicYear: string | null;
     components: KitComponentView[];
+    /** What a packed kit holds (it has no components). */
+    contents: string[];
   };
 }
 
@@ -449,6 +470,7 @@ export async function getKitDetail(
       grade: kit.kit.grade,
       academicYear: kit.kit.academicYear,
       components,
+      contents: kit.kit.contents,
     },
   };
 }

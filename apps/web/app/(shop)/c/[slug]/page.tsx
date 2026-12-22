@@ -7,7 +7,7 @@ import { Listing } from '@/components/catalog/listing';
 import { categoryLook } from '@/lib/category-look';
 import { format, t } from '@/lib/i18n';
 import { listingQuery, toListFilters } from '@/lib/search-params';
-import { categoryTree, menuCategories } from '@/server/categories';
+import { categoryTree, catalogFacets, menuCategories } from '@/server/categories';
 import { db } from '@/server/db';
 import { currentLocation, shopMode } from '@/server/location';
 
@@ -24,7 +24,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps<'
   if (!category) notFound();
   const loc = await currentLocation();
   const query = listingQuery(await searchParams, loc ? await shopMode() : undefined);
-  const [result, tree, menu] = await Promise.all([
+  const [result, tree, menu, facets] = await Promise.all([
     listProducts(
       db(),
       { ...toListFilters(query), categorySlug: slug },
@@ -32,6 +32,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps<'
     ),
     categoryTree(),
     menuCategories(),
+    catalogFacets(),
   ]);
   const root = tree.find((c) => category.path === c.path || category.path.startsWith(`${c.path}/`));
   const look = categoryLook(root?.slug ?? slug);
@@ -83,6 +84,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps<'
         pincode={loc?.pincode ?? null}
         categories={menu}
         currentCategory={slug}
+        facets={facets}
       />
     </div>
   );

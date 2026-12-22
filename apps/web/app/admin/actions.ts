@@ -40,6 +40,7 @@ import {
   str,
 } from '@/server/admin-action';
 import { storage } from '@/server/services';
+import { catalogListsChanged } from '@/server/categories';
 import { format, t } from '@/lib/i18n';
 
 /** The typed slug, or a free one made from the name when the field was left empty. */
@@ -82,6 +83,11 @@ function productFields(fd: FormData) {
   };
 }
 
+/** Tags from the TermPicker; undefined when the form had no picker (leave tags alone). */
+function termIdsOf(fd: FormData): string[] | undefined {
+  return fd.has('termsShown') ? list(fd, 'termIds') : undefined;
+}
+
 export async function saveProduct(_: FormState, fd: FormData): Promise<FormState> {
   let createdId: string | null = null;
   const state = await runAdmin(async (ctx) => {
@@ -91,13 +97,16 @@ export async function saveProduct(_: FormState, fd: FormData): Promise<FormState
       ...productFields(fd),
       slug: await slugFor(ctx, 'product', fd, id),
       brand: nullable(fd, 'brand'),
-      board: nullable(fd, 'board'),
-      subject: nullable(fd, 'subject'),
-      language: nullable(fd, 'language'),
+      author: nullable(fd, 'author'),
+      isbn: str(fd, 'isbn') ?? null,
+      edition: nullable(fd, 'edition'),
+      // Board / subject / language text is derived from the tags (D-123).
+      termIds: termIdsOf(fd),
       openBoxDefault: bool(fd, 'openBoxDefault'),
       grades: list(fd, 'grades').map(Number),
       schoolIds: list(fd, 'schoolIds'),
     });
+    catalogListsChanged();
     if (!id) createdId = row.id;
   });
   if (createdId) redirect(`/admin/products/${createdId}` as Route);
@@ -107,6 +116,7 @@ export async function saveProduct(_: FormState, fd: FormData): Promise<FormState
 export async function archiveProductAction(productId: string, _: FormState): Promise<FormState> {
   return runAdmin(async (ctx) => {
     await archiveProduct(ctx, productId);
+    catalogListsChanged();
     return 'Archived';
   });
 }
@@ -217,7 +227,12 @@ export async function saveKit(_: FormState, fd: FormData): Promise<FormState> {
       schoolId: nullable(fd, 'schoolId'),
       grade: str(fd, 'grade') !== undefined ? Number(str(fd, 'grade')) : null,
       academicYear: nullable(fd, 'academicYear'),
-      stockMode: (str(fd, 'stockMode') ?? 'virtual') as 'virtual',
+      stockMode: (str(fd, 'stockMode') ?? 'virtual') as 'virtual' | 'preassembled' | 'packed',
+      contents: (str(fd, 'contents') ?? '')
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean),
+      termIds: termIdsOf(fd),
       pricingMode,
       fixedPricePaise: pricingMode === 'fixed' ? (paise(fd, 'fixedPrice') ?? null) : null,
       mrpPaise: paise(fd, 'mrp') ?? null,
@@ -237,6 +252,7 @@ export async function saveKit(_: FormState, fd: FormData): Promise<FormState> {
         optional: l.optional,
       })),
     });
+    catalogListsChanged();
     if (!productId) createdId = result.productId;
     return `Saved — kit price ${(result.pricePaise / 100).toFixed(2)}`;
   });

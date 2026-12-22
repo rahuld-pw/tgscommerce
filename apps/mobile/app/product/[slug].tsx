@@ -22,6 +22,7 @@ import {
 import { api, call, errorText } from '../../lib/api';
 import { mediaUrl } from '../../lib/config';
 import { t } from '../../lib/i18n';
+import { factRows } from '../../lib/facts';
 import { useLocation } from '../../lib/location';
 import { useLoad } from '../../lib/use-load';
 import { refreshCartQuantities } from '../../lib/cart-quantities';
@@ -157,13 +158,9 @@ export default function Product() {
       ) : null}
       <Card>
         <H2>{t.catalog.details}</H2>
-        {product.brand ? <Row label={t.catalog.brand} value={product.brand} /> : null}
-        {product.board ? <Row label={t.catalog.board} value={product.board} /> : null}
-        {product.subject ? <Row label={t.catalog.subject} value={product.subject} /> : null}
-        {product.language ? <Row label={t.catalog.language} value={product.language} /> : null}
-        {product.grades.length ? (
-          <Row label={t.catalog.classes} value={product.grades.join(', ')} />
-        ) : null}
+        {factRows(product).map(([label, value]) => (
+          <Row key={label} label={label} value={value} />
+        ))}
         {product.schools.length ? (
           <Row label={t.catalog.schools} value={product.schools.map((s) => s.name).join(', ')} />
         ) : null}

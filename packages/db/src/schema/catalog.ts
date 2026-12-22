@@ -51,6 +51,10 @@ export const products = pgTable(
     board: text('board'),
     subject: text('subject'),
     language: text('language'),
+    /** Book details (D-123); null for non-books. */
+    author: text('author'),
+    isbn: text('isbn'),
+    edition: text('edition'),
     hsnCode: text('hsn_code').notNull(),
     /** GST rate in basis points (500 = 5%). */
     gstRateBp: integer('gst_rate_bp').notNull(),
@@ -59,7 +63,7 @@ export const products = pgTable(
     searchVector: tsvector('search_vector').generatedAlwaysAs(
       (): SQL => sql`
         setweight(to_tsvector('simple', coalesce(${products.name}, '')), 'A') ||
-        setweight(to_tsvector('simple', coalesce(${products.brand}, '') || ' ' || coalesce(${products.subject}, '')), 'B') ||
+        setweight(to_tsvector('simple', coalesce(${products.brand}, '') || ' ' || coalesce(${products.subject}, '') || ' ' || coalesce(${products.author}, '') || ' ' || coalesce(${products.isbn}, '')), 'B') ||
         setweight(to_tsvector('simple', coalesce(${products.description}, '')), 'C')`,
     ),
     ...timestamps(),
@@ -164,6 +168,11 @@ export const kits = pgTable(
     schoolId: uuid('school_id').references(() => schools.id),
     grade: smallint('grade'),
     academicYear: text('academic_year'),
+    /** What a packed kit holds, one line each, for the kit page (packed kits have no components). */
+    contents: text('contents')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     ...timestamps(),
   },
   (t) => [
@@ -223,5 +232,53 @@ export const productRelations = pgTable(
     index('product_relations_related_idx').on(t.relatedProductId),
     check('product_relations_kind', sql`${t.kind} in ('cross_sell', 'related')`),
     check('product_relations_not_self', sql`${t.productId} <> ${t.relatedProductId}`),
+  ],
+);
+
+/** Kinds of admin-managed catalogue lists that products and kits are tagged with (D-123). */
+export const CATALOG_TERM_KINDS = [
+  'board',
+  'stream',
+  'subject',
+  'medium',
+  'publisher',
+  'section',
+] as const;
+export type CatalogTermKind = (typeof CATALOG_TERM_KINDS)[number];
+
+/** Boards, streams, subjects, mediums, publishers and class sections, managed in the admin. */
+export const catalogTerms = pgTable(
+  'catalog_terms',
+  {
+    id: id(),
+    kind: text('kind', { enum: CATALOG_TERM_KINDS }).notNull(),
+    name: text('name').notNull(),
+    slug: text('slug').notNull(),
+    sort: integer('sort').notNull().default(0),
+    active: boolean('active').notNull().default(true),
+    ...timestamps(),
+  },
+  (t) => [
+    uniqueIndex('catalog_terms_kind_slug').on(t.kind, t.slug),
+    check(
+      'catalog_terms_kind',
+      sql`${t.kind} in ('board', 'stream', 'subject', 'medium', 'publisher', 'section')`,
+    ),
+  ],
+);
+
+export const productTerms = pgTable(
+  'product_terms',
+  {
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    termId: uuid('term_id')
+      .notNull()
+      .references(() => catalogTerms.id, { onDelete: 'cascade' }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.productId, t.termId] }),
+    index('product_terms_term_idx').on(t.termId),
   ],
 );

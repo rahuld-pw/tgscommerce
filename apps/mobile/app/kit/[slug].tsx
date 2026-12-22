@@ -115,7 +115,20 @@ export default function Kit() {
       ) : null}
       <Card>
         <H2>{t.catalog.kitContents}</H2>
-        <Muted>{t.catalog.removeHint}</Muted>
+        {kit.kit.components.length === 0 ? (
+          // A packed kit (D-124): one boxed item with a plain list of what is inside.
+          <>
+            <Muted>{t.catalog.packedKit}</Muted>
+            {kit.kit.contents.map((line, i) => (
+              <View key={i} className="flex-row items-center gap-3 py-2">
+                <Text className="text-lg">✓</Text>
+                <Text className="flex-1 text-sm text-ink-900">{line}</Text>
+              </View>
+            ))}
+          </>
+        ) : kit.kit.components.some((c) => c.optional) ? (
+          <Muted>{t.catalog.removeHint}</Muted>
+        ) : null}
         {kit.kit.components.map((c) => {
           const on = !removed.includes(c.componentSkuId);
           return (

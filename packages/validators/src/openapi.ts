@@ -198,6 +198,13 @@ const paths: Record<string, Record<string, Op>> = {
       response: z.object({ categories: z.array(v.categoryNodeSchema) }),
     },
   },
+  '/catalog/filters': {
+    get: {
+      summary: 'Board, stream, subject, medium, publisher and section filter values',
+      tags: ['catalog'],
+      response: v.catalogFiltersResponseSchema,
+    },
+  },
   '/products': {
     get: {
       summary: 'List / search products (filtered to the pincode when known)',

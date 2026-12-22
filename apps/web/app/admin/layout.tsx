@@ -33,6 +33,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         { href: '/admin/kits', label: t.admin.kits, icon: 'kit' },
         { href: '/admin/categories', label: t.admin.categories, icon: 'layers' },
         { href: '/admin/schools', label: t.admin.schools, icon: 'school' },
+        { href: '/admin/lists', label: t.admin.lists, icon: 'list' },
       ],
     },
     {

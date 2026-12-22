@@ -1,3 +1,4 @@
+import type { CatalogTerm } from '../catalog/terms';
 import { getTableColumns, schema, sql, withUserContext } from '@gk/db';
 import { assertCan } from '../authz';
 import { notFound } from '../errors';
@@ -78,7 +79,7 @@ export async function adminProduct(ctx: AdminContext, id: string) {
       .from(schema.products)
       .where(sql`${schema.products.id} = ${id}`);
     if (!product) throw notFound('product');
-    const [skus, grades, schools, images] = await Promise.all([
+    const [skus, grades, schools, images, terms] = await Promise.all([
       tx
         .select()
         .from(schema.skus)
@@ -97,12 +98,17 @@ export async function adminProduct(ctx: AdminContext, id: string) {
         .from(schema.productImages)
         .where(sql`${schema.productImages.productId} = ${id}`)
         .orderBy(schema.productImages.sort),
+      tx
+        .select({ termId: schema.productTerms.termId })
+        .from(schema.productTerms)
+        .where(sql`${schema.productTerms.productId} = ${id}`),
     ]);
     return {
       product,
       skus,
       grades: grades.map((g) => g.grade).sort((a, b) => a - b),
       schoolIds: schools.map((s) => s.schoolId),
+      termIds: terms.map((x) => x.termId),
       images,
     };
   });
@@ -174,5 +180,17 @@ export async function adminSkuIdsByCode(ctx: AdminContext, codes: string[]) {
         )})`,
       );
     return new Map(rows.map((r) => [r.code, r.id]));
+  });
+}
+
+/** Every catalogue list entry (inactive too), with how many products carry it (D-123). */
+export async function adminTerms(ctx: AdminContext) {
+  return read(ctx, async (tx) => {
+    const rows = (await tx.execute(sql`
+      select t.id, t.kind, t.name, t.slug, t.sort, t.active,
+        (select count(*) from product_terms pt where pt.term_id = t.id)::int as products
+      from catalog_terms t
+      order by t.kind, t.sort, t.name`)) as unknown as (CatalogTerm & { products: number })[];
+    return rows;
   });
 }

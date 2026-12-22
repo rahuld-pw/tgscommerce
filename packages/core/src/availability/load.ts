@@ -51,7 +51,7 @@ async function loadMeta(
   const rows = (await db.execute<{
     id: string;
     active: boolean;
-    kit_mode: 'virtual' | 'preassembled' | null;
+    kit_mode: 'virtual' | 'preassembled' | 'packed' | null;
   }>(sql`
     select s.id, (s.active and p.status = 'active') as active, k.stock_mode as kit_mode
     from ${schema.skus} s
@@ -60,7 +60,7 @@ async function loadMeta(
     where s.id = any(${uuidArray(missing)})`)) as unknown as {
     id: string;
     active: boolean;
-    kit_mode: 'virtual' | 'preassembled' | null;
+    kit_mode: 'virtual' | 'preassembled' | 'packed' | null;
   }[];
 
   const virtualIds = rows.filter((r) => r.kit_mode === 'virtual').map((r) => r.id);

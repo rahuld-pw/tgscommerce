@@ -424,6 +424,30 @@
         }
       }
     },
+    "/catalog/filters": {
+      "get": {
+        "summary": "Board, stream, subject, medium, publisher and section filter values",
+        "tags": ["catalog"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CatalogFilters" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/products": {
       "get": {
         "summary": "List / search products (filtered to the pincode when known)",
@@ -460,6 +484,66 @@
             "in": "query",
             "required": false,
             "schema": { "type": "integer", "minimum": -2, "maximum": 12 }
+          },
+          {
+            "name": "board",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          },
+          {
+            "name": "stream",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          },
+          {
+            "name": "subject",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          },
+          {
+            "name": "medium",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          },
+          {
+            "name": "publisher",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          },
+          {
+            "name": "section",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
           },
           {
             "name": "minPrice",
@@ -3312,6 +3396,67 @@
         ],
         "additionalProperties": false
       },
+      "CatalogTermRef": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "board",
+              "stream",
+              "subject",
+              "medium",
+              "publisher",
+              "section"
+            ]
+          },
+          "name": { "type": "string" },
+          "slug": { "type": "string" }
+        },
+        "required": ["kind", "name", "slug"],
+        "additionalProperties": false
+      },
+      "CatalogFilters": {
+        "type": "object",
+        "properties": {
+          "facets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "board",
+                    "stream",
+                    "subject",
+                    "medium",
+                    "publisher",
+                    "section"
+                  ]
+                },
+                "terms": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": { "type": "string" },
+                      "slug": { "type": "string" },
+                      "count": { "type": "integer" }
+                    },
+                    "required": ["name", "slug", "count"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["kind", "terms"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["facets"],
+        "additionalProperties": false
+      },
       "ProductDetail": {
         "type": "object",
         "properties": {
@@ -3324,6 +3469,13 @@
           "board": { "nullable": true, "type": "string" },
           "subject": { "nullable": true, "type": "string" },
           "language": { "nullable": true, "type": "string" },
+          "author": { "nullable": true, "type": "string" },
+          "isbn": { "nullable": true, "type": "string" },
+          "edition": { "nullable": true, "type": "string" },
+          "terms": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/CatalogTermRef" }
+          },
           "category": {
             "type": "object",
             "properties": {
@@ -3382,6 +3534,10 @@
           "board",
           "subject",
           "language",
+          "author",
+          "isbn",
+          "edition",
+          "terms",
           "category",
           "images",
           "skus",
@@ -3416,6 +3572,13 @@
           "board": { "nullable": true, "type": "string" },
           "subject": { "nullable": true, "type": "string" },
           "language": { "nullable": true, "type": "string" },
+          "author": { "nullable": true, "type": "string" },
+          "isbn": { "nullable": true, "type": "string" },
+          "edition": { "nullable": true, "type": "string" },
+          "terms": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/CatalogTermRef" }
+          },
           "category": {
             "type": "object",
             "properties": {
@@ -3469,7 +3632,7 @@
               "skuId": { "type": "string" },
               "stockMode": {
                 "type": "string",
-                "enum": ["virtual", "preassembled"]
+                "enum": ["virtual", "preassembled", "packed"]
               },
               "pricingMode": {
                 "type": "string",
@@ -3514,7 +3677,8 @@
                   ],
                   "additionalProperties": false
                 }
-              }
+              },
+              "contents": { "type": "array", "items": { "type": "string" } }
             },
             "required": [
               "skuId",
@@ -3523,7 +3687,8 @@
               "school",
               "grade",
               "academicYear",
-              "components"
+              "components",
+              "contents"
             ],
             "additionalProperties": false
           }
@@ -3538,6 +3703,10 @@
           "board",
           "subject",
           "language",
+          "author",
+          "isbn",
+          "edition",
+          "terms",
           "category",
           "images",
           "skus",

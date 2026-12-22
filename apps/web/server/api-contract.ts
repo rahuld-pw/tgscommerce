@@ -28,5 +28,6 @@ export type _DriftChecks = [
   Assert<Same<core.StockRow, z.infer<typeof v.stockRowSchema>>>,
   Assert<Same<core.InventoryLocation, z.infer<typeof v.staffLocationSchema>>>,
   Assert<Same<core.NotificationPreferences, z.infer<typeof v.notificationPreferencesSchema>>>,
+  Assert<Same<core.TermFacet[], z.infer<typeof v.catalogFiltersResponseSchema>['facets']>>,
   Assert<Same<QuoteTotals, z.infer<typeof v.cartQuoteSchema>['totals']>>,
 ];

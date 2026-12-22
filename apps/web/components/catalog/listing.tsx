@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Route } from 'next';
-import type { ListResult } from '@gk/core';
+import type { ListResult, TermFacet } from '@gk/core';
 import { Button, buttonVariants } from '@gk/ui';
 import { gradeLabel, type ProductListQuery } from '@gk/validators';
 import { categoryLook } from '@/lib/category-look';
@@ -40,6 +40,7 @@ export function Listing({
   pincode,
   categories,
   currentCategory,
+  facets = [],
 }: {
   basePath: string;
   query: Query;
@@ -48,6 +49,8 @@ export function Listing({
   /** Category tree for the sidebar; links go to /c/<slug> or, on search, ?category=. */
   categories: MenuCategory[];
   currentCategory?: string;
+  /** Board, stream, subject, medium, publisher and section values in use (D-123). */
+  facets?: TermFacet[];
 }) {
   const pages = Math.max(1, Math.ceil(result.total / result.pageSize));
   const rupees = (p: number | undefined) => (p !== undefined ? p / 100 : undefined);
@@ -58,6 +61,12 @@ export function Listing({
     mode: query.mode,
     type: query.type,
     grade: query.grade,
+    board: query.board,
+    stream: query.stream,
+    subject: query.subject,
+    medium: query.medium,
+    publisher: query.publisher,
+    section: query.section,
     minPrice: rupees(query.minPrice),
     maxPrice: rupees(query.maxPrice),
   };
@@ -99,6 +108,15 @@ export function Listing({
       label: gradeLabel(query.grade),
       href: withParams(basePath, { ...keep, grade: undefined }),
     });
+  for (const f of facets) {
+    const slug = query[f.kind];
+    if (!slug) continue;
+    const term = f.terms.find((x) => x.slug === slug);
+    active.push({
+      label: `${t.catalog.termKinds[f.kind]}: ${term?.name ?? slug}`,
+      href: withParams(basePath, { ...keep, [f.kind]: undefined }),
+    });
+  }
   if (keep.minPrice !== undefined || keep.maxPrice !== undefined)
     active.push({
       label: priceLabel(keep.minPrice, keep.maxPrice),
@@ -250,6 +268,35 @@ export function Listing({
                 ))}
               </select>
             </div>
+
+            {facets.map((f) => {
+              const value = query[f.kind];
+              // A value from the URL that no active product carries still shows, so it can be seen.
+              const terms =
+                value && !f.terms.some((x) => x.slug === value)
+                  ? [...f.terms, { name: value, slug: value, count: 0 }]
+                  : f.terms;
+              return (
+                <div key={f.kind}>
+                  <label htmlFor={`filter-${f.kind}`} className={heading + ' block'}>
+                    {t.catalog.termKinds[f.kind]}
+                  </label>
+                  <select
+                    id={`filter-${f.kind}`}
+                    name={f.kind}
+                    defaultValue={value ?? ''}
+                    className={`gk-select ${field}`}
+                  >
+                    <option value="">{t.catalog.anyTerm}</option>
+                    {terms.map((x) => (
+                      <option key={x.slug} value={x.slug}>
+                        {x.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              );
+            })}
 
             <fieldset>
               <legend className={heading}>{t.catalog.priceRange}</legend>

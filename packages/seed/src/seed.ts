@@ -4,7 +4,7 @@ import { type Database, eq, schema, sql } from '@gk/db';
 import { NOTIFICATION_TEMPLATES } from '@gk/i18n';
 import { logger } from '@gk/logger';
 import type { AppRole } from '@gk/validators';
-import { categories, kits, products } from './data/catalog';
+import { catalogTerms, categories, kits, products } from './data/catalog';
 import { locations, pickupHours, pincodes } from './data/geography';
 import { sid } from './ids';
 
@@ -160,6 +160,29 @@ export async function seed({
       .onConflictDoUpdate({ target: schema.categories.id, set: values });
   }
 
+  // Catalogue lists (D-123). Matched on (kind, slug): existing databases already have some.
+  for (const x of catalogTerms) {
+    await db
+      .insert(schema.catalogTerms)
+      .values({ id: sid(`term:${x.kind}:${x.slug}`), ...x, kind: x.kind as never })
+      .onConflictDoNothing();
+  }
+  const termIdByKey = new Map(
+    (await db.select().from(schema.catalogTerms)).map((x) => [`${x.kind}:${x.slug}`, x.id]),
+  );
+  const slugOf = (name: string) =>
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+  const tagProduct = async (productId: string, keys: string[]) => {
+    for (const key of keys) {
+      const termId = termIdByKey.get(key);
+      if (!termId) throw new Error(`seed: unknown catalogue term ${key}`);
+      await db.insert(schema.productTerms).values({ productId, termId }).onConflictDoNothing();
+    }
+  };
+
   const schoolIds = locations.filter((l) => l.school).map((l) => sid(l.school!.key));
   const skuIdByKey = new Map<string, string>();
   const skuPriceByKey = new Map<string, number>();
@@ -180,6 +203,9 @@ export async function seed({
       subject: p.subject ?? null,
       board: p.board ?? null,
       language: p.language ?? null,
+      author: p.author ?? null,
+      isbn: p.isbn ?? null,
+      edition: p.edition ?? null,
       hsnCode: p.hsn,
       gstRateBp: p.gstBp,
       openBoxDefault: p.openBoxDefault ?? false,
@@ -191,6 +217,12 @@ export async function seed({
     for (const g of p.grades ?? []) {
       await db.insert(schema.productGrades).values({ productId, grade: g }).onConflictDoNothing();
     }
+    await tagProduct(productId, [
+      ...(p.board ? [`board:${slugOf(p.board)}`] : []),
+      ...(p.subject ? [`subject:${slugOf(p.subject)}`] : []),
+      ...(p.language ? [`medium:${slugOf(p.language)}`] : []),
+      ...(p.tags ?? []),
+    ]);
     if (p.allSchools) {
       for (const schoolId of schoolIds)
         await db
@@ -225,12 +257,12 @@ export async function seed({
   for (const k of kits) {
     const productId = sid(`product:${k.key}`);
     const skuId = sid(`sku:${k.key}`);
-    // Mixed supply: taxed at the highest component rate (DECISIONS D-019).
-    const gst = Math.max(...k.components.map((c) => skuGstByKey.get(c.sku)!));
-    const componentsTotal = k.components.reduce(
-      (sum, c) => sum + skuPriceByKey.get(c.sku)! * c.qty,
-      0,
-    );
+    // Mixed supply: taxed at the highest component rate (DECISIONS D-019). Packed kits have
+    // no components, so they carry their own rate and MRP (D-124).
+    const gst = k.packed?.gstBp ?? Math.max(...k.components.map((c) => skuGstByKey.get(c.sku)!));
+    const componentsTotal = k.packed
+      ? rupees(k.packed.mrp)
+      : k.components.reduce((sum, c) => sum + skuPriceByKey.get(c.sku)! * c.qty, 0);
     const price =
       k.pricing.mode === 'fixed'
         ? rupees(k.pricing.price)
@@ -241,11 +273,13 @@ export async function seed({
       status: 'active' as const,
       name: k.name,
       slug: k.key,
-      description: `Everything a Class ${k.grade} student needs for the year, curated with the school.`,
+      description: k.packed
+        ? `Ready-packed practical kit for Class ${k.grade}, sealed and checked by the school.`
+        : `Everything a Class ${k.grade} student needs for the year, curated with the school.`,
       categoryId: sid('cat:kits'),
       brand: 'Gurukulam',
       board: 'CBSE',
-      hsnCode: '4901',
+      hsnCode: k.packed?.hsn ?? '4901',
       gstRateBp: gst,
       openBoxDefault: true,
     };
@@ -261,11 +295,12 @@ export async function seed({
       .insert(schema.productSchools)
       .values({ productId, schoolId: sid(k.school) })
       .onConflictDoNothing();
+    await tagProduct(productId, k.tags ?? ['board:cbse']);
     const sku = {
       id: skuId,
       productId,
       skuCode: k.key.toUpperCase(),
-      title: 'Complete kit',
+      title: k.packed ? 'Packed kit' : 'Complete kit',
       mrpPaise: componentsTotal,
       pricePaise: Math.min(price, componentsTotal),
       weightG: 0,
@@ -283,6 +318,7 @@ export async function seed({
       schoolId: sid(k.school),
       grade: k.grade,
       academicYear: '2027-28',
+      contents: k.packed?.contents ?? [],
     };
     await db
       .insert(schema.kits)
@@ -484,6 +520,59 @@ export async function seed({
         }
       }
     });
+  }
+
+  // Packed kits (D-124) are bought in ready-made: their own receipt, so databases seeded before
+  // they existed get it too.
+  for (const k of kits.filter((x) => x.packed)) {
+    for (const loc of locations.filter(
+      (l) => l.type === 'central_warehouse' || l.key === 'store-blr-north',
+    )) {
+      const receiptId = sid(`receipt:packed:${k.key}:${loc.key}`);
+      const exists = await db.query.purchaseReceipts.findFirst({
+        where: eq(schema.purchaseReceipts.id, receiptId),
+      });
+      if (exists) continue;
+      const locationId = sid(loc.key);
+      const skuId = skuIdByKey.get(k.key)!;
+      const qty = loc.type === 'central_warehouse' ? 60 : 15;
+      await db.transaction(async (tx) => {
+        await tx.insert(schema.purchaseReceipts).values({
+          id: receiptId,
+          locationId,
+          supplierName: 'Opening stock',
+          invoiceNo: `OPEN-${k.key.toUpperCase()}-${loc.code}`.slice(0, 60),
+          receivedBy: adminId,
+          notes: 'Seed packed kits',
+        });
+        await tx.insert(schema.purchaseReceiptItems).values({
+          receiptId,
+          skuId,
+          quantity: qty,
+          unitCostPaise: Math.round(rupees(k.pricing.mode === 'fixed' ? k.pricing.price : 0) * 0.7),
+        });
+        await tx
+          .insert(schema.inventoryLevels)
+          .values({ skuId, locationId, onHand: qty, reorderLevel: 5 })
+          .onConflictDoUpdate({
+            target: [schema.inventoryLevels.skuId, schema.inventoryLevels.locationId],
+            set: {
+              onHand: sql`${schema.inventoryLevels.onHand} + ${qty}`,
+              version: sql`${schema.inventoryLevels.version} + 1`,
+            },
+          });
+        await tx.insert(schema.inventoryMovements).values({
+          skuId,
+          locationId,
+          type: 'receipt',
+          qtyOnHandDelta: qty,
+          refType: 'receipt',
+          refId: receiptId,
+          actorType: 'system',
+          reason: 'opening stock',
+        });
+      });
+    }
   }
 
   // Pre-assemble 10 Class 8 kits at Mysuru (consumes component stock).

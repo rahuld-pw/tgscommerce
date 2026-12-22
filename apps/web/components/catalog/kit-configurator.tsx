@@ -12,6 +12,8 @@ type Props = {
   slug: string;
   skuId: string;
   components: KitComponentView[];
+  /** What a packed kit holds (it has no components). */
+  contents?: string[];
   initial: Pick<KitQuote, 'pricePaise' | 'mrpPaise' | 'offer'>;
   initialAvailability: ItemAvailability | undefined;
   pincode: string | null;
@@ -30,6 +32,7 @@ export function KitConfigurator({
   initialAvailability,
   pincode,
   preferPickup,
+  contents = [],
 }: Props) {
   const [removed, setRemoved] = useState<string[]>([]);
   const [quote, setQuote] = useState<
@@ -97,7 +100,28 @@ export function KitConfigurator({
           {t.catalog.kitContents}
         </h2>
         {hasOptional && <p className="mb-2 text-sm text-ink-500">{t.catalog.removeHint}</p>}
-        <ul className="divide-y divide-ink-100 rounded-md border border-ink-300">
+        {components.length === 0 && (
+          // A packed kit (D-124): sold as one boxed item, with a plain list of what is inside.
+          <div data-testid="kit-packed">
+            <p className="mb-2 text-sm text-ink-500">{t.catalog.packedKit}</p>
+            {contents.length > 0 && (
+              <ul className="divide-y divide-ink-100 rounded-md border border-ink-300">
+                {contents.map((line, i) => (
+                  <li key={i} className="flex items-center gap-3 p-3 text-sm">
+                    <span aria-hidden className="w-4 text-center text-success">
+                      ✓
+                    </span>
+                    <span className="flex-1">{line}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+        <ul
+          hidden={components.length === 0}
+          className="divide-y divide-ink-100 rounded-md border border-ink-300"
+        >
           {components.map((c) => {
             const included = !removed.includes(c.componentSkuId);
             const id = `kc-${c.componentSkuId}`;

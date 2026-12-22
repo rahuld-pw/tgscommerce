@@ -4,7 +4,6 @@ import Link from 'next/link';
 import type { Route } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { DomainError, getProductDetail, type ProductDetail, resolveAvailability } from '@gk/core';
-import { gradeLabel } from '@gk/validators';
 import { VariantPicker } from '@/components/catalog/variant-picker';
 import { t } from '@/lib/i18n';
 import { db } from '@/server/db';
@@ -13,6 +12,7 @@ import { storage } from '@/server/services';
 import { ProductImage } from '@/components/catalog/product-image';
 import { placeholderEmoji } from '@/components/catalog/product-card';
 import { ProductRecommendations } from '@/components/catalog/recommendations';
+import { ProductFacts } from '@/components/catalog/product-facts';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,13 +47,6 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
     : null;
   const bySku = Object.fromEntries((availability?.items ?? []).map((i) => [i.skuId, i]));
   const s = storage();
-  const details: [string, string | null][] = [
-    [t.catalog.brand, product.brand],
-    [t.catalog.board, product.board],
-    [t.catalog.subject, product.subject],
-    [t.catalog.language, product.language],
-    [t.catalog.classes, product.grades.length ? product.grades.map(gradeLabel).join(', ') : null],
-  ];
   return (
     <div className="space-y-8">
       <nav aria-label="Breadcrumb" className="text-sm text-ink-500">
@@ -133,16 +126,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
         </div>
         <div>
           <h2 className="mb-2 font-semibold">{t.catalog.details}</h2>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-            {details
-              .filter(([, v]) => v)
-              .map(([k, v]) => (
-                <div key={k} className="contents">
-                  <dt className="text-ink-500">{k}</dt>
-                  <dd>{v}</dd>
-                </div>
-              ))}
-          </dl>
+          <ProductFacts product={product} />
         </div>
       </section>
       <Suspense fallback={null}>

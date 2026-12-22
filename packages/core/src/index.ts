@@ -9,6 +9,7 @@ export * from './locations/resolve';
 export * from './catalog/search';
 export * from './catalog/queries';
 export * from './catalog/recommendations';
+export * from './catalog/terms';
 export { uuidArray } from './sql';
 export * from './admin/tx';
 export * from './admin/catalog';

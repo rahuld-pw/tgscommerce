@@ -78,7 +78,10 @@ export function priceKit(input: KitPricingInput): KitPrice {
     selectedMrp += c.unitMrpPaise * c.quantity;
     selectedIds.push(c.componentSkuId);
   }
-  if (selectedIds.length === 0) throw new KitConfigError('empty_kit');
+  // A packed kit (D-124) has no components: only a fixed price makes sense for it.
+  const packed = input.components.length === 0;
+  if (selectedIds.length === 0 && (!packed || input.pricingMode !== 'fixed'))
+    throw new KitConfigError('empty_kit');
 
   if (input.pricingMode === 'fixed') {
     if (input.fixedPricePaise === undefined) throw new KitConfigError('missing_fixed_price');

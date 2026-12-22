@@ -259,6 +259,7 @@ export async function loadSkus(
            (s.active and p.status = 'active') as active,
            case when k.sku_id is null then 'standard'
                 when k.stock_mode = 'virtual' then 'virtual_kit'
+                when k.stock_mode = 'packed' then 'standard'
                 else 'preassembled_kit' end as kind
     from ${schema.skus} s
     join ${schema.products} p on p.id = s.product_id

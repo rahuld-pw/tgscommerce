@@ -50,6 +50,12 @@ export interface SeedProduct {
   subject?: string;
   board?: string;
   language?: string;
+  /** Book details (D-123). */
+  author?: string;
+  isbn?: string;
+  edition?: string;
+  /** Extra tags beyond board / subject / language: `kind:slug`, e.g. `stream:science-pcm`. */
+  tags?: string[];
   grades?: number[];
   allSchools?: boolean;
   openBoxDefault?: boolean;
@@ -67,6 +73,8 @@ const book = (grade: number, subject: string, mrp: number, weightG = 350): SeedP
   subject,
   board: 'CBSE',
   language: subject === 'Hindi' ? 'Hindi' : 'English',
+  edition: '2027-28',
+  tags: ['publisher:gurukulam-press'],
   grades: [grade],
   allSchools: true,
   skus: [
@@ -89,7 +97,50 @@ const sizes = (
     weightG: weight,
   }));
 
+/** Class 11 stream books (NCERT), with author, ISBN and edition. */
+const seniorBook = (
+  key: string,
+  name: string,
+  subject: string,
+  streams: string[],
+  isbn: string,
+  mrp: number,
+): SeedProduct => ({
+  key,
+  name,
+  category: 'textbooks',
+  hsn: '4901',
+  gstBp: 0,
+  description: `NCERT ${subject} textbook for Class 11, CBSE.`,
+  subject,
+  board: 'CBSE',
+  language: 'English',
+  author: 'NCERT',
+  isbn,
+  edition: 'Reprint 2026-27',
+  tags: ['publisher:ncert', ...streams.map((x) => `stream:${x}`)],
+  grades: [11],
+  allSchools: true,
+  skus: [{ key, title: 'Paperback', mrp, price: mrp, weightG: 450 }],
+});
+
 export const products: SeedProduct[] = [
+  seniorBook(
+    'book-physics-11',
+    'Physics Part I – Class 11 (NCERT)',
+    'Physics',
+    ['science-pcm', 'science-pcb'],
+    '9788174505088',
+    225,
+  ),
+  seniorBook(
+    'book-accountancy-11',
+    'Financial Accounting Part I – Class 11 (NCERT)',
+    'Accountancy',
+    ['commerce'],
+    '9788174505644',
+    190,
+  ),
   // 12 textbooks
   ...[1, 5, 8].flatMap((g) => [
     book(g, 'Mathematics', 180 + g * 10),
@@ -322,10 +373,13 @@ export interface SeedKit {
   name: string;
   school: string;
   grade: number;
-  stockMode: 'virtual' | 'preassembled';
+  stockMode: 'virtual' | 'preassembled' | 'packed';
   pricing:
     { mode: 'fixed'; price: number } | { mode: 'components_minus_discount'; percentBp: number };
   components: { sku: string; qty: number; optional?: boolean }[];
+  /** Packed kits (D-124): no components, their own MRP, GST, contents list and tags. */
+  packed?: { mrp: number; gstBp: number; hsn: string; contents: string[] };
+  tags?: string[];
 }
 
 export const kits: SeedKit[] = [
@@ -383,4 +437,50 @@ export const kits: SeedKit[] = [
       { sku: 'atlas', qty: 1 },
     ],
   },
+  {
+    key: 'kit-blr-north-11-pcm-lab',
+    name: 'Class 11 Science (PCM) Practical Kit – Gurukulam Bengaluru North',
+    school: 'school-blr-north',
+    grade: 11,
+    stockMode: 'packed',
+    pricing: { mode: 'fixed', price: 899 },
+    components: [],
+    packed: {
+      mrp: 999,
+      gstBp: 1200,
+      hsn: '4820',
+      contents: [
+        'Physics practical record (200 pages)',
+        'Chemistry practical record (200 pages)',
+        'Graph book (A4, 40 sheets)',
+        'Lab coat (size M) and safety goggles',
+        'Scientific calculator',
+      ],
+    },
+    tags: ['board:cbse', 'stream:science-pcm', 'section:a', 'section:b'],
+  },
 ];
+
+/** Example catalogue lists (D-123); admins edit them under Catalogue → Boards and subjects. */
+export const catalogTerms: { kind: string; name: string; slug: string; sort: number }[] = [
+  ...['CBSE', 'ICSE', 'Karnataka State Board'].map((name, i) => ({ kind: 'board', name, sort: i })),
+  ...['Science (PCM)', 'Science (PCB)', 'Commerce', 'Humanities'].map((name, i) => ({
+    kind: 'stream',
+    name,
+    sort: i,
+  })),
+  ...['Mathematics', 'English', 'Science', 'Hindi', 'Physics', 'Accountancy'].map((name, i) => ({
+    kind: 'subject',
+    name,
+    sort: i,
+  })),
+  ...['English', 'Hindi', 'Kannada'].map((name, i) => ({ kind: 'medium', name, sort: i })),
+  ...['Gurukulam Press', 'NCERT'].map((name, i) => ({ kind: 'publisher', name, sort: i })),
+  ...['A', 'B', 'C', 'D'].map((name, i) => ({ kind: 'section', name, sort: i })),
+].map((x) => ({
+  ...x,
+  slug: x.name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, ''),
+}));

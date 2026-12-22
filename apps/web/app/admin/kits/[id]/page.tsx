@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { Route } from 'next';
 import { notFound } from 'next/navigation';
-import { adminCategories, adminKit, adminSchools, DomainError } from '@gk/core';
+import { adminCategories, adminKit, adminSchools, adminTerms, DomainError } from '@gk/core';
 import { Card } from '@gk/ui';
 import { archiveProductAction, saveKit } from '@/app/admin/actions';
 import { AdminForm } from '@/components/admin/admin-form';
@@ -17,7 +17,11 @@ export default async function EditKitPage({ params }: PageProps<'/admin/kits/[id
     if (e instanceof DomainError && e.status === 404) notFound();
     throw e;
   });
-  const [cats, schools] = await Promise.all([adminCategories(ctx), adminSchools(ctx)]);
+  const [cats, schools, terms] = await Promise.all([
+    adminCategories(ctx),
+    adminSchools(ctx),
+    adminTerms(ctx),
+  ]);
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-baseline gap-3">
@@ -38,6 +42,7 @@ export default async function EditKitPage({ params }: PageProps<'/admin/kits/[id
       <Card className="max-w-3xl">
         <AdminForm action={saveKit}>
           <KitForm
+            terms={terms}
             categories={cats.map((c) => ({ value: c.id, label: c.path }))}
             schools={schools.map((s) => ({ value: s.id, label: s.name }))}
             v={{
@@ -48,6 +53,7 @@ export default async function EditKitPage({ params }: PageProps<'/admin/kits/[id
               pricePaise: data.sku.pricePaise,
               kit: data.kit,
               components: data.components,
+              termIds: data.termIds,
             }}
           />
         </AdminForm>

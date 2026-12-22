@@ -139,6 +139,13 @@ describe('priceKit: validation', () => {
       }),
     ).toThrow(expect.objectContaining({ code: 'empty_kit' }));
   });
+  it('prices a packed kit (no components) at its fixed price', () => {
+    const p = priceKit({ pricingMode: 'fixed', fixedPricePaise: 125_000, components: [] });
+    expect(p).toMatchObject({ pricePaise: 125_000, mrpPaise: 125_000, selectedComponentIds: [] });
+    expect(() => priceKit({ pricingMode: 'components_minus_discount', components: [] })).toThrow(
+      expect.objectContaining({ code: 'empty_kit' }),
+    );
+  });
   it('rejects fractional paise', () => {
     expect(() =>
       priceKit({ pricingMode: 'components_minus_discount', components: [comp('a', 10.5)] }),

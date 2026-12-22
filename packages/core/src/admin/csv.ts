@@ -43,6 +43,9 @@ export const PRODUCT_COLUMNS = [
   'board',
   'subject',
   'language',
+  'author',
+  'isbn',
+  'edition',
   'hsn_code',
   'gst_rate_percent',
   'grades',
@@ -73,6 +76,7 @@ export const KIT_COLUMNS = [
   'fixed_price_inr',
   'discount_type',
   'discount_value',
+  'contents',
   'component_sku_code',
   'component_qty',
   'component_optional',
@@ -291,7 +295,7 @@ async function attempt(tx: Tx, errors: RowError[], line: number, fn: (tx: Tx) =>
 export async function exportProductsCsv(db: Executor): Promise<string> {
   const rows = (await db.execute(sql`
     select p.slug as product_slug, p.name as product_name, c.slug as category_slug, p.status, p.description,
-      p.brand, p.board, p.subject, p.language, p.hsn_code, p.gst_rate_bp,
+      p.brand, p.board, p.subject, p.language, p.author, p.isbn, p.edition, p.hsn_code, p.gst_rate_bp,
       (select string_agg(case g.grade when -2 then 'Nursery' when -1 then 'LKG' when 0 then 'UKG' else g.grade::text end, ';' order by g.grade)
         from product_grades g where g.product_id = p.id) as grades,
       (select string_agg(sc.slug, ';' order by sc.slug) from product_schools ps join schools sc on sc.id = ps.school_id where ps.product_id = p.id) as school_slugs,
@@ -365,6 +369,9 @@ export async function importProductsCsv(
       board: c.board,
       subject: c.subject,
       language: c.language,
+      author: c.author,
+      isbn: c.isbn,
+      edition: c.edition,
       hsnCode: c.hsn_code,
       gstRateBp: gst,
       grades,
@@ -619,11 +626,11 @@ export async function exportKitsCsv(db: Executor): Promise<string> {
   const rows = (await db.execute(sql`
     select p.slug as kit_slug, p.name as kit_name, c.slug as category_slug, p.status, s.sku_code as kit_sku_code,
       p.hsn_code, p.gst_rate_bp, sc.slug as school_slug, k.grade, k.academic_year, k.stock_mode, k.pricing_mode,
-      s.price_paise, k.kit_discount_type, k.kit_discount_value,
+      s.price_paise, k.kit_discount_type, k.kit_discount_value, array_to_string(k.contents, ';') as contents,
       cs.sku_code as component_sku_code, kc.quantity as component_qty, kc.optional as component_optional
     from kits k join skus s on s.id = k.sku_id join products p on p.id = s.product_id join categories c on c.id = p.category_id
     left join schools sc on sc.id = k.school_id
-    join kit_components kc on kc.kit_sku_id = k.sku_id join skus cs on cs.id = kc.component_sku_id
+    left join kit_components kc on kc.kit_sku_id = k.sku_id left join skus cs on cs.id = kc.component_sku_id
     order by p.name, kc.sort`)) as unknown as Record<string, unknown>[];
   return toCsv(
     KIT_COLUMNS,
@@ -640,8 +647,9 @@ export async function exportKitsCsv(db: Executor): Promise<string> {
           : r.kit_discount_type === 'flat'
             ? formatRupees(Number(r.kit_discount_value))
             : '',
-      component_qty: Number(r.component_qty),
-      component_optional: Boolean(r.component_optional),
+      // Packed kits (D-124) have one row with the component columns empty.
+      component_qty: r.component_sku_code == null ? '' : Number(r.component_qty),
+      component_optional: r.component_sku_code == null ? '' : Boolean(r.component_optional),
     })),
   );
 }
@@ -660,8 +668,6 @@ export async function importKitsCsv(
     'gst_rate_percent',
     'stock_mode',
     'pricing_mode',
-    'component_sku_code',
-    'component_qty',
   ];
   const { rows, errors } = parseCsv(text, KIT_COLUMNS, required);
   type Group = {
@@ -673,6 +679,9 @@ export async function importKitsCsv(
   for (const { line, cells: c } of rows) {
     const slug = (c.kit_slug ?? '').toLowerCase();
     const g = groups.get(slug) ?? { line, cells: c, components: [] };
+    groups.set(slug, g);
+    // A packed kit's row leaves the component columns empty.
+    if (!c.component_sku_code?.trim()) continue;
     const qty = cell(errors, line, 'component_qty', () => {
       const n = Number(c.component_qty);
       if (!Number.isInteger(n) || n < 1) throw new Error('quantity must be a whole number ≥ 1');
@@ -766,6 +775,7 @@ export async function importKitsCsv(
         fixedPricePaise: fixed,
         discount,
         components,
+        contents: list(c.contents ?? ''),
       });
       if (!parsed.success) {
         errs.push(

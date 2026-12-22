@@ -16,6 +16,7 @@ import {
 import { invalidateCatalogMeta, invalidateServiceable, invalidateStock } from '../availability';
 import { invalid, notFound } from '../errors';
 import { uuidArray } from '../sql';
+import { replaceProductTerms, syncTextTerms } from '../catalog/terms';
 import { type AdminContext, adminTx, type Audit } from './tx';
 
 /** Catalogue edits change what listings show and what kits contain: drop the in-process caches. */
@@ -130,18 +131,24 @@ export async function writeProduct(
   audit: Audit,
   input: z.output<typeof productInputSchema>,
 ) {
-  const { id, grades, schoolIds, ...fields } = input;
+  const { id, grades, schoolIds, termIds, ...fields } = input;
+  // Tags first from the form; from CSV, the board / subject / language text picks the tags.
+  const tag = (tx: Tx, productId: string) =>
+    termIds !== undefined
+      ? replaceProductTerms(tx, productId, termIds)
+      : syncTextTerms(tx, audit, productId, fields);
   if (!id) {
     const [row] = await tx
       .insert(schema.products)
       .values({ ...fields, type: 'standard' })
       .returning();
     await replaceProductLinks(tx, row!.id, grades, schoolIds);
+    await tag(tx, row!.id);
     await audit({
       action: 'product.create',
       entityType: 'product',
       entityId: row!.id,
-      after: { ...row, grades, schoolIds },
+      after: { ...row, grades, schoolIds, termIds },
     });
     return row!;
   }
@@ -158,12 +165,13 @@ export async function writeProduct(
     .where(sql`${schema.products.id} = ${id}`)
     .returning();
   await replaceProductLinks(tx, id, grades, schoolIds);
+  await tag(tx, id);
   await audit({
     action: 'product.update',
     entityType: 'product',
     entityId: id,
     before,
-    after: { ...row, grades, schoolIds },
+    after: { ...row, grades, schoolIds, termIds },
   });
   return row!;
 }
@@ -418,6 +426,13 @@ export async function writeKit(tx: Tx, audit: Audit, input: z.output<typeof kitI
       .from(schema.kitComponents)
       .where(sql`${schema.kitComponents.kitSkuId} = ${skuId}`);
     before = { product: p, sku: s, kit: k, components: comps };
+    if (k && k.stockMode !== 'virtual' && input.stockMode === 'virtual') {
+      const [held] = (await tx.execute(sql`
+        select coalesce(sum(on_hand + reserved), 0)::int as n from inventory_levels
+        where sku_id = ${skuId}`)) as unknown as { n: number }[];
+      if ((held?.n ?? 0) > 0)
+        throw invalid('this kit still has stock of its own: sell, break up or adjust it first');
+    }
     await tx
       .update(schema.products)
       .set({ ...productFields, updatedAt: new Date() })
@@ -438,6 +453,7 @@ export async function writeKit(tx: Tx, audit: Audit, input: z.output<typeof kitI
     schoolId: input.schoolId ?? null,
     grade: input.grade ?? null,
     academicYear: input.academicYear ?? null,
+    contents: input.stockMode === 'packed' ? input.contents : [],
   };
   await tx
     .insert(schema.kits)
@@ -449,15 +465,16 @@ export async function writeKit(tx: Tx, audit: Audit, input: z.output<typeof kitI
 
   // Replace components (the kit has no stock-ledger history tied to component rows).
   await tx.delete(schema.kitComponents).where(sql`${schema.kitComponents.kitSkuId} = ${skuId}`);
-  await tx.insert(schema.kitComponents).values(
-    input.components.map((c, i) => ({
-      kitSkuId: skuId,
-      componentSkuId: c.skuId,
-      quantity: c.quantity,
-      optional: c.optional,
-      sort: i,
-    })),
-  );
+  if (input.components.length)
+    await tx.insert(schema.kitComponents).values(
+      input.components.map((c, i) => ({
+        kitSkuId: skuId,
+        componentSkuId: c.skuId,
+        quantity: c.quantity,
+        optional: c.optional,
+        sort: i,
+      })),
+    );
 
   const price = fullKitPrice(
     {
@@ -480,6 +497,7 @@ export async function writeKit(tx: Tx, audit: Audit, input: z.output<typeof kitI
     input.grade != null ? [input.grade] : [],
     input.schoolId ? [input.schoolId] : [],
   );
+  if (input.termIds !== undefined) await replaceProductTerms(tx, productId, input.termIds);
 
   await audit({
     action: before ? 'kit.update' : 'kit.create',

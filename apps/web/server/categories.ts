@@ -1,6 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
-import { listCategoryTree } from '@gk/core';
+import { listCategoryTree, termFacets, TtlCache } from '@gk/core';
 import { db } from './db';
 
 /** Active category tree, read once per request (header, menus, listing sidebars). */
@@ -19,4 +19,22 @@ export async function menuCategories(): Promise<MenuCategory[]> {
     slug: c.slug,
     children: c.children.map((x) => ({ name: x.name, slug: x.slug })),
   }));
+}
+
+/**
+ * Board / stream / subject / medium / publisher / section filter values (D-123), the same for
+ * every shopper: cached 30 s in-process; admin saves call catalogListsChanged().
+ */
+const facetCache = new TtlCache<'all', ReturnType<typeof termFacets>>(30_000, 1);
+export function catalogFacets() {
+  let hit = facetCache.get('all');
+  if (!hit) {
+    hit = termFacets(db());
+    hit.catch(() => facetCache.delete('all'));
+    facetCache.set('all', hit);
+  }
+  return hit;
+}
+export function catalogListsChanged() {
+  facetCache.clear();
 }

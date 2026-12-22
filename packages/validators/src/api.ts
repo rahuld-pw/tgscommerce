@@ -183,6 +183,25 @@ export const skuViewSchema = z
   })
   .meta({ id: 'Sku' });
 
+const termKind = z.enum(['board', 'stream', 'subject', 'medium', 'publisher', 'section']);
+
+/** A board / stream / subject / medium / publisher / section tag (D-123). */
+export const catalogTermRefSchema = z
+  .object({ kind: termKind, name: z.string(), slug: z.string() })
+  .meta({ id: 'CatalogTermRef' });
+
+/** Listing filter values: terms in use by active products, per kind, in display order. */
+export const catalogFiltersResponseSchema = z
+  .object({
+    facets: z.array(
+      z.object({
+        kind: termKind,
+        terms: z.array(z.object({ name: z.string(), slug: z.string(), count: z.number().int() })),
+      }),
+    ),
+  })
+  .meta({ id: 'CatalogFilters' });
+
 export const productDetailSchema = z
   .object({
     id: z.string(),
@@ -194,6 +213,10 @@ export const productDetailSchema = z
     board: z.string().nullable(),
     subject: z.string().nullable(),
     language: z.string().nullable(),
+    author: z.string().nullable(),
+    isbn: z.string().nullable(),
+    edition: z.string().nullable(),
+    terms: z.array(catalogTermRefSchema),
     category: ref,
     images: z.array(z.object({ key: z.string(), alt: z.string() })),
     skus: z.array(skuViewSchema),
@@ -215,7 +238,7 @@ export const kitDetailSchema = productDetailSchema
   .extend({
     kit: z.object({
       skuId: z.string(),
-      stockMode: z.enum(['virtual', 'preassembled']),
+      stockMode: z.enum(['virtual', 'preassembled', 'packed']),
       pricingMode: z.enum(['fixed', 'components_minus_discount']),
       school: ref.nullable(),
       grade: z.number().int().nullable(),
@@ -232,6 +255,8 @@ export const kitDetailSchema = productDetailSchema
           unitMrpPaise: z.number().int(),
         }),
       ),
+      /** What a packed kit holds (packed kits have no components). */
+      contents: z.array(z.string()),
     }),
   })
   .meta({ id: 'KitDetail' });

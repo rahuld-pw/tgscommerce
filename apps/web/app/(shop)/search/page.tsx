@@ -4,7 +4,7 @@ import { Listing } from '@/components/catalog/listing';
 import { format, t } from '@/lib/i18n';
 import { listingQuery, toListFilters } from '@/lib/search-params';
 import { db } from '@/server/db';
-import { menuCategories } from '@/server/categories';
+import { catalogFacets, menuCategories } from '@/server/categories';
 import { currentLocation, shopMode } from '@/server/location';
 
 export const dynamic = 'force-dynamic';
@@ -13,9 +13,10 @@ export const metadata: Metadata = { title: 'Search', robots: { index: false } };
 export default async function SearchPage({ searchParams }: PageProps<'/search'>) {
   const loc = await currentLocation();
   const query = listingQuery(await searchParams, loc ? await shopMode() : undefined);
-  const [result, menu] = await Promise.all([
+  const [result, menu, facets] = await Promise.all([
     listProducts(db(), toListFilters(query), { pincode: loc?.pincode ?? null }),
     menuCategories(),
+    catalogFacets(),
   ]);
   return (
     <div className="space-y-5">
@@ -28,6 +29,7 @@ export default async function SearchPage({ searchParams }: PageProps<'/search'>)
         result={result}
         pincode={loc?.pincode ?? null}
         categories={menu}
+        facets={facets}
       />
     </div>
   );

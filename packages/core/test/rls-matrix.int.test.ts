@@ -14,6 +14,7 @@ import { db, handle, loc, setStock, sku, WED_10AM } from './helpers';
 const CLASSES = {
   /** Catalogue and store directory: anyone may read (active rows). */
   public: [
+    'catalog_terms',
     'categories',
     'kit_components',
     'kits',
@@ -30,6 +31,7 @@ const CLASSES = {
     'product_images',
     'product_relations',
     'product_schools',
+    'product_terms',
     'products',
     'schools',
     'shipping_fee_rules',

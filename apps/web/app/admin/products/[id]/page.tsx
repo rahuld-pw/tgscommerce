@@ -6,6 +6,7 @@ import {
   adminProduct,
   adminProductRelations,
   adminSchools,
+  adminTerms,
   DomainError,
 } from '@gk/core';
 import { Card, CardTitle } from '@gk/ui';
@@ -33,10 +34,11 @@ export default async function EditProductPage({ params }: PageProps<'/admin/prod
     if (e instanceof DomainError && e.status === 404) notFound();
     throw e;
   });
-  const [cats, schools, relations] = await Promise.all([
+  const [cats, schools, relations, terms] = await Promise.all([
     adminCategories(ctx),
     adminSchools(ctx),
     adminProductRelations(ctx, id),
+    adminTerms(ctx),
   ]);
   const r = t.admin.relations;
   const { product: p, skus, images } = data;
@@ -54,9 +56,10 @@ export default async function EditProductPage({ params }: PageProps<'/admin/prod
       <Card>
         <AdminForm action={saveProduct}>
           <ProductForm
+            terms={terms}
             categories={cats.map((c) => ({ value: c.id, label: c.path }))}
             schools={schools.map((sc) => ({ value: sc.id, label: sc.name }))}
-            p={{ ...p, grades: data.grades, schoolIds: data.schoolIds }}
+            p={{ ...p, grades: data.grades, schoolIds: data.schoolIds, termIds: data.termIds }}
           />
         </AdminForm>
       </Card>

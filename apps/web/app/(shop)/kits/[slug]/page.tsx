@@ -7,6 +7,7 @@ import { DomainError, getKitDetail, type KitDetail, quoteKit, resolveAvailabilit
 import { gradeLabel } from '@gk/validators';
 import { ProductRecommendations } from '@/components/catalog/recommendations';
 import { KitConfigurator } from '@/components/catalog/kit-configurator';
+import { ProductFacts } from '@/components/catalog/product-facts';
 import { format, t } from '@/lib/i18n';
 import { db } from '@/server/db';
 import { currentLocation, shopMode } from '@/server/location';
@@ -69,12 +70,16 @@ export default async function KitPage({ params }: PageProps<'/kits/[slug]'>) {
           {kit.description && (
             <p className="whitespace-pre-line text-sm text-ink-700">{kit.description}</p>
           )}
+          <div className="pt-2">
+            <ProductFacts product={{ ...kit, grades: kit.kit.grade != null ? [] : kit.grades }} />
+          </div>
         </div>
         <KitConfigurator
           preferPickup={preferPickup}
           skuId={kit.kit.skuId}
           slug={slug}
           components={kit.kit.components}
+          contents={kit.kit.contents}
           initial={initial}
           initialAvailability={availability?.items[0]}
           pincode={loc?.pincode ?? null}

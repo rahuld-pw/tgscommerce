@@ -1,7 +1,9 @@
+import type { CatalogTerm } from '@gk/core';
 import { gradeLabel } from '@gk/validators';
 import { t } from '@/lib/i18n';
 import { Field, Grid, rupees, Select } from './fields';
 import { CommonProductFields } from './product-fields';
+import { TermPicker } from './term-picker';
 
 type Option = { value: string; label: string };
 
@@ -12,27 +14,33 @@ export interface KitFormValues {
   mrpPaise: number;
   pricePaise: number;
   kit: {
-    stockMode: 'virtual' | 'preassembled';
+    stockMode: 'virtual' | 'preassembled' | 'packed';
     pricingMode: 'fixed' | 'components_minus_discount';
     kitDiscountType: 'percent' | 'flat' | null;
     kitDiscountValue: number | null;
     schoolId: string | null;
     grade: number | null;
     academicYear: string | null;
+    contents: string[];
   };
+  termIds: string[];
   components: { sku_code: string; quantity: number; optional: boolean }[];
 }
 
 export function KitForm({
   categories,
   schools,
+  terms,
   v,
 }: {
   categories: Option[];
   schools: Option[];
+  terms: CatalogTerm[];
   v?: KitFormValues;
 }) {
   const k = v?.kit;
+  const S = t.admin.kitStock;
+  const packed = k?.stockMode === 'packed';
   const discount =
     k?.kitDiscountType === 'percent'
       ? String((k.kitDiscountValue ?? 0) / 100)
@@ -74,8 +82,9 @@ export function KitForm({
           label="Stock"
           defaultValue={k?.stockMode ?? 'virtual'}
           options={[
-            { value: 'virtual', label: 'Virtual (from component stock)' },
-            { value: 'preassembled', label: 'Pre-assembled (own stock)' },
+            { value: 'virtual', label: S.virtual },
+            { value: 'preassembled', label: S.preassembled },
+            { value: 'packed', label: S.packed },
           ]}
         />
         <Select
@@ -97,7 +106,9 @@ export function KitForm({
           name="mrp"
           label="MRP override (₹, optional)"
           inputMode="decimal"
-          hint="Default: sum of component MRPs"
+          // Packed kits have no components to add up, so their MRP is kept here.
+          defaultValue={packed && v && v.mrpPaise > v.pricePaise ? rupees(v.mrpPaise) : ''}
+          hint="Default: sum of component MRPs (packed kits: the price)"
         />
         <Select
           name="discountType"
@@ -116,15 +127,29 @@ export function KitForm({
           inputMode="decimal"
         />
       </Grid>
+      <p className="text-xs text-ink-500">{S.packedHint}</p>
+      <TermPicker terms={terms} selected={v?.termIds} />
+      <div className="space-y-1">
+        <label htmlFor="f-contents" className="text-sm font-medium">
+          {S.contents}
+        </label>
+        <textarea
+          id="f-contents"
+          name="contents"
+          rows={5}
+          defaultValue={k?.contents.join('\n')}
+          className="w-full rounded-md border border-ink-300 p-2 text-sm"
+          placeholder={'Maths textbook (Class 5)\nEnglish reader\n6 ruled notebooks'}
+        />
+      </div>
       <div className="space-y-1">
         <label htmlFor="f-components" className="text-sm font-medium">
-          Components
+          {S.components}
         </label>
         <textarea
           id="f-components"
           name="components"
           rows={10}
-          required
           defaultValue={v?.components
             .map((c) => `${c.sku_code}, ${c.quantity}${c.optional ? ', optional' : ''}`)
             .join('\n')}
@@ -132,7 +157,8 @@ export function KitForm({
           placeholder={'BK-MATH-1, 1\nNB-UNRULED-96, 4\nERASER-5, 1, optional'}
         />
         <p className="text-xs text-ink-500">
-          One per line: SKU code, quantity, and “optional” if customers may remove it.
+          One per line: SKU code, quantity, and “optional” if customers may remove it.{' '}
+          {S.componentsPackedHint}
         </p>
       </div>
     </>
