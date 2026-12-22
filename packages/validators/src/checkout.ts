@@ -62,6 +62,12 @@ export const cartOptionsSchema = z.object({
   couponCode: z.string().trim().max(32).nullable().optional(),
 });
 
+/** Move the whole cart to store pickup or home delivery (D-125). */
+export const cartFulfilmentInputSchema = z.object({
+  to: z.enum(['pickup', 'delivery']),
+  pincode: pincodeSchema.optional(),
+});
+
 export const checkoutStartSchema = z.object({
   addressId: uuidSchema.nullable().optional(),
   paymentMode: z.enum(['prepaid', 'cod']).default('prepaid'),

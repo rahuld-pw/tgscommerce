@@ -1409,6 +1409,59 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/cart/fulfilment': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Move the whole cart to store pickup or home delivery where possible (pickup first, D-125) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @enum {string} */
+            to: 'pickup' | 'delivery';
+            pincode?: string;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CartResponse'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/cart/quantities': {
     parameters: {
       query?: never;
@@ -3699,6 +3752,10 @@ export type components = {
       phone: string | null;
       schoolName: string | null;
     };
+    CartSwitchOption: {
+      lines: number;
+      shippingPaise: number;
+    };
     Cart: {
       id: string | null;
       pincode: string | null;
@@ -3711,6 +3768,10 @@ export type components = {
       pickupStores: components['schemas']['PickupStore'][];
       quote: components['schemas']['CartQuote'] | null;
       ready: boolean;
+      switchOptions: {
+        toDelivery: components['schemas']['CartSwitchOption'] | null;
+        toPickup: components['schemas']['CartSwitchOption'] | null;
+      };
     };
     CartResponse: {
       cart: components['schemas']['Cart'];

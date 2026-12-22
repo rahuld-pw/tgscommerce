@@ -22,7 +22,7 @@ import {
 } from '../../components/ui';
 import { api, call, errorText, type Schemas } from '../../lib/api';
 import { format, t } from '../../lib/i18n';
-import { istDate, istDateTime, pickupQrPayload } from '../../lib/logic';
+import { deliveryQrPayload, istDate, istDateTime, pickupQrPayload } from '../../lib/logic';
 import { useLoad } from '../../lib/use-load';
 import { openSignedIn } from '../../lib/web';
 
@@ -76,7 +76,8 @@ function ShipmentCard({ s, names }: { s: Shipment; names: Map<string, string> })
         <Muted>{format(t.orders.storeHours, { address: s.location.address })}</Muted>
       ) : null}
       {s.deliveryOtp ? (
-        <View className="gap-1 rounded-md bg-brand-50 p-3">
+        <View className="items-center gap-1 rounded-md bg-brand-50 p-3">
+          <Qr value={deliveryQrPayload(s.shipmentNo, s.deliveryOtp)} size={200} />
           <Text className="text-sm text-ink-700">{t.orders.deliveryOtp}</Text>
           <Text testID="delivery-otp" className="text-3xl font-bold tracking-widest text-ink-900">
             {s.deliveryOtp}

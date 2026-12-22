@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { api, call, type Schemas } from '../lib/api';
 import { format, t } from '../lib/i18n';
+import { gradeLabel } from '../lib/logic';
 import { useLocation } from '../lib/location';
 import { useLoad } from '../lib/use-load';
 import { ProductCard } from './product-card';
@@ -34,7 +35,15 @@ export function ProductList({
   const [showFilters, setShowFilters] = useState(false);
   const [terms, setTerms] = useState<Partial<Record<TermKind, string>>>({});
   const facets = useLoad(async () => (await call(api.GET('/catalog/filters'))).facets, []);
-  const activeTerms = Object.values(terms).filter(Boolean).length;
+  // School and class filters (not on a school's own page, which already picks both).
+  const [pickSchool, setPickSchool] = useState('');
+  const [grade, setGrade] = useState('');
+  const schools = useLoad(
+    async () => (school ? [] : (await call(api.GET('/schools'))).schools),
+    [school],
+  );
+  const activeTerms =
+    Object.values(terms).filter(Boolean).length + (pickSchool ? 1 : 0) + (grade ? 1 : 0);
   const r = useLoad(async () => {
     const res = await call(
       api.GET('/products', {
@@ -45,7 +54,8 @@ export function ProductList({
             sort,
             ...(q ? { q } : {}),
             ...(category ? { category } : {}),
-            ...(school ? { school } : {}),
+            ...(school || pickSchool ? { school: school ?? pickSchool } : {}),
+            ...(grade ? { grade: Number(grade) } : {}),
             ...(pincode ? { pincode } : {}),
             ...(pickup ? { mode: 'pickup' as const } : {}),
             ...terms,
@@ -55,7 +65,7 @@ export function ProductList({
     );
     setItems((prev) => (page === 1 ? res.items : [...prev, ...res.items]));
     return res;
-  }, [q, category, school, pincode, pickup, sort, page, JSON.stringify(terms)]);
+  }, [q, category, school, pickSchool, grade, pincode, pickup, sort, page, JSON.stringify(terms)]);
 
   return (
     <Screen refreshing={r.refreshing} onRefresh={() => (page === 1 ? r.refresh() : setPage(1))}>
@@ -75,7 +85,7 @@ export function ProductList({
           setPage(1);
         }}
       />
-      {facets.data?.length ? (
+      {facets.data?.length || schools.data?.length ? (
         <Button
           title={
             activeTerms
@@ -85,6 +95,41 @@ export function ProductList({
           variant="secondary"
           onPress={() => setShowFilters(!showFilters)}
         />
+      ) : null}
+      {showFilters && schools.data?.length ? (
+        <View className="gap-1.5">
+          <Text className="text-xs font-semibold uppercase text-ink-500">{t.catalog.school}</Text>
+          <Chips
+            options={[
+              { value: '', label: t.catalog.anySchool },
+              ...schools.data.map((x) => ({ value: x.slug, label: x.name })),
+            ]}
+            value={pickSchool}
+            onChange={(v) => {
+              setPickSchool(v);
+              setPage(1);
+            }}
+          />
+        </View>
+      ) : null}
+      {showFilters && !school ? (
+        <View className="gap-1.5">
+          <Text className="text-xs font-semibold uppercase text-ink-500">{t.catalog.grade}</Text>
+          <Chips
+            options={[
+              { value: '', label: t.catalog.anyGrade },
+              ...Array.from({ length: 15 }, (_, i) => i - 2).map((g) => ({
+                value: String(g),
+                label: gradeLabel(g),
+              })),
+            ]}
+            value={grade}
+            onChange={(v) => {
+              setGrade(v);
+              setPage(1);
+            }}
+          />
+        </View>
       ) : null}
       {showFilters
         ? facets.data?.map((f) => (

@@ -110,6 +110,8 @@ test('own delivery: assign agent, out for delivery, agent completes with the OTP
   await expect(page.getByTestId('cancel-order')).toHaveCount(0);
   const otp = (await page.getByTestId('delivery-otp').locator('p.font-mono').innerText()).trim();
   expect(otp).toMatch(/^\d{6}$/);
+  // The code also comes as a QR for the agent to scan (D-126).
+  await expect(page.getByTestId('delivery-qr').locator('svg')).toBeVisible();
 
   const agent = await browser.newPage();
   await staffLogin(agent, 'agent.gk-blr-n@gurukulam.test', '/agent');
@@ -118,7 +120,13 @@ test('own delivery: assign agent, out for delivery, agent completes with the OTP
   await agent.getByLabel('Customer’s OTP').fill(otp === '000000' ? '111111' : '000000');
   await agent.getByRole('button', { name: 'Complete delivery' }).click();
   await expect(status(agent).first()).toContainText(/not right/);
-  await agent.getByLabel('Customer’s OTP').fill(otp);
+  await expect(agent.getByTestId('qr-scan')).toBeVisible();
+  // A scanned QR for another delivery is refused without using up a try.
+  await agent.getByLabel('Customer’s OTP').fill(`GKDELIVER:GK-OTHER-1:${otp}`);
+  await agent.getByRole('button', { name: 'Complete delivery' }).click();
+  await expect(status(agent).first()).toContainText(/another delivery/);
+  // What the scanner puts in the field: the QR text for this drop.
+  await agent.getByLabel('Customer’s OTP').fill(`GKDELIVER:${orderNo}-1:${otp}`);
   await agent.getByRole('button', { name: 'Complete delivery' }).click();
   await expect(agent.getByTestId('drop-status')).toHaveText('Delivered');
   await agent.close();

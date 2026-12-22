@@ -277,10 +277,11 @@ export const countLinesRequestSchema = z.object({
 
 /** Multipart fields of POST /shipments/{id}/deliver (photos as repeated `photos` files). */
 export const deliverFieldsSchema = z.object({
+  /** The 6-digit code, or the scanned delivery QR text `GKDELIVER:<shipmentNo>:<code>` (D-126). */
   otp: z
     .string()
     .trim()
-    .regex(/^\d{6}$/),
+    .regex(/^(\d{6}|GKDELIVER:[A-Z0-9/-]{1,60}:\d{6})$/i),
   lat: z.coerce.number().min(-90).max(90).optional(),
   lng: z.coerce.number().min(-180).max(180).optional(),
 });

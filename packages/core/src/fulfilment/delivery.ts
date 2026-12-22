@@ -11,7 +11,15 @@ import {
 } from './context';
 import { createReturn, type ReturnLine } from './returns';
 import { lockShipment, queueNotice, shipmentStock, transition } from './transition';
-import { checkCode, type CodeMiss, consumeCode, issueDeliveryOtp, liveCode, miss } from './verify';
+import {
+  checkCode,
+  type CodeMiss,
+  consumeCode,
+  deliveryCodeFrom,
+  issueDeliveryOtp,
+  liveCode,
+  miss,
+} from './verify';
 
 /**
  * Own delivery (SPEC §9.2–9.3, PLAN §D.2): out for delivery issues an OTP; the agent runs the
@@ -222,7 +230,7 @@ export async function completeDelivery(
       const outcome = await checkCode(
         fx,
         row,
-        input.otp.replace(/\D/g, ''),
+        deliveryCodeFrom(input.otp, s.shipmentNo),
         deps.pepper,
         input.ip ?? null,
       );

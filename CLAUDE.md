@@ -207,3 +207,10 @@ Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 5
 - Admin: `/admin/lists` (actions `app/admin/lists-actions.ts`), `TermPicker` on product and kit forms; book fields `author`, `isbn`, `edition`. Product pages use `ProductFacts` (tags link to `/search?<kind>=<slug>`).
 - Packed kits (D-124): `kits.stock_mode = 'packed'`, no components, own stock (ledger kind `standard`), fixed price, `kits.contents` lines; `KitConfigurator contents`. Seed: Class 11 books with streams, `kit-blr-north-11-pcm-lab`.
 - E2E: `e2e/academic.spec.ts`.
+
+## How things are wired (pickup first, delivery QR, school filter)
+
+- Pickup first (D-125): `shopMode()` (`server/location.ts`) is `pickup` when there is no `gk_mode` cookie and `hasPickupStore(pincode)`; `setShopModeCookie` stores both choices. `switchCartFulfilment(db, owner, {to, pincode})` (`packages/core/src/cart/switch.ts`) moves lines; location actions call it (`pickupFirst`), as do `setShopModeAction`, `switchFulfilmentAction` and `POST /api/v1/cart/fulfilment`. `CartView.switchOptions` (`toDelivery` / `toPickup`: lines, shipping after the switch) → `FulfilmentSwitch` (cart, checkout) and the app's `SwitchCard`. App: `useLocation()` keeps `chosen` and auto-picks pickup where stores exist.
+- Delivery QR (D-126): `deliveryQrPayload` / `deliveryCodeFrom` in `packages/core/src/fulfilment/verify.ts` (used by `completeDelivery`; `deliverFieldsSchema` accepts the QR text). Web `QrScanButton` (`components/fulfilment/qr-scan.tsx`, BarcodeDetector or jsQR) on `/agent/[shipmentId]`; app `parseDeliveryScan` + `Scanner` on the agent drop screen. `Permissions-Policy: camera=(self)`.
+- School filter (D-127): `filterSchools()` in `server/categories.ts` → `Listing schools`; app chips in `components/product-list.tsx`.
+- Tests: `packages/core/test/cart-switch.int.test.ts`, `e2e/pickup-first.spec.ts`, QR steps in `e2e/fulfilment.spec.ts`.

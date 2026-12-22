@@ -54,6 +54,21 @@ export interface CartView {
   quote: CartQuote | null;
   /** True when every line can be ordered as it stands. */
   ready: boolean;
+  /**
+   * The other way to get the cart (D-125): `toDelivery` when some lines are store pickups that
+   * could be delivered, `toPickup` when some delivery lines are in stock at a city store. Each
+   * gives how many lines would move and the delivery fees the whole cart would then cost.
+   */
+  switchOptions: {
+    toDelivery: SwitchOption | null;
+    toPickup: SwitchOption | null;
+  };
+}
+
+export interface SwitchOption {
+  lines: number;
+  /** Delivery fees for the cart after the switch (0 = nothing left to deliver). */
+  shippingPaise: number;
 }
 
 export interface PickupStore {
@@ -112,6 +127,7 @@ const emptyView = (cart: Cart | null): CartView => ({
   plan: null,
   quote: null,
   ready: false,
+  switchOptions: { toDelivery: null, toPickup: null },
 });
 
 /** Shipments of a plan as quote requests (delivery taxed by the address state). */
@@ -226,27 +242,62 @@ export async function viewCart(
   let summary: CartQuote | null = null;
   const plan = planned?.plan ?? null;
   const okIds = new Set(lines.filter((l) => !l.problem).map((l) => l.id));
-  if (plan && okIds.size) {
-    const parts = plan.parts.filter((p) => okIds.has(p.lineId));
-    const used = new Set(parts.map((p) => p.shipmentKey));
-    const shipments = quoteShipments(
-      { ...plan, shipments: plan.shipments.filter((s) => used.has(s.key)) },
-      planned!.state,
-    );
+  const quoteOf = (p: NonNullable<typeof planned>, ids: Set<string>) => {
+    const parts = p.plan.parts.filter((x) => ids.has(x.lineId));
+    const used = new Set(parts.map((x) => x.shipmentKey));
     const byId = new Map(items.map((i) => [i.id, i]));
-    summary = await quoteCart(db, {
-      lines: parts.map((p, n) => ({
-        lineId: `${p.lineId}#${n}`,
-        skuId: p.skuId,
-        quantity: p.quantity,
-        deselectedComponentIds: byId.get(p.lineId)!.deselectedComponentIds,
-        shipmentKey: p.shipmentKey,
+    return quoteCart(db, {
+      lines: parts.map((x, n) => ({
+        lineId: `${x.lineId}#${n}`,
+        skuId: x.skuId,
+        quantity: x.quantity,
+        deselectedComponentIds: byId.get(x.lineId)!.deselectedComponentIds,
+        shipmentKey: x.shipmentKey,
       })),
       couponCode: cart.couponCode,
       userId: opts.userId ?? null,
-      shipments,
+      shipments: quoteShipments(
+        { ...p.plan, shipments: p.plan.shipments.filter((x) => used.has(x.key)) },
+        p.state,
+      ),
       now,
     });
+  };
+  if (planned && plan && okIds.size) summary = await quoteOf(planned, okIds);
+
+  // What the other choice would cost (D-125): re-plan with the movable lines switched.
+  const switchOptions: CartView['switchOptions'] = { toDelivery: null, toPickup: null };
+  if (planned && pincode && summary) {
+    const okLines = lines.filter((l) => !l.problem);
+    const whatIf = async (moves: Map<string, string | null>, to: 'pickup' | 'delivery') => {
+      const changed = priceable.map((i) =>
+        moves.has(i.id)
+          ? { ...i, fulfilment: to, pickupLocationId: to === 'pickup' ? moves.get(i.id)! : null }
+          : i,
+      );
+      const p = await planCart(db, changed, {
+        pincode,
+        shipTogether: cart.shipTogether,
+        now,
+        unitValue: (i) => unit.get(i.id)?.price ?? 0,
+      });
+      if (p.plan.problems.some((x) => okIds.has(x.lineId))) return null;
+      const q = await quoteOf(p, okIds).catch(() => null);
+      return q ? { lines: moves.size, shippingPaise: q.totals.shippingPaise } : null;
+    };
+    const toDelivery = new Map<string, string | null>();
+    const toPickup = new Map<string, string | null>();
+    for (const l of okLines) {
+      const a = l.availability;
+      if (!a) continue;
+      if (l.fulfilment === 'pickup' && a.deliveryOptions.length) toDelivery.set(l.id, null);
+      if (l.fulfilment === 'delivery') {
+        const store = a.pickupLocations.find((x) => x.available >= l.quantity);
+        if (store) toPickup.set(l.id, store.locationId);
+      }
+    }
+    if (toDelivery.size) switchOptions.toDelivery = await whatIf(toDelivery, 'delivery');
+    if (toPickup.size) switchOptions.toPickup = await whatIf(toPickup, 'pickup');
   }
 
   await remember(db, items, lines);
@@ -269,6 +320,7 @@ export async function viewCart(
     plan,
     quote: summary,
     ready: lines.length > 0 && lines.every((l) => !l.problem),
+    switchOptions,
   };
 }
 

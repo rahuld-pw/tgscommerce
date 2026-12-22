@@ -480,6 +480,10 @@ export const pickupStoresResponseSchema = z.object({
   stores: z.array(nearbyPickupStoreSchema),
 });
 
+export const cartSwitchOptionSchema = z
+  .object({ lines: int, shippingPaise: int })
+  .meta({ id: 'CartSwitchOption' });
+
 export const cartSchema = z
   .object({
     id: z.string().nullable(),
@@ -494,6 +498,11 @@ export const cartSchema = z
     pickupStores: z.array(pickupStoreSchema),
     quote: cartQuoteSchema.nullable(),
     ready: z.boolean(),
+    /** The other way to get the cart (D-125): lines that would move and the delivery fees after. */
+    switchOptions: z.object({
+      toDelivery: cartSwitchOptionSchema.nullable(),
+      toPickup: cartSwitchOptionSchema.nullable(),
+    }),
   })
   .meta({ id: 'Cart' });
 

@@ -32,22 +32,37 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
   const [pincode, setPin] = useState<string | null>(null);
   const [city, setCity] = useState<string | null>(null);
   const [mode, setModeState] = useState<ShopMode>('delivery');
+  // Null until the shopper picks: then pickup comes first where the city has a store (D-125).
+  const [chosen, setChosen] = useState<ShopMode | null>(null);
   const [stores, setStores] = useState<PickupStore[] | null>(null);
 
   useEffect(() => {
-    void kv.get('pincode').then((p) => {
+    // The saved choice first, so the pincode effect below sees it.
+    void Promise.all([kv.get('shop_mode'), kv.get('pincode')]).then(([m, p]) => {
+      if (m === 'pickup' || m === 'delivery') {
+        setChosen(m);
+        setModeState(m);
+      }
       if (!p) return;
       const [pin, c] = p.split('|');
       setPin(pin ?? null);
       setCity(c || null);
     });
-    void kv.get('shop_mode').then((m) => m === 'pickup' && setModeState('pickup'));
   }, []);
 
-  const setMode = useCallback(async (m: ShopMode) => {
-    setModeState(m);
-    await kv.set('shop_mode', m);
-  }, []);
+  const setMode = useCallback(
+    async (m: ShopMode) => {
+      setModeState(m);
+      setChosen(m);
+      await kv.set('shop_mode', m);
+      // The cart follows: items move to the chosen way where they can.
+      if (pincode)
+        await call(api.POST('/cart/fulfilment', { body: { to: m, pincode } })).catch(
+          () => undefined,
+        );
+    },
+    [pincode],
+  );
 
   // Stores for the pincode; pickup falls back to delivery where there is none.
   useEffect(() => {
@@ -59,11 +74,19 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
         if (!live) return;
         setStores(r.stores);
         if (r.stores.length === 0) setModeState((m) => (m === 'pickup' ? 'delivery' : m));
+        else if (chosen !== 'delivery') {
+          // Pickup first: store-stocked cart items go to the city store.
+          setModeState('pickup');
+          void call(api.POST('/cart/fulfilment', { body: { to: 'pickup', pincode } })).catch(
+            () => undefined,
+          );
+        }
       })
       .catch(() => live && setStores([]));
     return () => {
       live = false;
     };
+    // `chosen` is read once per pincode on purpose: a later choice goes through setMode.
   }, [pincode]);
 
   const save = useCallback(async (loc: Resolved) => {

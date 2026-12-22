@@ -42,6 +42,21 @@ export function parsePickupScan(raw: string): { ref: string | null; code: string
   return null;
 }
 
+/** What the customer's delivery QR encodes (same as the server, D-126). */
+export const deliveryQrPayload = (shipmentNo: string, code: string) =>
+  `GKDELIVER:${shipmentNo}:${code}`;
+
+/**
+ * A scanned delivery QR: the code when it is for this shipment, 'other' when it belongs to
+ * another delivery, null when it is not a delivery QR. A bare 6-digit code is accepted too.
+ */
+export function parseDeliveryScan(raw: string, shipmentNo: string): string | 'other' | null {
+  const s = raw.trim();
+  const m = /^GKDELIVER:([A-Z0-9/-]{1,60}):(\d{6})$/i.exec(s);
+  if (m) return m[1]!.toUpperCase() === shipmentNo.toUpperCase() ? m[2]! : 'other';
+  return /^\d{6}$/.test(s) ? s : null;
+}
+
 /**
  * Map a deep link or notification URL to an in-app route. Accepts `gurukulam://orders/GK-…`,
  * `https://<host>/orders/GK-…` and bare paths; anything else returns null (ignored).

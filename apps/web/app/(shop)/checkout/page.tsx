@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { isBool, listAddresses, readSetting, reservationTtlMinutes, viewCart } from '@gk/core';
 import { Card } from '@gk/ui';
 import { AddressForm, PlaceOrderForm } from '@/components/cart/checkout-forms';
+import { FulfilmentSwitch } from '@/components/cart/fulfilment-switch';
 import { PriceSummary, ShipmentList } from '@/components/cart/summary';
 import { formatInr } from '@/lib/catalog-format';
 import { format, t } from '@/lib/i18n';
@@ -115,6 +116,7 @@ export default async function CheckoutPage({ searchParams }: PageProps<'/checkou
               </li>
             ))}
           </ul>
+          <FulfilmentSwitch view={view} />
           <ShipmentList shipments={view.shipments} pickupStores={view.pickupStores} />
           <Link href="/cart" className="text-sm text-brand-700 underline">
             {t.checkout.review}

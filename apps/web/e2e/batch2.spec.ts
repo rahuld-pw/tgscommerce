@@ -10,11 +10,14 @@ test('the location chip shows the city and pincode; pickup lists only what a sto
   await page.goto('/');
   await choosePincode(page, '560094');
   const chip = page.getByTestId('location-chip');
-  await expect(chip).toContainText('Deliver to');
+  // Bengaluru has pickup stores, so store pickup comes first until the shopper chooses (D-125).
+  await expect(chip).toContainText('Collect in');
   await expect(chip).toContainText('Bengaluru 560094');
 
   await chip.click();
   await expect(page.getByTestId('location-selected')).toContainText('Bengaluru, Karnataka');
+  await page.getByTestId('mode-delivery').click();
+  await expect(chip).toContainText('Deliver to');
   await page.getByTestId('mode-pickup').click();
   await expect(page.getByTestId('pickup-stores')).toBeVisible();
   await expect(chip).toContainText('Collect in');

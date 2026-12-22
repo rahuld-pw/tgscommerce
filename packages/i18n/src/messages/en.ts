@@ -129,6 +129,8 @@ export const en = {
     clearAll: 'Clear all',
     showResults: 'Show results',
     category: 'Category',
+    school: 'School',
+    anySchool: 'Any school',
     grade: 'Class',
     anyGrade: 'Any class',
     termKinds: {
@@ -630,6 +632,18 @@ export const en = {
     },
   },
   cart: {
+    switch: {
+      pickupTitle: 'Collect from your city store',
+      pickupSaves:
+        '{n} item(s) are in stock at a store near you. Collect them and save {amount} on delivery.',
+      pickupFree: '{n} item(s) are in stock at a store near you. Store pickup is free.',
+      pickupButton: 'Collect from store',
+      deliveryTitle: 'Get it delivered instead',
+      deliveryFee:
+        'Home delivery for {n} item(s) adds a {amount} delivery fee, paid with your order.',
+      deliveryFree: 'Home delivery for {n} item(s) costs nothing extra.',
+      deliveryButton: 'Deliver to me',
+    },
     title: 'Your cart',
     empty: 'Your cart is empty.',
     continueShopping: 'Continue shopping',
@@ -811,7 +825,9 @@ export const en = {
     courierTrack: 'Track on the courier site',
     courierNoScans: 'No updates from the courier yet.',
     deliveryOtp: 'Delivery OTP',
-    deliveryOtpHint: 'Give this code to our delivery person only after checking your parcel.',
+    deliveryOtpHint:
+      'Show this QR code (or tell the code) to our delivery person only after checking your parcel.',
+    deliveryQr: 'Delivery QR code',
     rescheduledFor: 'New delivery date: {date}',
     cancel: 'Cancel order',
     cancelShipment: 'Cancel this shipment',
@@ -1007,7 +1023,15 @@ export const en = {
     rejectPhoto: 'Photo of the problem',
     saveChecklist: 'Save checklist',
     otp: 'Customer’s OTP',
-    otpHint: 'Ask the customer for the 6-digit code sent to their phone.',
+    otpHint:
+      'Scan the QR code on the customer’s order page, or ask for the 6-digit code sent to their phone.',
+    scan: {
+      scan: 'Scan QR code',
+      stop: 'Stop scanning',
+      denied: 'Camera blocked. Allow camera access, or type the code.',
+      scanned: 'QR code scanned. Add a photo if needed, then complete the delivery.',
+      unsupported: 'This browser cannot use the camera. Type the code instead.',
+    },
     photo: 'Photo at the door (optional)',
     useGps: 'Attach my location',
     gpsOn: 'Location attached',
@@ -1118,6 +1142,8 @@ export const en = {
       allow: 'Allow camera',
       scan: 'Scan QR',
       notPickup: 'That QR code is not a Gurukulam pickup code.',
+      notDelivery: 'That QR code is not a Gurukulam delivery code.',
+      otherDelivery: 'That QR code is for another delivery. Check the order number.',
     },
     photos: {
       take: 'Take photo',

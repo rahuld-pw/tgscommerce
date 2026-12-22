@@ -13,6 +13,7 @@ import {
   saveAddress,
   setCartOptions,
   startCheckout,
+  switchCartFulfilment,
   updateCartItem,
   verifyCheckoutCallback,
 } from '@gk/core';
@@ -24,7 +25,7 @@ import { cartOwner, checkoutDeps, couponCheckAllowed } from '@/server/cart';
 import { clientInfo, requireUser } from '@/server/auth';
 import { env } from '@/server/env';
 import { payments, sendSoon } from '@/server/services';
-import { currentLocation, shopMode } from '@/server/location';
+import { currentLocation, setShopModeCookie, shopMode } from '@/server/location';
 import { t } from '@/lib/i18n';
 
 export type CartActionState = { ok: boolean; message: string; at: number } | null;
@@ -134,6 +135,21 @@ export async function updateCartItemAction(
   } catch (e) {
     return cartError(e);
   }
+}
+
+/**
+ * Move the whole cart to store pickup or home delivery (D-125); the choice is also kept for
+ * later adds. Lines that cannot go that way stay as they are.
+ */
+export async function switchFulfilmentAction(fd: FormData): Promise<void> {
+  const to = s(fd, 'to') === 'delivery' ? 'delivery' : 'pickup';
+  const [owner, loc] = await Promise.all([cartOwner(), currentLocation()]);
+  await setShopModeCookie(to);
+  if (owner && loc)
+    await switchCartFulfilment(db(), owner, { to, pincode: loc.pincode }).catch((e: unknown) =>
+      logger.warn({ err: e }, 'cart switch failed'),
+    );
+  revalidatePath('/', 'layout');
 }
 
 export async function removeCartItemAction(fd: FormData): Promise<void> {

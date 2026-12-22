@@ -70,6 +70,11 @@ test('delivery with a new address and ship-together', async ({ page }) => {
   await choosePincode(page, '560094');
   await addShirt(page, /Deliver to me/);
   await page.goto('/p/water-bottle');
+  // Pickup is preselected in a city with a store (D-125); this test is about delivery.
+  await page
+    .getByTestId('add-to-cart')
+    .getByLabel(/Deliver to me/)
+    .check();
   await page.getByTestId('add-to-cart').getByRole('button', { name: 'Add to cart' }).click();
   await expect(page.getByTestId('cart-status')).toContainText('Added to cart');
 

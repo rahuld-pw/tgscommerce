@@ -363,3 +363,4 @@ export async function convertCart(tx: Tx, cartId: string) {
 }
 
 export * from './view';
+export * from './switch';

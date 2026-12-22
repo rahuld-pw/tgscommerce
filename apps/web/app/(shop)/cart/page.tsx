@@ -5,6 +5,7 @@ import { Card } from '@gk/ui';
 import { removeCartItemAction } from '@/app/actions/cart';
 import { productHref } from '@/components/catalog/product-card';
 import { CouponForm, LineControls, ShipTogetherToggle } from '@/components/cart/line-controls';
+import { FulfilmentSwitch } from '@/components/cart/fulfilment-switch';
 import { PriceSummary, ShipmentList } from '@/components/cart/summary';
 import { formatInr } from '@/lib/catalog-format';
 import { format, t } from '@/lib/i18n';
@@ -151,6 +152,7 @@ export default async function CartPage() {
             );
           })}
         </ul>
+        <FulfilmentSwitch view={view} />
         <ShipTogetherToggle checked={view.shipTogether} />
         <ShipmentList shipments={view.shipments} pickupStores={view.pickupStores} />
       </section>

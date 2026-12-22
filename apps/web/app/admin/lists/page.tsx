@@ -28,12 +28,12 @@ export default async function CatalogListsPage({ searchParams }: PageProps<'/adm
         <h1 className="text-2xl font-semibold">{L.title}</h1>
         <p className="mt-1 text-sm text-ink-500">{L.hint}</p>
       </div>
-      <div className="grid gap-6 lg:grid-cols-[1fr_22rem] lg:items-start">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div className="grid gap-4 md:grid-cols-2" data-testid="term-lists">
           {CATALOG_TERM_KINDS.map((kind) => {
             const rows = terms.filter((x) => x.kind === kind);
             return (
-              <Card key={kind} data-testid={`list-${kind}`}>
+              <Card key={kind} className="min-w-0" data-testid={`list-${kind}`}>
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <CardTitle>{K[kind]}</CardTitle>
                   <Link
@@ -46,34 +46,33 @@ export default async function CatalogListsPage({ searchParams }: PageProps<'/adm
                 {rows.length === 0 ? (
                   <p className="text-sm text-ink-500">{L.empty}</p>
                 ) : (
-                  <table className="w-full text-sm">
-                    <thead className="text-left text-ink-500">
-                      <tr>
-                        <th className="py-1">{t.admin.name}</th>
-                        <th className="text-right">{L.products}</th>
-                        <th />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.map((x) => (
-                        <tr key={x.id} className="border-t border-ink-100">
-                          <td className={`py-1.5 ${x.active ? '' : 'text-ink-500 line-through'}`}>
-                            {x.name}
-                          </td>
-                          <td className="text-right tabular-nums">{x.products}</td>
-                          <td className="text-right">
-                            <Link
-                              href={`/admin/lists?id=${x.id}` as Route}
-                              className="text-brand-700 hover:underline"
-                              aria-label={`${t.admin.edit} ${x.name}`}
-                            >
-                              {t.admin.edit}
-                            </Link>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  // A plain list, not a table: these cards are narrow and the panel's
+                  // table styling (wide cell padding) made rows overflow the card.
+                  <ul className="divide-y divide-ink-100 text-sm" aria-label={K[kind]}>
+                    <li className="flex items-center gap-3 pb-2 text-xs font-bold tracking-[0.08em] text-ink-500 uppercase">
+                      <span className="min-w-0 flex-1">{t.admin.name}</span>
+                      <span>{L.products}</span>
+                      <span className="w-12" aria-hidden="true" />
+                    </li>
+                    {rows.map((x) => (
+                      <li key={x.id} className="flex items-center gap-3 py-2">
+                        <span
+                          className={`min-w-0 flex-1 truncate ${x.active ? '' : 'text-ink-500 line-through'}`}
+                          title={x.name}
+                        >
+                          {x.name}
+                        </span>
+                        <span className="tabular-nums text-ink-700">{x.products}</span>
+                        <Link
+                          href={`/admin/lists?id=${x.id}` as Route}
+                          className="w-12 text-right font-medium text-brand-700 hover:underline"
+                          aria-label={`${t.admin.edit} ${x.name}`}
+                        >
+                          {t.admin.edit}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </Card>
             );

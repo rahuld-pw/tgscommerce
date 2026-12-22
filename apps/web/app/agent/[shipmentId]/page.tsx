@@ -1,3 +1,4 @@
+import { QrScanButton } from '@/components/fulfilment/qr-scan';
 import Link from 'next/link';
 import type { Route } from 'next';
 import { notFound } from 'next/navigation';
@@ -157,14 +158,8 @@ export default async function AgentDropPage({ params }: PageProps<'/agent/[shipm
             submitLabel={t.agent.complete}
           >
             <input type="hidden" name="shipmentId" value={v.id} />
-            <Field
-              name="otp"
-              id="otp"
-              label={t.agent.otp}
-              inputMode="numeric"
-              required
-              placeholder="••••••"
-            />
+            <Field name="otp" id="otp" label={t.agent.otp} required placeholder="••••••" />
+            <QrScanButton target="otp" messages={t.agent.scan} />
             <label className="block text-sm">
               {t.agent.photo}
               <input

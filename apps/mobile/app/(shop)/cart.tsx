@@ -135,8 +135,66 @@ function Line({ l, onChange }: { l: Cart['lines'][number]; onChange: (c: Cart) =
   );
 }
 
+/** Pickup first (D-125): offer the other way for the whole cart, with the fee it costs or saves. */
+function SwitchCard({
+  cart,
+  onSwitch,
+}: {
+  cart: Schemas['Cart'];
+  onSwitch: (to: 'pickup' | 'delivery') => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const { toDelivery, toPickup } = cart.switchOptions;
+  const now = cart.quote?.totals.shippingPaise ?? 0;
+  const row = (to: 'pickup' | 'delivery', title: string, detail: string, button: string) => (
+    <Card key={to}>
+      <Text className="font-semibold text-ink-900">{title}</Text>
+      <Muted>{detail}</Muted>
+      <Button
+        title={button}
+        variant={to === 'pickup' ? 'primary' : 'secondary'}
+        busy={busy}
+        onPress={() => {
+          setBusy(true);
+          void onSwitch(to).finally(() => setBusy(false));
+        }}
+      />
+    </Card>
+  );
+  return (
+    <>
+      {toPickup
+        ? row(
+            'pickup',
+            t.cart.switch.pickupTitle,
+            now > toPickup.shippingPaise
+              ? format(t.cart.switch.pickupSaves, {
+                  n: toPickup.lines,
+                  amount: formatInr(now - toPickup.shippingPaise),
+                })
+              : format(t.cart.switch.pickupFree, { n: toPickup.lines }),
+            t.cart.switch.pickupButton,
+          )
+        : null}
+      {toDelivery
+        ? row(
+            'delivery',
+            t.cart.switch.deliveryTitle,
+            toDelivery.shippingPaise > now
+              ? format(t.cart.switch.deliveryFee, {
+                  n: toDelivery.lines,
+                  amount: formatInr(toDelivery.shippingPaise - now),
+                })
+              : format(t.cart.switch.deliveryFree, { n: toDelivery.lines }),
+            t.cart.switch.deliveryButton,
+          )
+        : null}
+    </>
+  );
+}
+
 export default function CartScreen() {
-  const { pincode } = useLocation();
+  const { pincode, setMode } = useLocation();
   const { user } = useSession();
   const r = useLoad(
     async () =>
@@ -177,6 +235,14 @@ export default function CartScreen() {
       ))}
       {cart && cart.lines.length ? (
         <>
+          <SwitchCard
+            cart={cart}
+            onSwitch={async (to) => {
+              // setMode keeps the choice and moves the cart lines (POST /cart/fulfilment).
+              await setMode(to);
+              r.reload();
+            }}
+          />
           <Card>
             <Text className="text-sm text-ink-700">
               {cart.shipments.length === 1

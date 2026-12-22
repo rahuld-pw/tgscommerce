@@ -6,7 +6,7 @@ import { gradeLabel, type ProductListQuery } from '@gk/validators';
 import { categoryLook } from '@/lib/category-look';
 import { format, t } from '@/lib/i18n';
 import { withParams } from '@/lib/search-params';
-import type { MenuCategory } from '@/server/categories';
+import type { FilterSchool, MenuCategory } from '@/server/categories';
 import { storage } from '@/server/services';
 import { ChevronRightIcon, CloseIcon } from '../icons';
 import { AutoSubmitSelect, FilterPanel } from './filter-panel';
@@ -41,6 +41,7 @@ export function Listing({
   categories,
   currentCategory,
   facets = [],
+  schools = [],
 }: {
   basePath: string;
   query: Query;
@@ -51,6 +52,8 @@ export function Listing({
   currentCategory?: string;
   /** Board, stream, subject, medium, publisher and section values in use (D-123). */
   facets?: TermFacet[];
+  /** Active schools for the School filter (products and kits marked for a school). */
+  schools?: FilterSchool[];
 }) {
   const pages = Math.max(1, Math.ceil(result.total / result.pageSize));
   const rupees = (p: number | undefined) => (p !== undefined ? p / 100 : undefined);
@@ -60,6 +63,7 @@ export function Listing({
     sort: query.sort,
     mode: query.mode,
     type: query.type,
+    school: query.school,
     grade: query.grade,
     board: query.board,
     stream: query.stream,
@@ -102,6 +106,11 @@ export function Listing({
     active.push({
       label: query.type === 'kit' ? t.catalog.kitsOnly : t.catalog.itemsOnly,
       href: withParams(basePath, { ...keep, type: undefined }),
+    });
+  if (query.school)
+    active.push({
+      label: schools.find((x) => x.slug === query.school)?.name ?? query.school,
+      href: withParams(basePath, { ...keep, school: undefined }),
     });
   if (query.grade !== undefined)
     active.push({
@@ -249,6 +258,27 @@ export function Listing({
                 query.type,
               )}
             </fieldset>
+
+            {schools.length > 0 && (
+              <div>
+                <label htmlFor="filter-school" className={heading + ' block'}>
+                  {t.catalog.school}
+                </label>
+                <select
+                  id="filter-school"
+                  name="school"
+                  defaultValue={query.school ?? ''}
+                  className={`gk-select ${field}`}
+                >
+                  <option value="">{t.catalog.anySchool}</option>
+                  {schools.map((x) => (
+                    <option key={x.slug} value={x.slug}>
+                      {x.name} ({x.city})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             <div>
               <label htmlFor="filter-grade" className={heading + ' block'}>

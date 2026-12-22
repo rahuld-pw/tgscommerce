@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import { addressText } from '../../components/address-form';
 import { CodeKeypad } from '../../components/keypad';
+import { Scanner } from '../../components/scanner';
 import { appendPhotos, PhotoPicker, type Photo } from '../../components/photos';
 import {
   Badge,
@@ -23,7 +24,7 @@ import {
 import { api, call, errorText, postForm, type Schemas } from '../../lib/api';
 import { currentFix } from '../../lib/gps';
 import { format, t } from '../../lib/i18n';
-import { istDateTime } from '../../lib/logic';
+import { istDateTime, parseDeliveryScan } from '../../lib/logic';
 import { useLoad } from '../../lib/use-load';
 
 type Detail = Schemas['ShipmentDetail'];
@@ -167,6 +168,7 @@ export default function Drop() {
     [id],
   );
   const [otp, setOtp] = useState('');
+  const [scan, setScan] = useState(false);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [fix, setFix] = useState<Fix>(null);
   const [failing, setFailing] = useState(false);
@@ -305,7 +307,20 @@ export default function Drop() {
         <Card testID="deliver">
           <H2>{t.agent.otp}</H2>
           <Muted>{t.agent.otpHint}</Muted>
+          <Button title={t.agent.scan.scan} variant="secondary" onPress={() => setScan(true)} />
           <CodeKeypad label={t.agent.otp} value={otp} onChange={setOtp} />
+          <Scanner
+            visible={scan}
+            onClose={() => setScan(false)}
+            onScan={(data) => {
+              setScan(false);
+              const code = parseDeliveryScan(data, s.shipmentNo);
+              if (code === 'other') return setError(t.mobile.scanner.otherDelivery);
+              if (!code) return setError(t.mobile.scanner.notDelivery);
+              setError(null);
+              setOtp(code);
+            }}
+          />
           <PhotoPicker label={t.agent.photo} photos={photos} onChange={setPhotos} />
           <GpsToggle fix={fix} setFix={setFix} />
           <Button

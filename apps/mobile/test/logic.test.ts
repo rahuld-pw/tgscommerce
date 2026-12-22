@@ -72,3 +72,13 @@ describe('small helpers', () => {
     expect(idempotencyKey()).toMatch(/^[A-Za-z0-9_-]{8,80}$/);
   });
 });
+
+describe('parseDeliveryScan', () => {
+  it('reads a delivery QR for this shipment, refuses another, accepts a bare code', async () => {
+    const { deliveryQrPayload, parseDeliveryScan } = await import('../lib/logic');
+    expect(parseDeliveryScan(deliveryQrPayload('GK-S-1', '123456'), 'GK-S-1')).toBe('123456');
+    expect(parseDeliveryScan('GKDELIVER:GK-S-2:123456', 'GK-S-1')).toBe('other');
+    expect(parseDeliveryScan(' 654321 ', 'GK-S-1')).toBe('654321');
+    expect(parseDeliveryScan('GKPICKUP:GK-S-1:123456', 'GK-S-1')).toBeNull();
+  });
+});

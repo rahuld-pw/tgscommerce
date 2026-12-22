@@ -1,7 +1,7 @@
 import 'server-only';
 import { cookies, headers } from 'next/headers';
 import { cache } from 'react';
-import { lookupPincode, TtlCache } from '@gk/core';
+import { lookupPincode, pickupStoresNear, TtlCache } from '@gk/core';
 import { schema, sql } from '@gk/db';
 import { ipLocationHint, type IpHint } from '@gk/geo';
 import { currentUser } from './auth';
@@ -73,22 +73,38 @@ export async function setLocationCookie(pincode: string, source: LocationSource)
 export const SHOP_MODE_COOKIE = 'gk_mode';
 export type ShopMode = 'delivery' | 'pickup';
 
-/** The shopper's choice: home delivery (default) or collect from a store in their city. */
-export const shopMode = cache(async (): Promise<ShopMode> =>
-  (await cookies()).get(SHOP_MODE_COOKIE)?.value === 'pickup' ? 'pickup' : 'delivery',
-);
+const pickupCity = new TtlCache<string, Promise<boolean>>(60_000, 5000);
+/** True when a store at (or serving) this pincode runs store pickup; cached 60 s. */
+export function hasPickupStore(pincode: string): Promise<boolean> {
+  let hit = pickupCity.get(pincode);
+  if (!hit) {
+    hit = pickupStoresNear(db(), pincode).then((s) => s.length > 0);
+    hit.catch(() => pickupCity.delete(pincode));
+    pickupCity.set(pincode, hit);
+  }
+  return hit;
+}
+
+/**
+ * The shopper's choice: collect from a store in their city or home delivery. Until they choose
+ * (cookie `gk_mode`), store pickup comes first wherever their city has a pickup store (D-125).
+ */
+export const shopMode = cache(async (): Promise<ShopMode> => {
+  const v = (await cookies()).get(SHOP_MODE_COOKIE)?.value;
+  if (v === 'pickup' || v === 'delivery') return v;
+  const loc = await currentLocation();
+  return loc && (await hasPickupStore(loc.pincode).catch(() => false)) ? 'pickup' : 'delivery';
+});
 
 export async function setShopModeCookie(mode: ShopMode) {
-  const jar = await cookies();
-  if (mode === 'delivery') jar.delete(SHOP_MODE_COOKIE);
-  else
-    jar.set(SHOP_MODE_COOKIE, mode, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      maxAge: MAX_AGE,
-    });
+  // Both choices are kept: no cookie means "not chosen yet" (pickup first where possible).
+  (await cookies()).set(SHOP_MODE_COOKIE, mode, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: MAX_AGE,
+  });
 }
 
 export async function clearLocationCookie() {

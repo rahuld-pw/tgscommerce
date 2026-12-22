@@ -1,6 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
-import { listCategoryTree, termFacets, TtlCache } from '@gk/core';
+import { listCategoryTree, listSchools, termFacets, TtlCache } from '@gk/core';
 import { db } from './db';
 
 /** Active category tree, read once per request (header, menus, listing sidebars). */
@@ -37,4 +37,20 @@ export function catalogFacets() {
 }
 export function catalogListsChanged() {
   facetCache.clear();
+  schoolCache.clear();
+}
+
+/** Active schools for the School filter (name and city), cached like the facets. */
+export type FilterSchool = { slug: string; name: string; city: string };
+const schoolCache = new TtlCache<'all', Promise<FilterSchool[]>>(30_000, 1);
+export function filterSchools(): Promise<FilterSchool[]> {
+  let hit = schoolCache.get('all');
+  if (!hit) {
+    hit = listSchools(db()).then((rows) =>
+      rows.map((r) => ({ slug: r.slug, name: r.name, city: r.city })),
+    );
+    hit.catch(() => schoolCache.delete('all'));
+    schoolCache.set('all', hit);
+  }
+  return hit;
 }

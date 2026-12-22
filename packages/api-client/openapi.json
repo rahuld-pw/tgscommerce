@@ -1356,6 +1356,45 @@
         }
       }
     },
+    "/cart/fulfilment": {
+      "post": {
+        "summary": "Move the whole cart to store pickup or home delivery where possible (pickup first, D-125)",
+        "tags": ["cart"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "to": { "type": "string", "enum": ["pickup", "delivery"] },
+                  "pincode": { "type": "string", "pattern": "^[1-9]\\d{5}$" }
+                },
+                "required": ["to"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CartResponse" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/cart/quantities": {
       "get": {
         "summary": "Units in the cart per SKU (for product card steppers)",
@@ -4146,6 +4185,15 @@
         ],
         "additionalProperties": false
       },
+      "CartSwitchOption": {
+        "type": "object",
+        "properties": {
+          "lines": { "type": "integer" },
+          "shippingPaise": { "type": "integer" }
+        },
+        "required": ["lines", "shippingPaise"],
+        "additionalProperties": false
+      },
       "Cart": {
         "type": "object",
         "properties": {
@@ -4171,7 +4219,22 @@
             "nullable": true,
             "allOf": [{ "$ref": "#/components/schemas/CartQuote" }]
           },
-          "ready": { "type": "boolean" }
+          "ready": { "type": "boolean" },
+          "switchOptions": {
+            "type": "object",
+            "properties": {
+              "toDelivery": {
+                "nullable": true,
+                "allOf": [{ "$ref": "#/components/schemas/CartSwitchOption" }]
+              },
+              "toPickup": {
+                "nullable": true,
+                "allOf": [{ "$ref": "#/components/schemas/CartSwitchOption" }]
+              }
+            },
+            "required": ["toDelivery", "toPickup"],
+            "additionalProperties": false
+          }
         },
         "required": [
           "id",
@@ -4184,7 +4247,8 @@
           "shipments",
           "pickupStores",
           "quote",
-          "ready"
+          "ready",
+          "switchOptions"
         ],
         "additionalProperties": false
       },

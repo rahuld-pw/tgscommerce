@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import QRCode from 'qrcode';
-import { DomainError, getMyOrder, type OrderDetail } from '@gk/core';
+import { deliveryQrPayload, DomainError, getMyOrder, type OrderDetail } from '@gk/core';
 import { Badge, Card } from '@gk/ui';
 import { formatInr, shortDate } from '@/lib/catalog-format';
 import { format, t } from '@/lib/i18n';
@@ -31,16 +31,12 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
     throw e;
   }
   const qr = new Map<string, string>();
-  for (const s of order.shipmentDetails)
-    if (s.pickupCode)
-      qr.set(
-        s.id,
-        await QRCode.toString(pickupQrPayload(s.shipmentNo, s.pickupCode), {
-          type: 'svg',
-          margin: 1,
-          width: 160,
-        }),
-      );
+  const svg = (payload: string) => QRCode.toString(payload, { type: 'svg', margin: 1, width: 160 });
+  for (const s of order.shipmentDetails) {
+    if (s.pickupCode) qr.set(s.id, await svg(pickupQrPayload(s.shipmentNo, s.pickupCode)));
+    // The delivery person scans this instead of asking for the code (D-126).
+    else if (s.deliveryOtp) qr.set(s.id, await svg(deliveryQrPayload(s.shipmentNo, s.deliveryOtp)));
+  }
   const itemById = new Map(order.items.map((i) => [i.id, i]));
   // Opened from the mobile app through a handoff (D-085): offer the way back.
   const fromApp = (await cookies()).get('gk_app')?.value === '1';
@@ -127,12 +123,23 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
           )}
           {s.deliveryOtp && (
             <div
-              className="rounded-md border border-brand-600 bg-brand-50 p-3"
+              className="flex flex-wrap items-center gap-4 rounded-md border border-brand-600 bg-brand-50 p-3"
               data-testid="delivery-otp"
             >
-              <p className="text-sm font-medium">{t.orders.deliveryOtp}</p>
-              <p className="font-mono text-3xl tracking-widest">{s.deliveryOtp}</p>
-              <p className="text-xs text-ink-700">{t.orders.deliveryOtpHint}</p>
+              {qr.get(s.id) && (
+                <div
+                  className="h-40 w-40 bg-white"
+                  aria-label={t.orders.deliveryQr}
+                  data-testid="delivery-qr"
+                  role="img"
+                  dangerouslySetInnerHTML={{ __html: qr.get(s.id) ?? '' }}
+                />
+              )}
+              <div className="space-y-1">
+                <p className="text-sm font-medium">{t.orders.deliveryOtp}</p>
+                <p className="font-mono text-3xl tracking-widest">{s.deliveryOtp}</p>
+                <p className="max-w-xs text-xs text-ink-700">{t.orders.deliveryOtpHint}</p>
+              </div>
             </div>
           )}
           {s.courier && (

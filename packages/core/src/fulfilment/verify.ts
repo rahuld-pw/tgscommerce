@@ -153,3 +153,23 @@ export function revealCode(
 ): string | null {
   return row?.codeCipher ? decryptCode(pepper, row.codeCipher) : null;
 }
+
+/** What the customer's delivery QR encodes (D-126): the agent scans it instead of typing. */
+export const deliveryQrPayload = (shipmentNo: string, otp: string) =>
+  `GKDELIVER:${shipmentNo}:${otp}`;
+
+/**
+ * The 6-digit code from what the agent entered or scanned: a delivery QR for this shipment, or
+ * a typed code. A QR for another shipment is refused, so a scan at the wrong door never counts
+ * as an attempt.
+ */
+export function deliveryCodeFrom(input: string, shipmentNo: string): string {
+  const raw = input.trim();
+  const qr = /^GKDELIVER:([A-Z0-9/-]+):(\d{6})$/i.exec(raw);
+  if (qr) {
+    if (qr[1]!.toUpperCase() !== shipmentNo.toUpperCase())
+      throw new DomainError('wrong_shipment', 'this QR code is for another delivery', 422);
+    return qr[2]!;
+  }
+  return raw.replace(/\D/g, '');
+}

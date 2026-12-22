@@ -339,6 +339,15 @@ const paths: Record<string, Record<string, Op>> = {
       response: v.cartResponseSchema,
     },
   },
+  '/cart/fulfilment': {
+    post: {
+      summary:
+        'Move the whole cart to store pickup or home delivery where possible (pickup first, D-125)',
+      tags: ['cart'],
+      body: v.cartFulfilmentInputSchema,
+      response: v.cartResponseSchema,
+    },
+  },
   '/cart/quantities': {
     get: {
       summary: 'Units in the cart per SKU (for product card steppers)',
