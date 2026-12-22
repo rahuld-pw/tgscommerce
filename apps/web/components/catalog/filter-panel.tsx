@@ -40,7 +40,7 @@ export function FilterPanel({
         aria-expanded={open}
         aria-controls="listing-filter-panel"
         data-shown={shown}
-        className="fixed bottom-5 left-1/2 z-30 inline-flex h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-ink-900 px-5 text-sm font-semibold text-white shadow-lift ring-4 ring-white/70 transition-[transform,opacity] duration-200 active:scale-95 data-[shown=false]:pointer-events-none data-[shown=false]:translate-y-24 data-[shown=false]:opacity-0 lg:hidden"
+        className="fixed bottom-20 left-1/2 z-30 md:bottom-5 inline-flex h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-ink-900 px-5 text-sm font-semibold text-white shadow-lift ring-4 ring-white/70 transition-[transform,opacity] duration-200 active:scale-95 data-[shown=false]:pointer-events-none data-[shown=false]:translate-y-24 data-[shown=false]:opacity-0 lg:hidden"
         data-testid="filters-button"
       >
         <FilterIcon className="size-4" />

@@ -27,6 +27,25 @@ import { CartIcon, CloseIcon, MinusIcon, PlusIcon, TrashIcon } from '../icons';
 export const CART_OPEN_EVENT = 'gk:cart-open';
 export const openCartDrawer = () => window.dispatchEvent(new Event(CART_OPEN_EVENT));
 
+/** The cart's line count, shared with the phone tab bar (BottomNav). */
+let sharedCount = 0;
+const countListeners = new Set<() => void>();
+function publishCount(n: number) {
+  if (n === sharedCount) return;
+  sharedCount = n;
+  for (const l of countListeners) l();
+}
+export function useCartCount(): number {
+  return useSyncExternalStore(
+    (l) => {
+      countListeners.add(l);
+      return () => countListeners.delete(l);
+    },
+    () => sharedCount,
+    () => 0,
+  );
+}
+
 const noopSubscribe = () => () => {};
 /** True after hydration; the drawer is portalled to <body> so the header's backdrop blur doesn't clip it. */
 const useMounted = () =>
@@ -76,6 +95,8 @@ export function CartDrawer({ initialCount }: { initialCount: number }) {
     setOpen(false);
     triggerRef.current?.focus();
   }, []);
+
+  useEffect(() => publishCount(count), [count]);
 
   useEffect(() => {
     window.addEventListener(CART_OPEN_EVENT, show);
@@ -134,7 +155,7 @@ export function CartDrawer({ initialCount }: { initialCount: number }) {
       {mounted &&
         createPortal(
           <div
-            className={`fixed inset-0 z-50 transition ${open ? 'visible' : 'invisible delay-300'}`}
+            className={`fixed inset-0 z-50 overflow-hidden transition ${open ? 'visible' : 'invisible delay-300'}`}
             aria-hidden={!open}
           >
             <button

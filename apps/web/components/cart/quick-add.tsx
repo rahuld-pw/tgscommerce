@@ -44,7 +44,7 @@ export function QuickAdd({ skuId, name }: { skuId: string; name: string }) {
           disabled={pending}
           onClick={() => (firstAdd.current = true)}
           aria-label={format(t.catalog.quickAddLabel, { name })}
-          className={`${btn} w-full gap-1.5 border border-brand-600 bg-brand-50 text-brand-700 hover:bg-brand-600 hover:text-white`}
+          className={`${btn} w-full gap-1.5 bg-brand-600 text-white shadow-sm hover:bg-brand-700 active:scale-[0.98]`}
         >
           <PlusIcon className={`size-4 ${pending ? 'animate-pulse' : ''}`} />
           {t.catalog.quickAdd}

@@ -5,6 +5,10 @@ import { listCategoryTree, listProducts, listSchools } from '@gk/core';
 import { ProductCard } from '@/components/catalog/product-card';
 import {
   ArrowRightIcon,
+  BookIcon,
+  GiftIcon,
+  KitIcon,
+  ReceiptIcon,
   ReturnIcon,
   SchoolIcon,
   ShieldIcon,
@@ -45,6 +49,25 @@ function initials(name: string): string {
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
+/** Share of the MRP saved at the shelf price (display order only; prices come from the server). */
+function savedShare(p: {
+  pricePaise: number;
+  mrpPaise: number;
+  offer: { pricePaise: number } | null;
+}) {
+  const price = p.offer?.pricePaise ?? p.pricePaise;
+  return p.mrpPaise > 0 ? (p.mrpPaise - price) / p.mrpPaise : 0;
+}
+
+/** A product row: a swipeable strip on phones, a grid from `sm` up. */
+function ProductRow({ children }: { children: React.ReactNode }) {
+  return (
+    <ul className="relative -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4 [&>li]:w-[46%] [&>li]:shrink-0 [&>li]:snap-start sm:[&>li]:w-auto">
+      {children}
+    </ul>
+  );
+}
+
 function SectionHeading({
   id,
   title,
@@ -79,7 +102,8 @@ function SectionHeading({
 
 export default async function HomePage() {
   const loc = await currentLocation();
-  const [categories, schools, kits, marketing] = await Promise.all([
+  const pickupOnly = loc && (await shopMode()) === 'pickup' ? ('pickup' as const) : undefined;
+  const [categories, schools, kits, marketing, items] = await Promise.all([
     listCategoryTree(db()),
     listSchools(db()),
     listProducts(
@@ -87,12 +111,51 @@ export default async function HomePage() {
       {
         type: 'kit',
         pageSize: 8,
-        mode: loc && (await shopMode()) === 'pickup' ? 'pickup' : undefined,
+        mode: pickupOnly,
       },
       { pincode: loc?.pincode ?? null },
     ),
     cachedHomeMarketing(loc?.pincode ?? null),
+    listProducts(
+      db(),
+      { type: 'standard', pageSize: 24, mode: pickupOnly },
+      { pincode: loc?.pincode ?? null },
+    ),
   ]);
+  const byDeal = [...items.items].sort((a, b) => savedShare(b) - savedShare(a));
+  const deals = byDeal.filter((p) => savedShare(p) >= 0.1).slice(0, 8);
+  const dealIds = new Set(deals.map((p) => p.id));
+  const essentials = items.items.filter((p) => !dealIds.has(p.id)).slice(0, 8);
+  const quick: Array<{ href: Route; icon: Icon; title: string; hint: string; tone: string }> = [
+    {
+      href: '/booklists',
+      icon: BookIcon,
+      title: t.home.quickBooklists,
+      hint: t.home.quickBooklistsHint,
+      tone: 'bg-brand-100 text-brand-700',
+    },
+    {
+      href: '/search?type=kit' as Route,
+      icon: KitIcon,
+      title: t.home.quickKits,
+      hint: t.home.quickKitsHint,
+      tone: 'bg-accent-100 text-accent-700',
+    },
+    {
+      href: '/account/rewards',
+      icon: GiftIcon,
+      title: t.home.quickRewards,
+      hint: t.home.quickRewardsHint,
+      tone: 'bg-rose-100 text-rose-700',
+    },
+    {
+      href: '/account/orders',
+      icon: ReceiptIcon,
+      title: t.home.quickTrack,
+      hint: t.home.quickTrackHint,
+      tone: 'bg-emerald-100 text-emerald-700',
+    },
+  ];
   const hasSlides = marketing.slides.length > 0;
   const s = storage();
   const trust: Array<{ icon: Icon; title: string; hint: string }> = [
@@ -109,10 +172,16 @@ export default async function HomePage() {
 
   const ld = await siteJsonLd();
   return (
-    <div className="space-y-16">
+    <div className="space-y-12 sm:space-y-16">
       <JsonLd data={ld} />
       <MarketingHero slides={marketing.slides} sponsored={marketing.sponsored} />
-      <section className="relative -mt-2 overflow-hidden rounded-[28px] bg-gradient-to-br from-brand-50 via-white to-accent-50 px-5 py-9 ring-1 ring-brand-100 sm:px-10 sm:py-12 lg:py-16">
+      <section
+        className={`relative overflow-hidden rounded-[28px] bg-gradient-to-br from-brand-50 via-white to-accent-50 ring-1 ring-brand-100 ${
+          hasSlides
+            ? '-mt-4 px-5 py-6 sm:px-8 sm:py-8'
+            : '-mt-2 px-5 py-9 sm:px-10 sm:py-12 lg:py-16'
+        }`}
+      >
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 -right-24 size-80 rounded-full bg-brand-200/50 blur-3xl"
@@ -122,17 +191,25 @@ export default async function HomePage() {
           className="pointer-events-none absolute -bottom-28 -left-20 size-80 rounded-full bg-accent-100/70 blur-3xl"
         />
         <div
-          className={`relative grid items-center gap-10 ${hasSlides ? '' : 'lg:grid-cols-[1.15fr_1fr]'}`}
+          className={`relative grid items-center ${hasSlides ? 'gap-6 lg:grid-cols-[1.2fr_1fr]' : 'gap-10 lg:grid-cols-[1.15fr_1fr]'}`}
         >
-          <div className="animate-rise space-y-6">
+          <div className={`animate-rise ${hasSlides ? 'space-y-4' : 'space-y-6'}`}>
             <p className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-semibold text-brand-700 shadow-sm ring-1 ring-brand-100">
               <span className="size-1.5 rounded-full bg-brand-500" aria-hidden="true" />
               {t.home.eyebrow}
             </p>
-            <h1 className="text-[2.1rem] leading-[1.1] font-extrabold text-ink-900 sm:text-5xl">
+            <h1
+              className={`leading-[1.1] font-extrabold text-ink-900 ${
+                hasSlides ? 'text-2xl sm:text-3xl' : 'text-[2.1rem] sm:text-5xl'
+              }`}
+            >
               {t.home.title}
             </h1>
-            <p className="max-w-xl text-base text-ink-700 sm:text-lg">{t.home.subtitle}</p>
+            <p
+              className={`max-w-xl text-ink-700 ${hasSlides ? 'text-sm sm:text-base' : 'text-base sm:text-lg'}`}
+            >
+              {t.home.subtitle}
+            </p>
             <div className="flex flex-wrap gap-3">
               <Link
                 href="/schools"
@@ -174,7 +251,9 @@ export default async function HomePage() {
             ))}
           </div>
         </div>
-        <ul className="relative mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <ul
+          className={`relative grid gap-3 sm:grid-cols-2 ${hasSlides ? 'mt-6 lg:mt-0 lg:absolute lg:top-1/2 lg:right-8 lg:w-[38%] lg:-translate-y-1/2' : 'mt-10 lg:grid-cols-4'}`}
+        >
           {trust.map(({ icon: I, title, hint }) => (
             <li
               key={title}
@@ -191,6 +270,49 @@ export default async function HomePage() {
           ))}
         </ul>
       </section>
+
+      <nav aria-label={t.home.quickLinks} className="-mt-4 sm:-mt-6">
+        <ul className="grid grid-cols-4 gap-2 sm:gap-4">
+          {quick.map(({ href, icon: I, title, hint, tone }) => (
+            <li key={title}>
+              <Link
+                href={href}
+                className="group flex h-full flex-col items-center gap-2 rounded-2xl p-2 text-center transition hover:-translate-y-0.5 sm:flex-row sm:bg-white sm:p-4 sm:text-left sm:shadow-[var(--shadow-card)] sm:ring-1 sm:ring-ink-300/50 sm:hover:shadow-[var(--shadow-lift)]"
+              >
+                <span
+                  className={`grid size-14 shrink-0 place-items-center rounded-2xl transition-transform group-hover:scale-105 sm:size-12 ${tone}`}
+                >
+                  <I className="size-6" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-xs leading-tight font-semibold text-ink-900 sm:text-sm">
+                    {title}
+                  </span>
+                  <span className="hidden text-xs text-ink-500 sm:block">{hint}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      {deals.length > 0 && (
+        <section aria-labelledby="deals">
+          <SectionHeading
+            id="deals"
+            title={pickupOnly ? t.home.pickupTitle : t.home.dealsTitle}
+            intro={t.home.dealsIntro}
+            href={'/search' as Route}
+          />
+          <ProductRow>
+            {deals.map((p) => (
+              <li key={p.id}>
+                <ProductCard product={p} imageUrl={p.imageKey ? s.publicUrl(p.imageKey) : null} />
+              </li>
+            ))}
+          </ProductRow>
+        </section>
+      )}
 
       <section aria-labelledby="cats">
         <SectionHeading id="cats" title={t.catalog.shopByCategory} intro={t.home.categoriesIntro} />
@@ -230,13 +352,84 @@ export default async function HomePage() {
             intro={t.home.kitsIntro}
             href={'/search?type=kit' as Route}
           />
-          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          <ProductRow>
             {kits.items.map((p) => (
               <li key={p.id}>
                 <ProductCard product={p} imageUrl={p.imageKey ? s.publicUrl(p.imageKey) : null} />
               </li>
             ))}
-          </ul>
+          </ProductRow>
+        </section>
+      )}
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <Link
+          href="/booklists"
+          className="group relative overflow-hidden rounded-[28px] bg-gradient-to-br from-brand-500 via-brand-600 to-orange-700 p-6 text-white shadow-[var(--shadow-lift)] transition hover:-translate-y-0.5 sm:p-8"
+        >
+          <span
+            aria-hidden
+            className="absolute -top-10 -right-10 size-40 rounded-full bg-white/10"
+          />
+          <span
+            aria-hidden
+            className="absolute right-6 bottom-4 text-6xl opacity-90 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110"
+          >
+            📚
+          </span>
+          <span className="relative block max-w-[75%] space-y-2">
+            <span className="block font-display text-xl font-extrabold sm:text-2xl">
+              {t.home.booklistTitle}
+            </span>
+            <span className="block text-sm text-white/85">{t.home.booklistBody}</span>
+            <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-bold text-ink-900">
+              {t.home.booklistCta}
+              <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </span>
+        </Link>
+        <Link
+          href="/account/rewards"
+          className="group relative overflow-hidden rounded-[28px] bg-gradient-to-br from-accent-500 via-accent-600 to-violet-800 p-6 text-white shadow-[var(--shadow-lift)] transition hover:-translate-y-0.5 sm:p-8"
+        >
+          <span
+            aria-hidden
+            className="absolute -top-10 -right-10 size-40 rounded-full bg-white/10"
+          />
+          <span
+            aria-hidden
+            className="absolute right-6 bottom-4 text-6xl opacity-90 transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110"
+          >
+            🎁
+          </span>
+          <span className="relative block max-w-[75%] space-y-2">
+            <span className="block font-display text-xl font-extrabold sm:text-2xl">
+              {t.home.referTitle}
+            </span>
+            <span className="block text-sm text-white/85">{t.home.referBody}</span>
+            <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-bold text-ink-900">
+              {t.home.referCta}
+              <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </span>
+        </Link>
+      </div>
+
+      {essentials.length > 0 && (
+        <section aria-labelledby="essentials">
+          <SectionHeading
+            id="essentials"
+            title={t.home.popularTitle}
+            intro={t.home.popularIntro}
+            href={'/search?type=standard' as Route}
+          />
+          <ProductRow>
+            {essentials.map((p) => (
+              <li key={p.id}>
+                <ProductCard product={p} imageUrl={p.imageKey ? s.publicUrl(p.imageKey) : null} />
+              </li>
+            ))}
+          </ProductRow>
         </section>
       )}
 

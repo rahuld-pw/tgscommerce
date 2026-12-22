@@ -3,7 +3,7 @@ import { Noto_Sans, Plus_Jakarta_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { PwaRegister } from '@/components/pwa/pwa-register';
 import { SiteFooter } from '@/components/site-footer';
-import { SiteHeader } from '@/components/site-header';
+import { ShopTabs, SiteHeader } from '@/components/site-header';
 import { PopupHost } from '@/components/marketing/popup-host';
 import { t } from '@/lib/i18n';
 import { faviconUrl, savedBrand, siteBrand } from '@/server/brand';
@@ -98,6 +98,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           {children}
         </main>
         <SiteFooter />
+        <ShopTabs />
         <PopupHost />
         <PwaRegister enabled={process.env.NODE_ENV === 'production'} />
       </body>

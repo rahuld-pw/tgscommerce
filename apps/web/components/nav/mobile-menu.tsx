@@ -28,6 +28,9 @@ const useMounted = () =>
     () => false,
   );
 
+/** Lets the phone tab bar open this menu. */
+export const MENU_OPEN_EVENT = 'gk:menu-open';
+
 export type MenuLink = { href: string; label: string };
 
 /**
@@ -56,6 +59,12 @@ export function MobileMenu({
     setSeenPath(pathname);
     setOpen(false);
   }
+
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener(MENU_OPEN_EVENT, onOpen);
+    return () => window.removeEventListener(MENU_OPEN_EVENT, onOpen);
+  }, []);
 
   useEffect(() => {
     if (!open) return;

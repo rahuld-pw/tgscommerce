@@ -34,9 +34,14 @@ export function placeholderEmoji(p: {
 }
 
 export function ProductCard({ product, imageUrl }: { product: Card; imageUrl: string | null }) {
+  const shelf = product.offer?.pricePaise ?? product.pricePaise;
+  const off =
+    product.mrpPaise > shelf
+      ? Math.round(((product.mrpPaise - shelf) / product.mrpPaise) * 100)
+      : 0;
   return (
     <article
-      className="group flex h-full flex-col rounded-2xl border border-ink-300/70 bg-white p-2.5 shadow-[var(--shadow-card)] transition duration-200 hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-[var(--shadow-lift)]"
+      className="group flex h-full flex-col rounded-2xl border border-ink-300/70 bg-white p-2.5 shadow-[var(--shadow-card)] transition duration-200 hover:-translate-y-1 hover:border-brand-300 hover:shadow-[var(--shadow-lift)]"
       data-testid="product-card"
     >
       <Link
@@ -51,6 +56,14 @@ export function ProductCard({ product, imageUrl }: { product: Card; imageUrl: st
               {t.growth.ownBrand}
             </span>
           )}
+          {off >= 5 && (
+            <span
+              className="absolute top-2 right-2 z-10 rounded-full bg-success px-2 py-0.5 text-[11px] font-bold text-white shadow-sm"
+              aria-hidden
+            >
+              −{off}%
+            </span>
+          )}
           {imageUrl ? (
             <ProductImage
               src={imageUrl}
@@ -60,7 +73,7 @@ export function ProductCard({ product, imageUrl }: { product: Card; imageUrl: st
           ) : (
             <span
               aria-hidden
-              className="text-5xl drop-shadow-sm transition-transform duration-300 group-hover:scale-110"
+              className="text-5xl drop-shadow-md transition-transform duration-300 group-hover:scale-115 group-hover:-rotate-6"
             >
               {placeholderEmoji(product)}
             </span>
@@ -95,7 +108,7 @@ export function ProductCard({ product, imageUrl }: { product: Card; imageUrl: st
           <Link
             href={productHref(product)}
             aria-label={format(t.catalog.chooseOptionsLabel, { name: product.name })}
-            className="inline-flex h-9 w-full items-center justify-center rounded-xl border border-ink-300 text-sm font-semibold text-ink-700 transition hover:border-brand-600 hover:text-brand-700"
+            className="inline-flex h-9 w-full items-center justify-center rounded-xl bg-ink-100 text-sm font-semibold text-ink-900 transition hover:bg-ink-900 hover:text-white"
             data-testid="choose-options"
           >
             {product.type === 'kit' ? t.catalog.viewKit : t.catalog.chooseOptions}

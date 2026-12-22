@@ -27,7 +27,7 @@ test('customer logs in with phone OTP and logs out', async ({ page }) => {
   await expect(page).toHaveURL(/\/account$/);
   await expect(page.getByText(`+91${phone}`)).toBeVisible();
   await logout(page);
-  await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Log in' })).toBeVisible();
 });
 
 test('panel routes redirect anonymous users to the staff login', async ({ page }) => {

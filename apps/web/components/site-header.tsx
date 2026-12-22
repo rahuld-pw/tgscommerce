@@ -13,6 +13,7 @@ import { SchoolIcon, SearchIcon, UserIcon } from './icons';
 import { LocationChip } from './location-chip';
 import { CategoryBar } from './nav/category-bar';
 import { MobileMenu, type MenuLink } from './nav/mobile-menu';
+import { BottomNav } from './nav/bottom-nav';
 import { BrandMark } from './panel/brand-mark';
 import { siteBrand } from '@/server/brand';
 
@@ -135,4 +136,10 @@ export async function SiteHeader() {
       <CategoryBar categories={categories} />
     </header>
   );
+}
+
+/** The phone tab bar, rendered outside the sticky header (its backdrop blur would trap `fixed`). */
+export async function ShopTabs() {
+  const user = await currentUser();
+  return <BottomNav signedIn={Boolean(user)} />;
 }

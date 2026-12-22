@@ -58,7 +58,7 @@ export function PwaRegister({ enabled }: { enabled: boolean }) {
     <div
       role="dialog"
       aria-labelledby="install-title"
-      className="animate-rise fixed inset-x-3 bottom-3 z-50 mx-auto max-w-md rounded-2xl border border-ink-300/60 bg-white/95 p-4 shadow-lift backdrop-blur sm:right-4 sm:left-auto"
+      className="animate-rise fixed inset-x-3 bottom-20 z-50 md:bottom-3 mx-auto max-w-md rounded-2xl border border-ink-300/60 bg-white/95 p-4 shadow-lift backdrop-blur sm:right-4 sm:left-auto"
       data-testid="install-banner"
     >
       <div className="flex items-start gap-3">

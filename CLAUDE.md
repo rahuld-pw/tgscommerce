@@ -136,6 +136,7 @@ Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 5
 - Cart: `CartDrawer` (`components/cart/cart-drawer.tsx`) replaces the header cart link and is portalled to `<body>`. It opens on click and after any add (`openCartDrawer()`). Data comes from `app/actions/cart-drawer.ts` (`viewCart`, so the server still owns prices). `/cart` remains the full page.
 - PWA (D-107): `app/manifest.ts`, `public/sw.js` (network-first pages, `offline.html` fallback, cache only `/_next/static` and `/icons`), `components/pwa/*` (registration, install banner, `PushToggle`). The service worker runs only in production builds.
 - Web Push: browser subscriptions are `push_tokens` rows with platform `web` (`saveWebPushSubscription` etc. in `packages/core/src/notifications/web-push.ts`; actions in `app/actions/push.ts`). `packages/notifications` routes them through `createWebPush` when the VAPID keys are set (`WEB_PUSH_*`, also under Integrations). Push `data.link` is the web URL, `data.url` the app deep link.
+- Phone tab bar (D-140): `BottomNav` via `ShopTabs` (root layout); `useCartCount()` from `cart-drawer.tsx`, `MENU_OPEN_EVENT` from `mobile-menu.tsx`. Keep floating phone UI above `bottom-20`; wrap slide-in panels in `overflow-hidden` and make sideways scroll rows `relative`.
 - `sendSoon()` (`server/services.ts`) sends one outbox batch after the response; call it from any request that queues notices (it already runs in fulfilment actions, `fxRoute`, checkout and webhooks).
 
 ## How things are wired (marketing)

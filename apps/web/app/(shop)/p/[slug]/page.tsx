@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Link from 'next/link';
+import { ReturnIcon, ShieldIcon, StoreIcon, TruckIcon } from '@/components/icons';
 import type { Route } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { DomainError, getProductDetail, type ProductDetail, resolveAvailability } from '@gk/core';
@@ -98,7 +99,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
       </nav>
       <div className="grid gap-8 md:grid-cols-2">
         <div className="space-y-2">
-          <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-accent-50 via-white to-brand-100 ring-1 ring-ink-300/60">
+          <div className="group relative flex aspect-square items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-accent-50 via-white to-brand-100 shadow-[var(--shadow-card)] ring-1 ring-ink-300/60">
             {product.images[0] ? (
               <ProductImage
                 src={s.publicUrl(product.images[0].key)}
@@ -107,7 +108,10 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
                 priority
               />
             ) : (
-              <span aria-hidden className="text-8xl drop-shadow-sm">
+              <span
+                aria-hidden
+                className="text-9xl drop-shadow-lg transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-6"
+              >
                 {placeholderEmoji({
                   type: 'standard',
                   name: product.name,
@@ -121,7 +125,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
               {product.images.slice(1, 5).map((img) => (
                 <li
                   key={img.key}
-                  className="relative h-16 w-16 overflow-hidden rounded-md bg-ink-100"
+                  className="relative h-16 w-16 overflow-hidden rounded-xl bg-ink-100 ring-1 ring-ink-300/60"
                 >
                   <ProductImage src={s.publicUrl(img.key)} alt={img.alt} sizes="64px" />
                 </li>
@@ -129,8 +133,16 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
             </ul>
           )}
         </div>
-        <div className="space-y-4">
-          <h1 className="text-2xl font-bold">{product.name}</h1>
+        <div className="h-fit space-y-4 rounded-3xl bg-white p-5 shadow-[var(--shadow-card)] ring-1 ring-ink-300/50 sm:p-6 md:sticky md:top-36">
+          <Link
+            href={`/c/${product.category.slug}` as Route}
+            className="text-xs font-bold tracking-wide text-brand-700 uppercase hover:underline"
+          >
+            {product.category.name}
+          </Link>
+          <h1 className="font-display text-2xl leading-tight font-extrabold text-ink-900 sm:text-3xl">
+            {product.name}
+          </h1>
           {product.schools.length > 0 && (
             <p className="text-sm text-ink-500">
               {t.catalog.schools}:{' '}
@@ -155,15 +167,37 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
             pincode={loc?.pincode ?? null}
             initialSkuId={product.skus.find((x) => x.skuCode === skuCode)?.id}
           />
+          <ul className="grid grid-cols-2 gap-2 border-t border-ink-300/50 pt-4 text-xs text-ink-700">
+            {[
+              [StoreIcon, t.home.trustPickup, t.home.trustPickupHint],
+              [TruckIcon, t.home.trustDelivery, t.home.trustDeliveryHint],
+              [ReturnIcon, t.home.trustReturns, t.home.trustReturnsHint],
+              [ShieldIcon, t.catalog.gstInvoice, t.catalog.gstInvoiceHint],
+            ].map(([I, title, hint]) => {
+              const Icon = I as typeof StoreIcon;
+              return (
+                <li
+                  key={title as string}
+                  className="flex items-start gap-2 rounded-xl bg-canvas p-2.5"
+                >
+                  <Icon className="mt-0.5 size-4 shrink-0 text-brand-600" />
+                  <span>
+                    <span className="block font-semibold text-ink-900">{title as string}</span>
+                    {hint as string}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       </div>
-      <section className="grid gap-6 md:grid-cols-2">
-        <div>
-          <h2 className="mb-2 font-semibold">{t.catalog.description}</h2>
+      <section className="grid gap-4 md:grid-cols-2">
+        <div className="rounded-3xl bg-white p-5 ring-1 ring-ink-300/50 sm:p-6">
+          <h2 className="mb-2 text-lg font-bold">{t.catalog.description}</h2>
           <p className="whitespace-pre-line text-ink-700">{product.description}</p>
         </div>
-        <div>
-          <h2 className="mb-2 font-semibold">{t.catalog.details}</h2>
+        <div className="rounded-3xl bg-white p-5 ring-1 ring-ink-300/50 sm:p-6">
+          <h2 className="mb-2 text-lg font-bold">{t.catalog.details}</h2>
           <ProductFacts product={product} />
         </div>
       </section>
