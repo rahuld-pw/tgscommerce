@@ -20,7 +20,7 @@ export default function StorePicker() {
         <Link key={l.id} href={`/store/${l.id}`} asChild>
           <Pressable
             testID="store-card"
-            className="gap-1 rounded-lg border border-ink-300 bg-surface p-4"
+            className="gap-1 rounded-2xl border border-ink-300/60 bg-surface p-4 active:bg-ink-100"
           >
             <Text className="text-base font-semibold text-ink-900">
               {l.code} · {l.name}

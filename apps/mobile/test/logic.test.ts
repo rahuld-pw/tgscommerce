@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  appRouteForSitePath,
   availableModes,
+  categoryIcon,
   defaultBooklistPicks,
   paymentChoices,
   pctFromBp,
@@ -126,5 +128,22 @@ describe('growth helpers', () => {
     expect(routeForUrl('https://shop.example/account/rewards')).toBe('/rewards');
     expect(routeForUrl('gurukulam://preorders')).toBe('/preorders');
     expect(routeForUrl('https://shop.example/account/secret')).toBeNull();
+  });
+});
+
+describe('marketing links in the app', () => {
+  it('maps shop paths to app routes', () => {
+    expect(appRouteForSitePath('/c/notebooks')).toBe('/category/notebooks');
+    expect(appRouteForSitePath('/p/crayons-24/')).toBe('/product/crayons-24');
+    expect(appRouteForSitePath('/kits/kit-blr-north-1')).toBe('/kit/kit-blr-north-1');
+    expect(appRouteForSitePath('/schools/gurukulam-mysuru')).toBe('/school/gurukulam-mysuru');
+    expect(appRouteForSitePath('/search?q=geometry box')).toBe('/search?q=geometry%20box');
+    expect(appRouteForSitePath('/booklists')).toBe('/booklists');
+    expect(appRouteForSitePath('/admin')).toBeNull();
+  });
+  it('guesses a category icon', () => {
+    expect(categoryIcon('notebooks')).toBe('journal');
+    expect(categoryIcon('uniforms')).toBe('shirt');
+    expect(categoryIcon('something-else')).toBe('grid');
   });
 });

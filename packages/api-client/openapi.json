@@ -2918,6 +2918,38 @@
         }
       }
     },
+    "/home": {
+      "get": {
+        "summary": "Home-page hero slides and promoted products (same as the web home page)",
+        "tags": ["catalog"],
+        "parameters": [
+          {
+            "name": "pincode",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^[1-9]\\d{5}$" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HomeMarketing" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/booklists": {
       "get": {
         "summary": "Published school booklists (D-128)",
@@ -6777,6 +6809,107 @@
           }
         },
         "required": ["cod", "payAtStore"],
+        "additionalProperties": false
+      },
+      "HomeSlide": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "subtitle": { "nullable": true, "type": "string" },
+          "badge": { "nullable": true, "type": "string" },
+          "ctaLabel": { "nullable": true, "type": "string" },
+          "link": { "type": "string" },
+          "imageKey": { "nullable": true, "type": "string" },
+          "theme": {
+            "type": "string",
+            "enum": ["brand", "accent", "sky", "emerald", "rose", "ink"]
+          },
+          "offer": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "label": { "type": "string" },
+              "endsAt": { "nullable": true, "type": "string" }
+            },
+            "required": ["label", "endsAt"],
+            "additionalProperties": false
+          },
+          "product": {
+            "nullable": true,
+            "allOf": [{ "$ref": "#/components/schemas/ProductCard" }]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "subtitle",
+          "badge",
+          "ctaLabel",
+          "link",
+          "imageKey",
+          "theme",
+          "offer",
+          "product"
+        ],
+        "additionalProperties": false
+      },
+      "HomeMarketing": {
+        "type": "object",
+        "properties": {
+          "slides": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HomeSlide" }
+          },
+          "promoted": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "slug": { "type": "string" },
+                "name": { "type": "string" },
+                "type": { "type": "string", "enum": ["standard", "kit"] },
+                "categoryName": { "type": "string" },
+                "imageKey": { "nullable": true, "type": "string" },
+                "pricePaise": { "type": "integer" },
+                "mrpPaise": { "type": "integer" },
+                "variantCount": { "type": "integer" },
+                "quickAddSkuId": { "nullable": true, "type": "string" },
+                "ownBrand": { "type": "boolean" },
+                "badge": {
+                  "nullable": true,
+                  "allOf": [
+                    { "$ref": "#/components/schemas/AvailabilityBadge" }
+                  ]
+                },
+                "offer": {
+                  "nullable": true,
+                  "allOf": [{ "$ref": "#/components/schemas/OfferBadge" }]
+                },
+                "sponsor": { "nullable": true, "type": "string" }
+              },
+              "required": [
+                "id",
+                "slug",
+                "name",
+                "type",
+                "categoryName",
+                "imageKey",
+                "pricePaise",
+                "mrpPaise",
+                "variantCount",
+                "quickAddSkuId",
+                "ownBrand",
+                "badge",
+                "offer",
+                "sponsor"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["slides", "promoted"],
         "additionalProperties": false
       }
     },

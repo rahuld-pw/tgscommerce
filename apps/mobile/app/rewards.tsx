@@ -14,6 +14,7 @@ import {
   Muted,
   Notice,
   Screen,
+  GradientPanel,
 } from '../components/ui';
 import { api, call, errorText } from '../lib/api';
 import { useBrand } from '../lib/brand';
@@ -75,7 +76,7 @@ export default function Rewards() {
       {r.error ? <ErrorBox message={r.error} onRetry={r.reload} /> : null}
       {rw ? (
         <>
-          <View className="gap-1 rounded-2xl bg-brand-600 p-5">
+          <GradientPanel theme="rose">
             <Text className="text-sm text-white/80">{s.balance}</Text>
             <Text testID="points-balance" className="text-4xl font-bold text-white">
               {rw.balance}
@@ -88,7 +89,7 @@ export default function Rewards() {
                 ? format(s.earnRule, { pct: pctFromBp(rw.settings.earnBp) })
                 : s.off}
             </Text>
-          </View>
+          </GradientPanel>
 
           <Card>
             <H2>{s.refer}</H2>

@@ -656,6 +656,14 @@ const paths: Record<string, Record<string, Op>> = {
       response: z.object({ shipment: v.shipmentDetailSchema }),
     },
   },
+  '/home': {
+    get: {
+      summary: 'Home-page hero slides and promoted products (same as the web home page)',
+      tags: ['catalog'],
+      query: v.homeQuerySchema,
+      response: v.homeMarketingSchema,
+    },
+  },
   '/booklists': {
     get: {
       summary: 'Published school booklists (D-128)',

@@ -21,7 +21,7 @@ function ModeChoice() {
         accessibilityState={{ checked: on, disabled }}
         disabled={disabled}
         onPress={() => void setMode(value)}
-        className={`flex-1 gap-1 rounded-lg border p-3 ${
+        className={`flex-1 gap-1 rounded-2xl border p-3 ${
           on ? 'border-brand-600 bg-brand-50' : 'border-ink-300 bg-surface'
         } ${disabled ? 'opacity-50' : ''}`}
       >

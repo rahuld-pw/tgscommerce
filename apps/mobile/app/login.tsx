@@ -1,13 +1,25 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
-import { Button, Chips, ErrorBox, Field, Muted, Notice, Screen } from '../components/ui';
+import {
+  Button,
+  Chips,
+  ErrorBox,
+  Field,
+  GradientPanel,
+  Icon,
+  Muted,
+  Notice,
+  Screen,
+} from '../components/ui';
+import { useBrand } from '../lib/brand';
 import { api, call, errorText } from '../lib/api';
 import { format, t } from '../lib/i18n';
 import { availableModes, tenDigitPhone } from '../lib/logic';
 import { useSession, type AppUser } from '../lib/session';
 
 export default function Login() {
+  const brand = useBrand();
   const { signIn } = useSession();
   const [tab, setTab] = useState<'customer' | 'email' | 'staff'>('customer');
   const [methods, setMethods] = useState<'phone' | 'email' | 'both'>('both');
@@ -56,6 +68,17 @@ export default function Login() {
 
   return (
     <Screen>
+      <GradientPanel>
+        <View className="gap-2">
+          <View className="h-12 w-12 items-center justify-center rounded-2xl bg-white/25">
+            <Icon name="sparkles" size={24} color="#ffffff" />
+          </View>
+          <Text className="text-2xl font-extrabold text-white">
+            {format(t.mobile.login.welcome, { shop: brand.shopName })}
+          </Text>
+          <Text className="text-sm text-white/90">{t.mobile.login.perks}</Text>
+        </View>
+      </GradientPanel>
       <Chips
         options={[
           ...(methods !== 'email'
@@ -174,6 +197,7 @@ export default function Login() {
             <Muted>{t.mobile.login.introEmail}</Muted>
             <Field
               label={t.auth.emailLabel}
+              icon="mail-outline"
               hint={t.auth.emailHint}
               value={email}
               onChangeText={setEmail}

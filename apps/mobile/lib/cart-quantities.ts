@@ -43,6 +43,16 @@ export function useCartQuantity(skuId: string): number {
   return useSyncExternalStore(subscribe, () => current[skuId] ?? 0);
 }
 
+/** Units in the whole cart, for the tab-bar badge. */
+export function useCartCount(): number {
+  useEffect(() => {
+    if (Date.now() - loadedAt > 30_000) void refreshCartQuantities();
+  }, []);
+  return useSyncExternalStore(subscribe, () =>
+    Object.values(current).reduce((sum, n) => sum + n, 0),
+  );
+}
+
 /** One unit more or fewer; the server picks delivery or pickup and re-checks availability. */
 export async function quickCart(
   skuId: string,

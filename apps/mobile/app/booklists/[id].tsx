@@ -15,6 +15,7 @@ import {
   Muted,
   Notice,
   Screen,
+  GradientPanel,
 } from '../../components/ui';
 import { api, call, errorText, type Schemas } from '../../lib/api';
 import { refreshCartQuantities } from '../../lib/cart-quantities';
@@ -43,7 +44,7 @@ function LineRow({ line, on, toggle }: { line: Line; on: boolean; toggle: () => 
       accessibilityRole="checkbox"
       accessibilityState={{ checked: on }}
       onPress={toggle}
-      className={`flex-row items-start gap-3 rounded-lg border p-3 ${
+      className={`flex-row items-start gap-3 rounded-2xl border p-3 ${
         on ? 'border-brand-600 bg-brand-50' : 'border-ink-300 bg-surface'
       }`}
     >
@@ -198,7 +199,7 @@ export default function BooklistScreen() {
       {r.error ? <ErrorBox message={r.error} onRetry={r.reload} /> : null}
       {list ? (
         <>
-          <View className="gap-2 rounded-2xl bg-brand-600 p-5">
+          <GradientPanel theme="brand">
             <Text className="text-sm text-white/80">
               {list.schoolName} · {list.academicYear}
             </Text>
@@ -213,7 +214,7 @@ export default function BooklistScreen() {
                 })}
               </Text>
             ) : null}
-          </View>
+          </GradientPanel>
           {list.notes ? <Body>{list.notes}</Body> : null}
           {!pincode ? (
             <Card>

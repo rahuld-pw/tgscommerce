@@ -161,3 +161,44 @@ export const pickedTotalPaise = (lines: readonly ListLine[], picked: readonly st
 /** "5" for 500 bp, "7.5" for 750 bp. */
 export const pctFromBp = (bp: number): string =>
   bp % 100 ? (bp / 100).toFixed(1) : String(bp / 100);
+
+/**
+ * Map a shop link from marketing content (web paths such as `/c/notebooks`, `/p/<slug>`,
+ * `/kits/<slug>`, `/schools/<slug>`, `/search?q=`) to an app route. Unknown paths return null.
+ */
+export function appRouteForSitePath(link: string): string | null {
+  const [rawPath, query = ''] = link.trim().split('?', 2) as [string, string?];
+  const path = rawPath.replace(/\/+$/, '') || '/';
+  const slug = '([a-z0-9-]{1,120})';
+  const map: [RegExp, string][] = [
+    [new RegExp(`^/c/${slug}$`), '/category/$1'],
+    [new RegExp(`^/p/${slug}$`), '/product/$1'],
+    [new RegExp(`^/kits/${slug}$`), '/kit/$1'],
+    [new RegExp(`^/schools/${slug}$`), '/school/$1'],
+  ];
+  for (const [re, to] of map) if (re.test(path)) return path.replace(re, to);
+  if (path === '/' || path === '/schools') return '/';
+  if (path === '/search') {
+    const q = new URLSearchParams(query).get('q');
+    return q ? `/search?q=${encodeURIComponent(q)}` : '/search';
+  }
+  return routeForUrl(path);
+}
+
+/** Icon name for a category, guessed from its slug (display only). */
+export function categoryIcon(slug: string): string {
+  const s = slug.toLowerCase();
+  const rules: [RegExp, string][] = [
+    [/note|copy|journal/, 'journal'],
+    [/book|text|guide/, 'book'],
+    [/uniform|shirt|wear|cloth/, 'shirt'],
+    [/bag|bottle|lunch/, 'bag-handle'],
+    [/art|craft|colou?r|paint/, 'color-palette'],
+    [/pen|pencil|station|write/, 'pencil'],
+    [/kit|bundle|combo/, 'cube'],
+    [/shoe|sock/, 'footsteps'],
+    [/geometry|math|calc/, 'calculator'],
+    [/access|label|cover/, 'pricetags'],
+  ];
+  return rules.find(([re]) => re.test(s))?.[1] ?? 'grid';
+}

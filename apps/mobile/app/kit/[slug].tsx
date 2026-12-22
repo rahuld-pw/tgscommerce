@@ -18,6 +18,7 @@ import {
   Screen,
 } from '../../components/ui';
 import { api, call, errorText, type Schemas } from '../../lib/api';
+import { success } from '../../lib/haptics';
 import { format, t } from '../../lib/i18n';
 import { useLocation } from '../../lib/location';
 import { useLoad } from '../../lib/use-load';
@@ -91,6 +92,7 @@ export default function Kit() {
           },
         }),
       );
+      success();
       setMsg({ ok: true, text: t.mobile.product.added });
       void refreshCartQuantities();
     } catch (e) {
@@ -180,6 +182,7 @@ export default function Kit() {
       <Button
         testID="add-to-cart"
         title={t.catalog.addToCart}
+        icon="bag-add"
         busy={busy}
         disabled={!choice}
         onPress={() => void add()}

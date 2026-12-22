@@ -10,7 +10,7 @@ export function ShipmentRow({ s, href }: { s: Schemas['FulfilmentRow']; href: st
     <Link href={href as never} asChild>
       <Pressable
         testID="shipment-row"
-        className="gap-1 rounded-lg border border-ink-300 bg-surface p-4"
+        className="gap-1 rounded-2xl border border-ink-300/60 bg-surface p-4 active:bg-ink-100"
       >
         <View className="flex-row items-center justify-between gap-2">
           <Text className="flex-1 text-base font-semibold text-ink-900">{s.shipmentNo}</Text>

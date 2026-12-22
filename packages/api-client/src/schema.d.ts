@@ -3120,6 +3120,53 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/home': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Home-page hero slides and promoted products (same as the web home page) */
+    get: {
+      parameters: {
+        query?: {
+          pincode?: string;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['HomeMarketing'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/booklists': {
     parameters: {
       query?: never;
@@ -5351,6 +5398,42 @@ export type components = {
         enabled: boolean;
         maxPaise: number;
       };
+    };
+    HomeSlide: {
+      id: string;
+      title: string;
+      subtitle: string | null;
+      badge: string | null;
+      ctaLabel: string | null;
+      link: string;
+      imageKey: string | null;
+      /** @enum {string} */
+      theme: 'brand' | 'accent' | 'sky' | 'emerald' | 'rose' | 'ink';
+      offer: {
+        label: string;
+        endsAt: string | null;
+      } | null;
+      product: components['schemas']['ProductCard'] | null;
+    };
+    HomeMarketing: {
+      slides: components['schemas']['HomeSlide'][];
+      promoted: {
+        id: string;
+        slug: string;
+        name: string;
+        /** @enum {string} */
+        type: 'standard' | 'kit';
+        categoryName: string;
+        imageKey: string | null;
+        pricePaise: number;
+        mrpPaise: number;
+        variantCount: number;
+        quickAddSkuId: string | null;
+        ownBrand: boolean;
+        badge: components['schemas']['AvailabilityBadge'] | null;
+        offer: components['schemas']['OfferBadge'] | null;
+        sponsor: string | null;
+      }[];
     };
   };
   responses: never;

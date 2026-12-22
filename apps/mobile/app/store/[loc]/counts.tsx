@@ -64,7 +64,7 @@ export default function Counts() {
       {r.data?.length === 0 ? <Empty message={t.fulfilment.none} /> : null}
       {r.data?.map((c) => (
         <Link key={c.id} href={`/count/${c.id}`} asChild>
-          <Pressable className="gap-1 rounded-lg border border-ink-300 bg-surface p-4">
+          <Pressable className="gap-1 rounded-2xl border border-ink-300/60 bg-surface p-4 active:bg-ink-100">
             <View className="flex-row items-center justify-between">
               <Text className="text-base font-semibold text-ink-900">
                 {c.scopeNote ?? istDateTime(c.createdAt)}

@@ -44,6 +44,21 @@ test('admin adds a hero slide and a sponsored product; the home page shows them'
     page.getByTestId('sponsored-card').filter({ hasText: 'School Atlas' }),
   ).toContainText('Promoted · Atlas Co');
 
+  // The app reads the same content from REST.
+  const api = await page.request.get('/api/v1/home?pincode=560001');
+  expect(api.ok()).toBe(true);
+  const home = (await api.json()) as {
+    slides: { title: string; theme: string; link: string }[];
+    promoted: { name: string; sponsor: string | null; pricePaise: number }[];
+  };
+  expect(home.slides.find((s) => s.title === title)).toMatchObject({
+    theme: 'rose',
+    link: '/c/books',
+  });
+  const atlas = home.promoted.find((p) => p.name.startsWith('School Atlas'));
+  expect(atlas?.sponsor).toBe('Atlas Co');
+  expect(atlas?.pricePaise).toBeGreaterThan(0);
+
   // Clean up: remove both again.
   await page.goto('/admin/marketing');
   await row.getByRole('button', { name: 'Remove' }).click();

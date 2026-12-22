@@ -146,7 +146,7 @@ export default function Checkout() {
                     accessibilityRole="radio"
                     accessibilityState={{ checked: a.id === addressId }}
                     onPress={() => setAddressId(a.id)}
-                    className={`rounded-md border p-3 ${
+                    className={`rounded-2xl border p-3 ${
                       a.id === addressId ? 'border-brand-600 bg-brand-50' : 'border-ink-300'
                     }`}
                   >

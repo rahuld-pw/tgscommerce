@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { pincodeSchema, uuidSchema } from './common';
+import { productCardSchema } from './api';
 
 /** REST shapes for booklists, pre-orders, family, rewards and pickup slots (D-128 to D-135). */
 
@@ -176,3 +177,28 @@ export const paymentOptionsSchema = z
     payAtStore: z.object({ enabled: z.boolean(), maxPaise: z.number().int() }),
   })
   .meta({ id: 'PaymentOptions' });
+
+/** Home-page marketing for the app (D-108, D-139): the same slides and promoted products as the web. */
+export const homeSlideSchema = z
+  .object({
+    id: z.string(),
+    title: z.string(),
+    subtitle: z.string().nullable(),
+    badge: z.string().nullable(),
+    ctaLabel: z.string().nullable(),
+    link: z.string(),
+    imageKey: z.string().nullable(),
+    theme: z.enum(['brand', 'accent', 'sky', 'emerald', 'rose', 'ink']),
+    offer: z.object({ label: z.string(), endsAt: z.string().nullable() }).nullable(),
+    product: productCardSchema.nullable(),
+  })
+  .meta({ id: 'HomeSlide' });
+
+export const homeMarketingSchema = z
+  .object({
+    slides: z.array(homeSlideSchema),
+    promoted: z.array(productCardSchema.extend({ sponsor: z.string().nullable() })),
+  })
+  .meta({ id: 'HomeMarketing' });
+
+export const homeQuerySchema = z.object({ pincode: pincodeSchema.optional() });

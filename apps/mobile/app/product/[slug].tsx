@@ -1,6 +1,7 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Image, ScrollView, Text, View } from 'react-native';
+import { colors } from '@gk/ui-tokens';
+import { Image, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { FulfilmentPicker, defaultChoice, type Choice } from '../../components/fulfilment-picker';
 import { LocationChip } from '../../components/location-chip';
 import { Recommendations } from '../../components/recommendations';
@@ -18,9 +19,12 @@ import {
   Price,
   Row,
   Screen,
+  Icon,
+  shadow,
 } from '../../components/ui';
 import { api, call, errorText } from '../../lib/api';
 import { mediaUrl } from '../../lib/config';
+import { success } from '../../lib/haptics';
 import { t } from '../../lib/i18n';
 import { factRows } from '../../lib/facts';
 import { useLocation } from '../../lib/location';
@@ -30,6 +34,7 @@ import { refreshCartQuantities } from '../../lib/cart-quantities';
 export default function Product() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { pincode, mode } = useLocation();
+  const { width } = useWindowDimensions();
   const r = useLoad(
     async () =>
       call(
@@ -81,6 +86,7 @@ export default function Product() {
           },
         }),
       );
+      success();
       setMsg({ ok: true, text: t.mobile.product.added });
       void refreshCartQuantities();
     } catch (e) {
@@ -94,18 +100,25 @@ export default function Product() {
     <Screen refreshing={r.refreshing} onRefresh={r.refresh}>
       <Stack.Screen options={{ title: product.category.name }} />
       {product.images.length ? (
-        <ScrollView horizontal pagingEnabled className="-mx-4">
-          {product.images.map((im) => (
-            <Image
-              key={im.key}
-              accessibilityLabel={im.alt}
-              source={{ uri: mediaUrl(im.key)! }}
-              className="h-72 w-screen"
-              resizeMode="contain"
-            />
-          ))}
-        </ScrollView>
-      ) : null}
+        <View className="overflow-hidden rounded-3xl bg-surface" style={shadow}>
+          <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
+            {product.images.map((im) => (
+              <Image
+                key={im.key}
+                accessibilityLabel={im.alt}
+                source={{ uri: mediaUrl(im.key)! }}
+                style={{ width: width - 32 }}
+                className="h-72"
+                resizeMode="contain"
+              />
+            ))}
+          </ScrollView>
+        </View>
+      ) : (
+        <View className="h-48 items-center justify-center rounded-3xl bg-brand-50">
+          <Icon name="book" size={64} color={colors.brand[300]} />
+        </View>
+      )}
       <H1>{product.name}</H1>
       <Price
         paise={sku.offer?.pricePaise ?? sku.pricePaise}
@@ -143,12 +156,18 @@ export default function Product() {
       <Button
         testID="add-to-cart"
         title={t.catalog.addToCart}
+        icon="bag-add"
         busy={busy}
         disabled={!choice}
         onPress={() => void add()}
       />
       {msg?.ok ? (
-        <Button title={t.cart.viewCart} variant="secondary" onPress={() => router.push('/cart')} />
+        <Button
+          title={t.cart.viewCart}
+          icon="bag-handle-outline"
+          variant="secondary"
+          onPress={() => router.push('/cart')}
+        />
       ) : null}
       {product.description ? (
         <Card>
