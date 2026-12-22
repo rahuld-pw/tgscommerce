@@ -18,7 +18,7 @@ import {
 import { api, call, errorText, type Schemas, ApiError } from '../lib/api';
 import { format, t } from '../lib/i18n';
 import { useLocation } from '../lib/location';
-import { idempotencyKey, routeForUrl } from '../lib/logic';
+import { idempotencyKey, paymentChoices, routeForUrl, type PaymentMode } from '../lib/logic';
 import { useLoad } from '../lib/use-load';
 import { openSignedIn } from '../lib/web';
 
@@ -28,20 +28,29 @@ export default function Checkout() {
   const { pincode } = useLocation();
   const [key] = useState(() => idempotencyKey());
   const r = useLoad(async () => {
-    const [cart, addresses] = await Promise.all([
+    const [cart, addresses, payments] = await Promise.all([
       call(api.GET('/cart', { params: { query: pincode ? { pincode } : {} } })),
       call(api.GET('/addresses')),
+      call(api.GET('/checkout/payment-options')).catch(() => null),
     ]);
-    return { cart: cart.cart, addresses: addresses.addresses };
+    return { cart: cart.cart, addresses: addresses.addresses, payments };
   }, [pincode]);
   const [addressId, setAddressId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const [mode, setMode] = useState<'prepaid' | 'cod'>('prepaid');
+  const [mode, setMode] = useState<PaymentMode>('prepaid');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [session, setSession] = useState<Schemas['CheckoutState'] | null>(null);
 
   const needsAddress = !!r.data?.cart.lines.some((l) => l.fulfilment === 'delivery');
+  const choices = paymentChoices(r.data?.payments, {
+    needsAddress,
+    totalPaise: r.data?.cart.quote?.totals.totalPaise ?? 0,
+  });
+  // A cart change (pickup ↔ delivery, total) can take a mode away: fall back to paying online.
+  useEffect(() => {
+    if (!choices.includes(mode)) setMode('prepaid');
+  }, [choices, mode]);
   useEffect(() => {
     if (!r.data || addressId) return;
     const match =
@@ -167,14 +176,20 @@ export default function Checkout() {
           <Card>
             <H2>{t.checkout.payment}</H2>
             <Chips
-              options={[
-                { value: 'prepaid', label: t.checkout.payOnline },
-                { value: 'cod', label: t.checkout.cod },
-              ]}
+              options={choices.map((value) => ({
+                value,
+                label:
+                  value === 'cod'
+                    ? t.checkout.cod
+                    : value === 'pay_at_store'
+                      ? t.checkout.payAtStore
+                      : t.checkout.payOnline,
+              }))}
               value={mode}
               onChange={setMode}
             />
             {mode === 'prepaid' ? <Muted>{t.mobile.checkout.payInBrowser}</Muted> : null}
+            {mode === 'pay_at_store' ? <Muted>{t.checkout.payAtStoreHint}</Muted> : null}
           </Card>
           {cart.quote ? <CartSummary quote={cart.quote} /> : null}
           {!cart.ready ? <ErrorBox message={t.cart.fixProblems} /> : null}
@@ -185,9 +200,16 @@ export default function Checkout() {
               disabled={!cart.ready || !cart.quote || (needsAddress && !addressId)}
               title={
                 cart.quote
-                  ? format(mode === 'cod' ? t.checkout.placeOrderCod : t.checkout.placeOrder, {
-                      amount: formatInr(cart.quote.totals.totalPaise),
-                    })
+                  ? format(
+                      mode === 'cod'
+                        ? t.checkout.placeOrderCod
+                        : mode === 'pay_at_store'
+                          ? t.checkout.placeOrderStore
+                          : t.checkout.placeOrder,
+                      {
+                        amount: formatInr(cart.quote.totals.totalPaise),
+                      },
+                    )
                   : t.checkout.title
               }
               onPress={() => void place()}

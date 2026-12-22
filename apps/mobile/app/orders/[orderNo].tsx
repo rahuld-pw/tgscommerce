@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Alert, Linking, Pressable, Text, View } from 'react-native';
 import { addressText } from '../../components/address-form';
 import { Qr } from '../../components/qr';
+import { SlotPicker } from '../../components/slot-picker';
 import {
   Badge,
   Body,
@@ -28,6 +29,13 @@ import { openSignedIn } from '../../lib/web';
 
 type Order = Schemas['OrderDetail'];
 type Shipment = Order['shipmentDetails'][number];
+/** Shipment states where a pickup time can still be booked (core growth/slots.ts BOOKABLE). */
+const SLOT_STATUSES: readonly string[] = [
+  'awaiting_transfer',
+  'confirmed',
+  'packing',
+  'ready_for_pickup',
+];
 type Reason = keyof typeof t.orders.returnReasons;
 
 function ShipmentCard({ s, names }: { s: Shipment; names: Map<string, string> }) {
@@ -51,6 +59,9 @@ function ShipmentCard({ s, names }: { s: Shipment; names: Map<string, string> })
           {names.get(i.orderItemId) ?? ''} × {i.quantity}
         </Body>
       ))}
+      {s.mode === 'pickup' && SLOT_STATUSES.includes(s.status) ? (
+        <SlotPicker shipmentId={s.id} />
+      ) : null}
       {s.mode === 'pickup' && s.pickupCode && ready ? (
         <View className="items-center gap-2 rounded-md bg-brand-50 p-3">
           <Text className="text-sm text-ink-700">{t.orders.pickupCode}</Text>

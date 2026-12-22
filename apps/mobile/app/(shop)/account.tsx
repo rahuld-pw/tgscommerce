@@ -23,6 +23,25 @@ export default function Account() {
             </H2>
             {user.phone ? <Muted>{user.phone}</Muted> : null}
           </Card>
+          <Card>
+            <H2>{t.mobile.growth.family}</H2>
+            <Button
+              testID="account-rewards"
+              title={t.growth.rewards.title}
+              variant="secondary"
+              onPress={() => router.push('/rewards')}
+            />
+            <Button
+              title={t.growth.children.title}
+              variant="secondary"
+              onPress={() => router.push('/children')}
+            />
+            <Button
+              title={t.growth.preorders.title}
+              variant="secondary"
+              onPress={() => router.push('/preorders')}
+            />
+          </Card>
           <Button
             title={t.mobile.account.addresses}
             variant="secondary"

@@ -394,6 +394,13 @@ const paths: Record<string, Record<string, Op>> = {
       status: 201,
     },
   },
+  '/checkout/payment-options': {
+    get: {
+      summary: 'Payment modes the shop offers: cash on delivery and pay at the store (D-134)',
+      tags: ['checkout'],
+      response: v.paymentOptionsSchema,
+    },
+  },
   '/checkout': {
     post: {
       summary:

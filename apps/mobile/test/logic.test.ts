@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   availableModes,
+  defaultBooklistPicks,
+  paymentChoices,
+  pctFromBp,
+  pickedTotalPaise,
   idempotencyKey,
   initialMode,
   parsePickupScan,
@@ -80,5 +84,47 @@ describe('parseDeliveryScan', () => {
     expect(parseDeliveryScan('GKDELIVER:GK-S-2:123456', 'GK-S-1')).toBe('other');
     expect(parseDeliveryScan(' 654321 ', 'GK-S-1')).toBe('654321');
     expect(parseDeliveryScan('GKPICKUP:GK-S-1:123456', 'GK-S-1')).toBeNull();
+  });
+});
+
+describe('growth helpers', () => {
+  const opts = {
+    cod: { enabled: true, maxPaise: 300000 },
+    payAtStore: { enabled: true, maxPaise: 500000 },
+  };
+  it('offers cash on delivery only with a delivery and pay at store only for pickup', () => {
+    expect(paymentChoices(opts, { needsAddress: true, totalPaise: 1000 })).toEqual([
+      'prepaid',
+      'cod',
+    ]);
+    expect(paymentChoices(opts, { needsAddress: false, totalPaise: 1000 })).toEqual([
+      'prepaid',
+      'pay_at_store',
+    ]);
+    expect(paymentChoices(opts, { needsAddress: false, totalPaise: 600000 })).toEqual(['prepaid']);
+    expect(
+      paymentChoices(
+        { ...opts, payAtStore: { enabled: false, maxPaise: 500000 } },
+        { needsAddress: false, totalPaise: 1000 },
+      ),
+    ).toEqual(['prepaid']);
+    expect(paymentChoices(null, { needsAddress: true, totalPaise: 1000 })).toEqual(['prepaid']);
+  });
+  it('picks required booklist lines and totals the picks', () => {
+    const lines = [
+      { skuId: 'a', quantity: 2, optional: false, pricePaise: 100 },
+      { skuId: 'b', quantity: 1, optional: true, pricePaise: 50 },
+    ];
+    expect(defaultBooklistPicks(lines)).toEqual(['a']);
+    expect(pickedTotalPaise(lines, ['a', 'b'])).toBe(250);
+    expect(pctFromBp(500)).toBe('5');
+    expect(pctFromBp(750)).toBe('7.5');
+  });
+  it('opens booklist and account links in the app', () => {
+    const id = '68824f1c-1d65-549f-8b3a-dfdd3159b3f2';
+    expect(routeForUrl(`https://shop.example/booklists/${id}`)).toBe(`/booklists/${id}`);
+    expect(routeForUrl('https://shop.example/account/rewards')).toBe('/rewards');
+    expect(routeForUrl('gurukulam://preorders')).toBe('/preorders');
+    expect(routeForUrl('https://shop.example/account/secret')).toBeNull();
   });
 });

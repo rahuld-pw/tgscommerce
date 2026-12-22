@@ -1,9 +1,19 @@
 import { gradeLabel } from '../../lib/logic';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { ProductCard } from '../../components/product-card';
-import { Chips, Empty, ErrorBox, H1, H2, Loading, Muted, Screen } from '../../components/ui';
+import {
+  Button,
+  Chips,
+  Empty,
+  ErrorBox,
+  H1,
+  H2,
+  Loading,
+  Muted,
+  Screen,
+} from '../../components/ui';
 import { api, call } from '../../lib/api';
 import { t } from '../../lib/i18n';
 import { useLocation } from '../../lib/location';
@@ -38,6 +48,11 @@ export default function School() {
             {page.school.city}
             {page.school.board ? ` · ${page.school.board}` : ''}
           </Muted>
+          <Button
+            title={t.growth.booklists.shopTitle}
+            variant="secondary"
+            onPress={() => router.push(`/booklists?school=${page.school.slug}`)}
+          />
           <H2>{t.catalog.selectClass}</H2>
           <Chips
             options={page.grades.map((g) => ({ value: String(g), label: gradeLabel(g) }))}

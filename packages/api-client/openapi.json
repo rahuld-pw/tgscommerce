@@ -1674,6 +1674,30 @@
         }
       }
     },
+    "/checkout/payment-options": {
+      "get": {
+        "summary": "Payment modes the shop offers: cash on delivery and pay at the store (D-134)",
+        "tags": ["checkout"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PaymentOptions" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/checkout": {
       "post": {
         "summary": "Start checkout: prices, allocates and reserves the cart, then opens a payment order (or places a COD order). Idempotent per idempotencyKey",
@@ -6728,6 +6752,31 @@
           }
         },
         "required": ["enabled", "bookedAt", "slots"],
+        "additionalProperties": false
+      },
+      "PaymentOptions": {
+        "type": "object",
+        "properties": {
+          "cod": {
+            "type": "object",
+            "properties": {
+              "enabled": { "type": "boolean" },
+              "maxPaise": { "type": "integer" }
+            },
+            "required": ["enabled", "maxPaise"],
+            "additionalProperties": false
+          },
+          "payAtStore": {
+            "type": "object",
+            "properties": {
+              "enabled": { "type": "boolean" },
+              "maxPaise": { "type": "integer" }
+            },
+            "required": ["enabled", "maxPaise"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["cod", "payAtStore"],
         "additionalProperties": false
       }
     },

@@ -74,6 +74,11 @@ export function routeForUrl(url: string | null | undefined): string | null {
   if (/^\/orders\/GK-\d{6}-\d{5,}$/.test(path)) return path;
   if (path === '/orders' || path === '/account/orders') return '/orders';
   if (/^\/(product|kit|school|category)\/[a-z0-9-]{1,120}$/.test(path)) return path;
+  if (path === '/booklists') return path;
+  if (/^\/booklists\/[0-9a-f-]{36}$/.test(path)) return path;
+  const account = /^\/account\/(rewards|children|preorders)$/.exec(path);
+  if (account) return `/${account[1]}`;
+  if (/^\/(rewards|children|preorders)$/.test(path)) return path;
   if (/^\/agent\/[0-9a-f-]{36}$/.test(path)) return path;
   if (/^\/shipment\/[0-9a-f-]{36}$/.test(path)) return path;
   return null;
@@ -115,3 +120,44 @@ export function tenDigitPhone(input: string): string | null {
 /** Class names as the web shows them (Nursery, LKG, UKG, Class 1–12). */
 export const gradeLabel = (g: number): string =>
   g === -2 ? 'Nursery' : g === -1 ? 'LKG' : g === 0 ? 'UKG' : `Class ${g}`;
+
+export type PaymentMode = 'prepaid' | 'cod' | 'pay_at_store';
+type PaymentOptions = {
+  cod: { enabled: boolean; maxPaise: number };
+  payAtStore: { enabled: boolean; maxPaise: number };
+};
+
+/**
+ * Payment modes to offer (D-134): cash on delivery only for orders with a delivery, pay at the
+ * store only when every item is for pickup. The server checks the same rules at checkout.
+ */
+export function paymentChoices(
+  options: PaymentOptions | null | undefined,
+  cart: { needsAddress: boolean; totalPaise: number },
+): PaymentMode[] {
+  const out: PaymentMode[] = ['prepaid'];
+  if (!options || cart.totalPaise <= 0) return out;
+  if (options.cod.enabled && cart.needsAddress && cart.totalPaise <= options.cod.maxPaise)
+    out.push('cod');
+  if (
+    options.payAtStore.enabled &&
+    !cart.needsAddress &&
+    cart.totalPaise <= options.payAtStore.maxPaise
+  )
+    out.push('pay_at_store');
+  return out;
+}
+
+type ListLine = { skuId: string; quantity: number; optional: boolean; pricePaise: number };
+
+/** Lines picked by default on a booklist: every required line. */
+export const defaultBooklistPicks = (lines: readonly ListLine[]): string[] =>
+  lines.filter((l) => !l.optional).map((l) => l.skuId);
+
+/** Shown total for the picked lines (display only; the cart prices them again). */
+export const pickedTotalPaise = (lines: readonly ListLine[], picked: readonly string[]): number =>
+  lines.reduce((sum, l) => (picked.includes(l.skuId) ? sum + l.pricePaise * l.quantity : sum), 0);
+
+/** "5" for 500 bp, "7.5" for 750 bp. */
+export const pctFromBp = (bp: number): string =>
+  bp % 100 ? (bp / 100).toFixed(1) : String(bp / 100);

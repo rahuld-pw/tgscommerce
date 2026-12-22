@@ -1103,6 +1103,13 @@ export const en = {
       staffHint: 'Store staff and delivery agents sign in with their work email.',
       changeNumber: 'Change number',
     },
+    growth: {
+      shareOther: 'Share another way',
+      family: 'Family and rewards',
+      booklistsHint: 'Your school’s list for the year, in one tap',
+      slotNone: 'Any time during store hours',
+      edit: 'Edit',
+    },
     account: {
       title: 'Account',
       signedInAs: 'Signed in as {name}',

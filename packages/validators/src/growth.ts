@@ -169,3 +169,10 @@ export const slotPlanSchema = z
   .meta({ id: 'SlotPlan' });
 
 export const slotBookInputSchema = z.object({ startsAt: z.iso.datetime({ offset: true }) });
+
+export const paymentOptionsSchema = z
+  .object({
+    cod: z.object({ enabled: z.boolean(), maxPaise: z.number().int() }),
+    payAtStore: z.object({ enabled: z.boolean(), maxPaise: z.number().int() }),
+  })
+  .meta({ id: 'PaymentOptions' });

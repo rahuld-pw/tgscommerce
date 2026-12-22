@@ -48,6 +48,19 @@ export default function Home() {
       />
       {home.loading && !home.data ? <Loading /> : null}
       {home.error ? <ErrorBox message={home.error} onRetry={home.reload} /> : null}
+      <Pressable
+        testID="booklists-banner"
+        accessibilityRole="link"
+        onPress={() => router.push('/booklists')}
+        className="flex-row items-center gap-3 rounded-2xl bg-brand-600 p-4 active:bg-brand-700"
+      >
+        <Text className="text-3xl">📚</Text>
+        <View className="flex-1">
+          <Text className="text-base font-bold text-white">{t.growth.booklists.shopTitle}</Text>
+          <Text className="text-sm text-white/90">{t.mobile.growth.booklistsHint}</Text>
+        </View>
+        <Text className="text-2xl text-white">›</Text>
+      </Pressable>
       {home.data ? (
         <>
           <H2>{t.catalog.shopBySchool}</H2>

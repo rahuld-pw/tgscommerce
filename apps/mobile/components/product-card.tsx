@@ -50,6 +50,11 @@ export function ProductCard({
               <Text className="text-3xl">{p.type === 'kit' ? '🎒' : '📘'}</Text>
             )}
           </View>
+          {p.ownBrand ? (
+            <Text className="self-start rounded-full bg-brand-600 px-2 py-0.5 text-xs font-semibold text-white">
+              {t.growth.ownBrand}
+            </Text>
+          ) : null}
           <Text numberOfLines={2} className="text-sm font-medium text-ink-900">
             {p.name}
           </Text>

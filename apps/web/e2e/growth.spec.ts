@@ -134,3 +134,48 @@ test('REST: booklists for the app', async ({ request }) => {
   expect(booklist.totalPaise).toBeGreaterThan(0);
   expect((await request.get('/api/v1/me/rewards')).status()).toBe(401);
 });
+
+test('REST: the app’s family, rewards, pre-order and payment-option calls', async ({ request }) => {
+  const options = await (await request.get('/api/v1/checkout/payment-options')).json();
+  expect(typeof options.payAtStore.enabled).toBe('boolean');
+  expect(options.cod.maxPaise).toBeGreaterThan(0);
+
+  const phone = freshPhone();
+  await request.post('/api/v1/auth/otp/request', { data: { phone } });
+  const s = await (
+    await request.post('/api/v1/auth/otp/verify', {
+      data: { phone, otp: process.env.FAKE_OTP_CODE ?? '123456' },
+    })
+  ).json();
+  const headers = { Authorization: `Bearer ${s.token}` };
+
+  const { schools } = await (await request.get('/api/v1/schools')).json();
+  const made = await request.post('/api/v1/me/children', {
+    headers,
+    data: { name: 'Asha', schoolId: schools[0].id, grade: 1, section: 'B' },
+  });
+  expect(made.status()).toBe(201);
+  const { child } = await made.json();
+  const changed = await request.put(`/api/v1/me/children/${child.id}`, {
+    headers,
+    data: { name: 'Asha R', schoolId: schools[0].id, grade: 2, section: null },
+  });
+  expect((await changed.json()).child.grade).toBe(2);
+
+  const rewards = (await (await request.get('/api/v1/me/rewards', { headers })).json()).rewards;
+  expect(rewards.balance).toBe(0);
+  expect(rewards.referralUrl).toContain(`/r/${rewards.referralCode}`);
+
+  const { booklists } = await (await request.get('/api/v1/booklists')).json();
+  const pre = await request.post(`/api/v1/booklists/${booklists[0].id}/preorder`, {
+    headers,
+    data: { studentId: child.id },
+  });
+  expect(pre.status()).toBe(201);
+  const { preorders } = await (await request.get('/api/v1/me/preorders', { headers })).json();
+  expect(preorders[0].studentName).toBe('Asha R');
+  expect(
+    (await request.delete(`/api/v1/me/preorders/${preorders[0].id}`, { headers })).status(),
+  ).toBe(204);
+  expect((await request.delete(`/api/v1/me/children/${child.id}`, { headers })).status()).toBe(204);
+});
