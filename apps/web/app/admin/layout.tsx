@@ -85,6 +85,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       title={t.nav.admin}
       subtitle={user.fullName ?? user.email ?? undefined}
       groups={groups}
+      search={{ action: '/admin/products', placeholder: t.panel.searchProducts }}
     >
       {children}
     </PanelShell>

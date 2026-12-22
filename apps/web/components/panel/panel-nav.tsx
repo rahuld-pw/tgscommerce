@@ -5,9 +5,12 @@ import type { Route } from 'next';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { t } from '@/lib/i18n';
-import { CloseIcon, MenuIcon } from '../icons';
+import { CloseIcon } from '../icons';
 import { BrandMark } from './brand-mark';
 import { NAV_ICONS, type NavIconName } from './nav-icons';
+
+/** Lets the panel top bar open the phone menu. */
+export const PANEL_MENU_EVENT = 'gk:panel-menu';
 
 export interface PanelLink {
   href: string;
@@ -101,7 +104,12 @@ export function PanelNav({
     pathname,
     groups.flatMap((g) => g.links.map((l) => l.href)),
   );
-  const current = groups.flatMap((g) => g.links).find((l) => l.href === active);
+
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener(PANEL_MENU_EVENT, onOpen);
+    return () => window.removeEventListener(PANEL_MENU_EVENT, onOpen);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -128,25 +136,6 @@ export function PanelNav({
 
   return (
     <>
-      {/* Phones and tablets: a bar with the current page and a menu button. */}
-      <div className="flex items-center gap-3 rounded-2xl bg-gradient-to-r from-ink-900 to-accent-900 px-4 py-3 text-white shadow-lift lg:hidden">
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-expanded={open}
-          aria-controls="panel-menu"
-          className="grid size-9 place-items-center rounded-xl bg-white/10 hover:bg-white/20"
-        >
-          <MenuIcon className="size-5" />
-          <span className="sr-only">{t.panel.menu}</span>
-        </button>
-        <div className="min-w-0">
-          <p className="text-[0.68rem] font-bold tracking-[0.14em] text-white/55 uppercase">
-            {title}
-          </p>
-          <p className="truncate text-sm font-semibold">{current?.label ?? title}</p>
-        </div>
-      </div>
       <div
         className={`fixed inset-0 z-50 lg:hidden ${open ? 'visible' : 'invisible delay-300'}`}
         aria-hidden={!open}
@@ -181,10 +170,11 @@ export function PanelNav({
       {/* Wide screens: a sticky sidebar. */}
       <nav
         aria-label={`${title} navigation`}
-        className="sticky top-20 hidden max-h-[calc(100vh-6rem)] flex-col gap-6 overflow-y-auto rounded-3xl bg-gradient-to-b from-ink-900 via-ink-900 to-accent-900 p-3 py-5 shadow-lift lg:flex"
+        className="sticky top-0 hidden h-screen flex-col gap-6 overflow-y-auto overscroll-contain bg-gradient-to-b from-ink-900 via-ink-900 to-accent-900 px-3 py-5 [scrollbar-color:rgba(255,255,255,0.2)_transparent] [scrollbar-width:thin] lg:flex"
       >
         {head}
         <NavList groups={groups} active={active} />
+        <p className="mt-auto px-3 pt-4 text-[0.7rem] text-white/35">{title}</p>
       </nav>
     </>
   );

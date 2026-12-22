@@ -47,7 +47,10 @@ export async function SiteHeader() {
       ]
     : [];
   return (
-    <header className="sticky top-0 z-40 border-b border-ink-300/60 bg-white/85 backdrop-blur-md supports-[backdrop-filter]:bg-white/75">
+    <header
+      data-site-header
+      className="sticky top-0 z-40 border-b border-ink-300/60 bg-white/85 backdrop-blur-md supports-[backdrop-filter]:bg-white/75"
+    >
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 gap-y-2 px-3 py-2.5 sm:gap-x-3 sm:px-4">
         <MobileMenu
           categories={categories}

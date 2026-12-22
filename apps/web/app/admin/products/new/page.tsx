@@ -15,9 +15,7 @@ export default async function NewProductPage() {
   ]);
   return (
     <Card className="max-w-2xl">
-      <h1 className="mb-4 text-2xl font-semibold">
-        {t.admin.new} {t.admin.products.toLowerCase()}
-      </h1>
+      <h1 className="mb-4 text-2xl font-semibold">{t.admin.newProduct}</h1>
       <AdminForm action={saveProduct} submitLabel="Create">
         <ProductForm
           terms={terms}

@@ -81,11 +81,19 @@ h3 {
 
 /* ---------- Staff panels (admin, store): see components/panel-shell.tsx ---------- */
 
-/* Panels use the full width and drop the shop footer. */
+/* Panels use the full width and drop the shop footer and tab bar. */
 main:has(> [data-panel]) {
   max-width: 90rem;
 }
-body:has([data-panel]) [data-site-footer] {
+body:has([data-panel]) :is([data-site-footer], [data-testid='bottom-nav']) {
+  display: none;
+}
+/* The admin and partner shells (PanelShell) are full-screen apps with their own top bar. */
+main:has(> [data-panel='app']) {
+  max-width: none;
+  padding: 0;
+}
+body:has([data-panel='app']) [data-site-header] {
   display: none;
 }
 
@@ -378,4 +386,9 @@ body:has(.panel-content) [data-category-bar] {
 }
 .gk-theme-ink {
   background-image: linear-gradient(135deg, #44403c 0%, #1c1917 70%, #0c0a09 100%);
+}
+
+/* Keep a row's title (order number, name) on one line; the table scrolls sideways instead. */
+.panel-content table:not(.sr-only) tbody td:first-child > a:first-child {
+  white-space: nowrap;
 }

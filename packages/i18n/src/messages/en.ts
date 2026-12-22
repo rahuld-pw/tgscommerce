@@ -350,6 +350,7 @@ export const en = {
       componentsPackedHint: 'Packed kits have no components.',
     },
     new: 'New',
+    newProduct: 'New product',
     edit: 'Edit',
     save: 'Save',
     saved: 'Saved',
@@ -1648,6 +1649,9 @@ export const en = {
     menu: 'Open menu',
     closeMenu: 'Close menu',
     store: 'Store panel',
+    switchPanel: 'Switch panel',
+    viewShop: 'View {shop}',
+    searchProducts: 'Search the catalogue',
     groups: {
       overview: 'Overview',
       orders: 'Orders',
