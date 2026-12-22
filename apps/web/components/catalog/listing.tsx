@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import type { Route } from 'next';
-import type { ListResult, TermFacet } from '@gk/core';
+import type { ListingFacets, ListResult, TermFacet } from '@gk/core';
 import { Button, buttonVariants } from '@gk/ui';
-import { gradeLabel, type ProductListQuery } from '@gk/validators';
+import { CATALOG_TERM_KINDS, gradeLabel, type ProductListQuery } from '@gk/validators';
 import { categoryLook } from '@/lib/category-look';
 import { format, t } from '@/lib/i18n';
 import { withParams } from '@/lib/search-params';
@@ -42,6 +42,7 @@ export function Listing({
   currentCategory,
   facets = [],
   schools = [],
+  available,
 }: {
   basePath: string;
   query: Query;
@@ -54,7 +55,17 @@ export function Listing({
   facets?: TermFacet[];
   /** Active schools for the School filter (products and kits marked for a school). */
   schools?: FilterSchool[];
+  /**
+   * What the listing's products offer (D-143): classes, kits vs items, own brand. Filters
+   * without a value here are hidden; a value already chosen in the URL always stays.
+   */
+  available?: Omit<ListingFacets, 'terms' | 'schoolSlugs'>;
 }) {
+  const grades = available
+    ? GRADES.filter((g) => available.grades.includes(g) || g === query.grade)
+    : GRADES;
+  const showType = !available || (available.hasKits && available.hasItems) || !!query.type;
+  const showOwn = !available || available.hasOwnBrand || query.own === '1';
   const pages = Math.max(1, Math.ceil(result.total / result.pageSize));
   const rupees = (p: number | undefined) => (p !== undefined ? p / 100 : undefined);
   const keep = {
@@ -118,13 +129,13 @@ export function Listing({
       label: gradeLabel(query.grade),
       href: withParams(basePath, { ...keep, grade: undefined }),
     });
-  for (const f of facets) {
-    const slug = query[f.kind];
+  for (const kind of CATALOG_TERM_KINDS) {
+    const slug = query[kind];
     if (!slug) continue;
-    const term = f.terms.find((x) => x.slug === slug);
+    const term = facets.find((f) => f.kind === kind)?.terms.find((x) => x.slug === slug);
     active.push({
-      label: `${t.catalog.termKinds[f.kind]}: ${term?.name ?? slug}`,
-      href: withParams(basePath, { ...keep, [f.kind]: undefined }),
+      label: `${t.catalog.termKinds[kind]}: ${term?.name ?? slug}`,
+      href: withParams(basePath, { ...keep, [kind]: undefined }),
     });
   }
   if (keep.minPrice !== undefined || keep.maxPrice !== undefined)
@@ -247,29 +258,33 @@ export function Listing({
               )}
             </fieldset>
 
-            <fieldset>
-              <legend className={heading}>{t.catalog.type}</legend>
-              {radios(
-                'type',
-                [
-                  ['', t.catalog.anyType],
-                  ['kit', t.catalog.kitsOnly],
-                  ['standard', t.catalog.itemsOnly],
-                ],
-                query.type,
-              )}
-            </fieldset>
+            {showType && (
+              <fieldset>
+                <legend className={heading}>{t.catalog.type}</legend>
+                {radios(
+                  'type',
+                  [
+                    ['', t.catalog.anyType],
+                    ['kit', t.catalog.kitsOnly],
+                    ['standard', t.catalog.itemsOnly],
+                  ],
+                  query.type,
+                )}
+              </fieldset>
+            )}
 
-            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
-              <input
-                type="checkbox"
-                name="own"
-                value="1"
-                defaultChecked={query.own === '1'}
-                className="size-4 accent-brand-700"
-              />
-              {t.growth.ownBrandFilter}
-            </label>
+            {showOwn && (
+              <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  name="own"
+                  value="1"
+                  defaultChecked={query.own === '1'}
+                  className="size-4 accent-brand-700"
+                />
+                {t.growth.ownBrandFilter}
+              </label>
+            )}
 
             {schools.length > 0 && (
               <div>
@@ -292,24 +307,26 @@ export function Listing({
               </div>
             )}
 
-            <div>
-              <label htmlFor="filter-grade" className={heading + ' block'}>
-                {t.catalog.grade}
-              </label>
-              <select
-                id="filter-grade"
-                name="grade"
-                defaultValue={query.grade ?? ''}
-                className={`gk-select ${field}`}
-              >
-                <option value="">{t.catalog.anyGrade}</option>
-                {GRADES.map((g) => (
-                  <option key={g} value={g}>
-                    {gradeLabel(g)}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {grades.length > 0 && (
+              <div>
+                <label htmlFor="filter-grade" className={heading + ' block'}>
+                  {t.catalog.grade}
+                </label>
+                <select
+                  id="filter-grade"
+                  name="grade"
+                  defaultValue={query.grade ?? ''}
+                  className={`gk-select ${field}`}
+                >
+                  <option value="">{t.catalog.anyGrade}</option>
+                  {grades.map((g) => (
+                    <option key={g} value={g}>
+                      {gradeLabel(g)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             {facets.map((f) => {
               const value = query[f.kind];

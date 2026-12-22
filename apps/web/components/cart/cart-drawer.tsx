@@ -108,11 +108,15 @@ export function CartDrawer({ initialCount }: { initialCount: number }) {
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && hide();
     document.addEventListener('keydown', onKey);
-    const overflow = document.body.style.overflow;
+    // Lock page scroll without the page jumping sideways when its scrollbar goes away.
+    const { overflow, paddingRight } = document.body.style;
+    const gap = window.innerWidth - document.documentElement.clientWidth;
     document.body.style.overflow = 'hidden';
+    if (gap > 0) document.body.style.paddingRight = `${gap}px`;
     return () => {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = overflow;
+      document.body.style.paddingRight = paddingRight;
     };
   }, [open, hide]);
 
@@ -155,7 +159,7 @@ export function CartDrawer({ initialCount }: { initialCount: number }) {
       {mounted &&
         createPortal(
           <div
-            className={`fixed inset-0 z-50 overflow-hidden transition ${open ? 'visible' : 'invisible delay-300'}`}
+            className={`fixed inset-0 z-50 overflow-hidden transition-[visibility] ${open ? 'visible' : 'invisible delay-300'}`}
             aria-hidden={!open}
           >
             <button
@@ -163,7 +167,7 @@ export function CartDrawer({ initialCount }: { initialCount: number }) {
               tabIndex={-1}
               aria-label={t.cart.drawer.close}
               onClick={hide}
-              className={`absolute inset-0 bg-ink-900/40 backdrop-blur-sm transition-opacity duration-300 ${open ? 'opacity-100' : 'opacity-0'}`}
+              className={`absolute inset-0 bg-ink-900/45 transition-opacity duration-300 ease-out ${open ? 'opacity-100' : 'opacity-0'}`}
             />
             <aside
               role="dialog"
@@ -171,9 +175,9 @@ export function CartDrawer({ initialCount }: { initialCount: number }) {
               aria-labelledby="cart-drawer-title"
               data-testid="cart-drawer"
               data-open={open}
-              className={`absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-canvas shadow-2xl transition-transform duration-300 ease-out ${open ? 'translate-x-0' : 'translate-x-full'}`}
+              className={`absolute inset-y-0 right-0 flex w-3/4 max-w-md flex-col bg-canvas shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] will-change-transform motion-reduce:transition-none sm:w-full ${open ? 'translate-x-0' : 'translate-x-full'}`}
             >
-              <header className="flex items-center justify-between gap-3 border-b border-ink-300/60 bg-white px-5 py-4">
+              <header className="flex items-center justify-between gap-3 border-b border-ink-300/60 bg-white px-4 py-4 sm:px-5">
                 <div>
                   <h2 id="cart-drawer-title" className="font-display text-lg font-extrabold">
                     {t.cart.title}
@@ -195,7 +199,7 @@ export function CartDrawer({ initialCount }: { initialCount: number }) {
                 </button>
               </header>
 
-              <div className="flex-1 overflow-y-auto px-5 py-4" aria-busy={pending}>
+              <div className="flex-1 overflow-y-auto px-3 py-4 sm:px-5" aria-busy={pending}>
                 {!data && (
                   <ul className="space-y-3" aria-label={t.common.loading}>
                     {[0, 1, 2].map((i) => (
@@ -230,10 +234,10 @@ export function CartDrawer({ initialCount }: { initialCount: number }) {
                     {lines.map((l) => (
                       <li
                         key={l.id}
-                        className="flex gap-3 rounded-2xl border border-ink-300/60 bg-white p-3 shadow-card"
+                        className="flex gap-2.5 rounded-2xl border border-ink-300/60 bg-white p-2.5 shadow-card sm:gap-3 sm:p-3"
                         data-testid="drawer-line"
                       >
-                        <div className="relative grid size-18 shrink-0 place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-brand-50 to-accent-50 text-3xl">
+                        <div className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-brand-50 to-accent-50 text-2xl sm:size-18 sm:text-3xl">
                           {l.imageUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element -- small thumbnail from our storage
                             <img src={l.imageUrl} alt="" className="size-full object-cover" />
@@ -315,7 +319,7 @@ export function CartDrawer({ initialCount }: { initialCount: number }) {
               </div>
 
               {lines.length > 0 && (
-                <footer className="space-y-3 border-t border-ink-300/60 bg-white px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                <footer className="space-y-3 border-t border-ink-300/60 bg-white px-4 pt-4 sm:px-5 pb-[max(1rem,env(safe-area-inset-bottom))]">
                   {data?.savingsPaise ? (
                     <p className="rounded-xl bg-success/10 px-3 py-2 text-sm font-semibold text-success">
                       {format(t.cart.savings, { amount: formatInr(data.savingsPaise) })}

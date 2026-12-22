@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
-import { DomainError, inventoryLocation } from '@gk/core';
+import { DomainError, inventoryLocation, inventoryLocations } from '@gk/core';
 import { PinIcon } from '@/components/icons';
-import { type PanelLink } from '@/components/panel-shell';
-import { PanelTabs } from '@/components/panel/panel-nav';
+import { type PanelGroup, PanelShell } from '@/components/panel-shell';
 import { t } from '@/lib/i18n';
 import { pageStore } from '@/server/admin-page';
 
+/** One store's panel: its pages in the sidebar, grouped by the desk work and the stock work. */
 export default async function LocationLayout({
   children,
   params,
@@ -16,41 +16,78 @@ export default async function LocationLayout({
 }) {
   const { loc } = await params;
   const { ctx } = await pageStore();
-  const location = await inventoryLocation(ctx, loc).catch((e: unknown) => {
-    if (e instanceof DomainError) notFound();
-    throw e;
-  });
+  const [location, all] = await Promise.all([
+    inventoryLocation(ctx, loc).catch((e: unknown) => {
+      if (e instanceof DomainError) notFound();
+      throw e;
+    }),
+    inventoryLocations(ctx),
+  ]);
   const base = `/store/${loc}`;
-  const tabs: PanelLink[] = [
-    { href: `${base}/today`, label: t.growth.nav.today, icon: 'home' },
-    { href: `${base}/orders`, label: t.fulfilment.orders, icon: 'box' },
-    { href: `${base}/pickup`, label: t.fulfilment.pickupDesk, icon: 'store' },
-    { href: `${base}/returns`, label: t.fulfilment.returns, icon: 'return' },
-    { href: base, label: t.inventory.stock, icon: 'warehouse' },
-    { href: `${base}/reorder`, label: t.inventory.reorder, icon: 'alert' },
-    { href: `${base}/transfers`, label: t.inventory.transfers, icon: 'transfer' },
-    { href: `${base}/counts`, label: t.inventory.counts, icon: 'list' },
-    { href: `${base}/receive`, label: t.inventory.receive, icon: 'upload' },
-    { href: `${base}/kits`, label: t.inventory.kits, icon: 'kit' },
-    { href: `${base}/movements`, label: t.inventory.movements, icon: 'chart' },
+  const g = t.panel.groups;
+  const groups: PanelGroup[] = [
+    {
+      label: g.desk,
+      links: [
+        { href: `${base}/today`, label: t.growth.nav.today, icon: 'home' },
+        { href: `${base}/orders`, label: t.fulfilment.orders, icon: 'box' },
+        { href: `${base}/pickup`, label: t.fulfilment.pickupDesk, icon: 'store' },
+        { href: `${base}/returns`, label: t.fulfilment.returns, icon: 'return' },
+      ],
+    },
+    {
+      label: g.stock,
+      links: [
+        { href: base, label: t.inventory.stock, icon: 'warehouse' },
+        { href: `${base}/reorder`, label: t.inventory.reorder, icon: 'alert' },
+        { href: `${base}/transfers`, label: t.inventory.transfers, icon: 'transfer' },
+        { href: `${base}/counts`, label: t.inventory.counts, icon: 'list' },
+        { href: `${base}/receive`, label: t.inventory.receive, icon: 'upload' },
+        { href: `${base}/kits`, label: t.inventory.kits, icon: 'kit' },
+        { href: `${base}/movements`, label: t.inventory.movements, icon: 'chart' },
+      ],
+    },
+    ...(all.length > 1
+      ? [
+          {
+            label: g.locations,
+            links: [{ href: '/store', label: t.panel.allLocations, icon: 'pin' as const }],
+          },
+        ]
+      : []),
   ];
   return (
-    <div className="space-y-5">
-      <div className="flex items-center gap-3">
-        <span className="grid size-11 place-items-center rounded-2xl bg-gradient-to-br from-accent-500 to-accent-700 text-white shadow-sm">
-          <PinIcon className="size-5" />
-        </span>
-        <div>
-          <p className="text-xs font-bold tracking-[0.12em] text-ink-500 uppercase">
-            {location.code} · {location.city}
-          </p>
-          <p className="font-display text-xl font-extrabold" data-testid="store-location">
-            {location.name}
-          </p>
+    <PanelShell
+      title={t.panel.store}
+      subtitle={`${location.code} · ${location.city}`}
+      groups={groups}
+      search={{ action: `${base}/orders`, placeholder: t.panel.findShipment }}
+    >
+      <div className="space-y-6">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-ink-900 via-accent-900 to-accent-700 px-5 py-5 text-white shadow-lift sm:px-6">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -top-16 -right-10 size-48 rounded-full bg-brand-500/30 blur-3xl"
+          />
+          <div className="relative flex items-center gap-4">
+            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/20">
+              <PinIcon className="size-6" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[0.7rem] font-bold tracking-[0.14em] text-white/60 uppercase">
+                {location.code} · {location.city}
+              </p>
+              <p
+                className="font-display text-lg leading-tight font-extrabold sm:text-2xl"
+                data-testid="store-location"
+              >
+                {location.name}
+              </p>
+            </div>
+          </div>
         </div>
+        {children}
       </div>
-      <PanelTabs tabs={tabs} label={t.inventory.title} />
-      {children}
-    </div>
+    </PanelShell>
   );
 }

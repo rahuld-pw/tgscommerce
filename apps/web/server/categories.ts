@@ -1,6 +1,13 @@
 import 'server-only';
 import { cache } from 'react';
-import { listCategoryTree, listSchools, termFacets, TtlCache } from '@gk/core';
+import {
+  listCategoryTree,
+  listingFacets,
+  type ListingFacets,
+  listSchools,
+  termFacets,
+  TtlCache,
+} from '@gk/core';
 import { db } from './db';
 
 /** Active category tree, read once per request (header, menus, listing sidebars). */
@@ -37,6 +44,7 @@ export function catalogFacets() {
 }
 export function catalogListsChanged() {
   facetCache.clear();
+  scopeCache.clear();
   schoolCache.clear();
 }
 
@@ -53,4 +61,29 @@ export function filterSchools(): Promise<FilterSchool[]> {
     schoolCache.set('all', hit);
   }
   return hit;
+}
+
+/**
+ * Filter values present in a listing's scope (D-143): per category cached 30 s like the other
+ * facets; searches are not cached (the text varies too much).
+ */
+const scopeCache = new TtlCache<string, Promise<ListingFacets>>(30_000, 200);
+export function scopeFacets(scope: { categorySlug?: string; q?: string }) {
+  if (scope.q?.trim()) return listingFacets(db(), scope);
+  const key = scope.categorySlug ?? '';
+  let hit = scopeCache.get(key);
+  if (!hit) {
+    hit = listingFacets(db(), scope);
+    hit.catch(() => scopeCache.delete(key));
+    scopeCache.set(key, hit);
+  }
+  return hit;
+}
+
+/** Schools for the School filter, limited to those the listing's products are marked for. */
+export async function scopedSchools(scope: ListingFacets, selected?: string) {
+  const all = await filterSchools();
+  const keep = new Set(scope.schoolSlugs);
+  if (selected) keep.add(selected);
+  return all.filter((s) => keep.has(s.slug));
 }

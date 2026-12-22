@@ -30,7 +30,7 @@ export interface TermFacet {
   terms: { name: string; slug: string; count: number }[];
 }
 
-const KIND_ORDER = sql.raw(
+export const KIND_ORDER = sql.raw(
   `array_position(array[${CATALOG_TERM_KINDS.map((k) => `'${k}'`).join(',')}]::text[], t.kind)`,
 );
 

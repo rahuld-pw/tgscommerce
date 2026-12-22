@@ -10,6 +10,7 @@ export * from './catalog/search';
 export * from './catalog/queries';
 export * from './catalog/recommendations';
 export * from './catalog/terms';
+export * from './catalog/facets';
 export { uuidArray } from './sql';
 export * from './admin/tx';
 export * from './admin/catalog';

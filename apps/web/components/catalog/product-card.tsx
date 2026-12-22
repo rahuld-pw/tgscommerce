@@ -6,6 +6,7 @@ import { AvailabilityBadge } from './availability-badge';
 import { Price } from './price';
 import { ProductImage } from './product-image';
 import { QuickAdd } from '@/components/cart/quick-add';
+import { QuickView } from './quick-view';
 
 export function productHref(p: { slug: string; type: 'standard' | 'kit' }): Route {
   return (p.type === 'kit' ? `/kits/${p.slug}` : `/p/${p.slug}`) as Route;
@@ -41,7 +42,7 @@ export function ProductCard({ product, imageUrl }: { product: Card; imageUrl: st
       : 0;
   return (
     <article
-      className="group flex h-full flex-col rounded-2xl border border-ink-300/70 bg-white p-2.5 shadow-[var(--shadow-card)] transition duration-200 hover:-translate-y-1 hover:border-brand-300 hover:shadow-[var(--shadow-lift)]"
+      className="group relative flex h-full flex-col rounded-2xl border border-ink-300/70 bg-white p-2.5 shadow-[var(--shadow-card)] transition duration-200 hover:-translate-y-1 hover:border-brand-300 hover:shadow-[var(--shadow-lift)]"
       data-testid="product-card"
     >
       <Link
@@ -58,7 +59,7 @@ export function ProductCard({ product, imageUrl }: { product: Card; imageUrl: st
           )}
           {off >= 5 && (
             <span
-              className="absolute top-2 right-2 z-10 rounded-full bg-success px-2 py-0.5 text-[11px] font-bold text-white shadow-sm"
+              className="absolute bottom-2 left-2 z-10 rounded-full bg-success px-2 py-0.5 text-[11px] font-bold text-white shadow-sm"
               aria-hidden
             >
               −{off}%
@@ -101,6 +102,11 @@ export function ProductCard({ product, imageUrl }: { product: Card; imageUrl: st
           <AvailabilityBadge badge={product.badge} />
         </div>
       </Link>
+      {product.type === 'standard' && (
+        <div className="absolute top-4 right-4 z-10">
+          <QuickView slug={product.slug} name={product.name} emoji={placeholderEmoji(product)} />
+        </div>
+      )}
       <div className="mt-2 px-1">
         {product.quickAddSkuId ? (
           <QuickAdd skuId={product.quickAddSkuId} name={product.name} />

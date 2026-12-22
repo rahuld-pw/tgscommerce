@@ -49,7 +49,7 @@ test('transfer: store manager requests, admin approves and dispatches, store sta
 }) => {
   await staffLogin(page, 'manager.gk-blr-n@gurukulam.test', '/store');
   await openStore(page, 'GK-BLR-N');
-  await page.getByRole('link', { name: 'Transfers' }).click();
+  await panelLink(page, 'Transfers');
   await page.getByLabel(/Lines: one per row/).fill('ERASER, 3\nPENCILS-HB, 2');
   await page.getByRole('button', { name: 'Request transfer' }).click();
   await expect(page).toHaveURL(/\/transfers\/[0-9a-f-]{36}$/);
@@ -85,7 +85,7 @@ test('transfer: store manager requests, admin approves and dispatches, store sta
 test('cycle count: staff count and submit, manager approves', async ({ page, browser }) => {
   await staffLogin(page, 'staff.gk-blr-s@gurukulam.test', '/store');
   await openStore(page, 'GK-BLR-S');
-  await page.getByRole('link', { name: 'Stock counts' }).click();
+  await panelLink(page, 'Stock counts');
   await page.getByLabel('Category (optional)').selectOption({ label: '— Notebooks' });
   await page.getByRole('button', { name: 'Start a count' }).click();
   await expect(page).toHaveURL(/\/counts\/[0-9a-f-]{36}$/);
@@ -118,7 +118,7 @@ test('cycle count: staff count and submit, manager approves', async ({ page, bro
 test('pre-assembled kits can be broken up and rebuilt', async ({ page }) => {
   await staffLogin(page, 'staff.gk-mys@gurukulam.test', '/store');
   await openStore(page, 'GK-MYS');
-  await page.getByRole('link', { name: 'Assemble kits' }).click();
+  await panelLink(page, 'Assemble kits');
   const card = page.getByTestId('kit-card').filter({ hasText: 'KIT-MYS-8' });
   await card.getByLabel(/Kits \(negative to break up\)/).fill('-1');
   await card.getByRole('button', { name: 'Assemble' }).click();

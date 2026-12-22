@@ -119,6 +119,10 @@ export const en = {
     kits: 'School kits',
   },
   catalog: {
+    quickViewLabel: 'Quick view: {name}',
+    closeQuickView: 'Close quick view',
+    quickViewMissing: 'This product is no longer available.',
+    fullDetails: 'See full details',
     gstInvoice: 'GST invoice',
     gstInvoiceHint: 'Prices include all taxes',
     shopByCategory: 'Shop by category',
@@ -1652,6 +1656,9 @@ export const en = {
     switchPanel: 'Switch panel',
     viewShop: 'View {shop}',
     searchProducts: 'Search the catalogue',
+    findShipment: 'Find a shipment',
+    allLocations: 'All locations',
+    chooseLocationHint: 'Open a store or warehouse to work its desk and stock.',
     groups: {
       overview: 'Overview',
       orders: 'Orders',
@@ -1660,6 +1667,8 @@ export const en = {
       marketing: 'Marketing',
       stock: 'Stock',
       system: 'System',
+      desk: 'Desk',
+      locations: 'Locations',
     },
     table: {
       searchProducts: 'Name, slug or SKU code',

@@ -137,7 +137,7 @@ export function PanelNav({
   return (
     <>
       <div
-        className={`fixed inset-0 z-50 lg:hidden ${open ? 'visible' : 'invisible delay-300'}`}
+        className={`fixed inset-0 z-50 overflow-hidden transition-[visibility] lg:hidden ${open ? 'visible' : 'invisible delay-300'}`}
         aria-hidden={!open}
       >
         <button
@@ -145,12 +145,12 @@ export function PanelNav({
           tabIndex={-1}
           aria-label={t.panel.closeMenu}
           onClick={() => setOpen(false)}
-          className={`absolute inset-0 bg-ink-900/50 backdrop-blur-sm transition-opacity duration-300 ${open ? 'opacity-100' : 'opacity-0'}`}
+          className={`absolute inset-0 bg-ink-900/50 transition-opacity duration-300 ease-out ${open ? 'opacity-100' : 'opacity-0'}`}
         />
         <nav
           id="panel-menu"
           aria-label={`${title} navigation`}
-          className={`absolute inset-y-0 left-0 flex w-[min(20rem,85vw)] flex-col gap-6 overflow-y-auto bg-gradient-to-b from-ink-900 via-ink-900 to-accent-900 py-5 pr-3 pl-3 shadow-2xl transition-transform duration-300 ${open ? 'translate-x-0' : '-translate-x-full'}`}
+          className={`absolute inset-y-0 left-0 flex w-3/4 max-w-xs flex-col gap-6 overflow-y-auto bg-gradient-to-b from-ink-900 via-ink-900 to-accent-900 py-5 pr-3 pl-3 shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] will-change-transform motion-reduce:transition-none ${open ? 'translate-x-0' : '-translate-x-full'}`}
         >
           <div className="flex items-center justify-between">
             {head}

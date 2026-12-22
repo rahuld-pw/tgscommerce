@@ -7,12 +7,11 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export const dynamic = 'force-dynamic';
 
-/** The store panel has one store at a time: its tabs live in `[loc]/layout.tsx`, no sidebar. */
+/**
+ * The store panel: `/store` (location picker) and `[loc]/layout.tsx` each render the
+ * full-screen `PanelShell`, because the sidebar depends on the chosen location (D-142).
+ */
 export default async function StoreLayout({ children }: { children: ReactNode }) {
   await requirePanel('store', '/store');
-  return (
-    <div className="panel-content min-w-0" data-panel>
-      {children}
-    </div>
-  );
+  return <>{children}</>;
 }

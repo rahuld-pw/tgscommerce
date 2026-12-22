@@ -97,171 +97,182 @@ export function MobileMenu({
       {mounted &&
         createPortal(
           <div
-            id="site-menu"
-            role="dialog"
-            aria-modal="true"
-            aria-label={t.nav.menu}
+            className={`fixed inset-0 z-[60] overflow-hidden transition-[visibility] lg:hidden ${open ? 'visible' : 'invisible delay-300'}`}
             aria-hidden={!open}
-            className={`fixed inset-0 z-[60] flex flex-col bg-canvas transition-[transform,visibility] duration-300 ease-out lg:hidden ${
-              open ? 'visible translate-x-0' : 'invisible -translate-x-full'
-            }`}
-            data-testid="site-menu"
           >
-            <div className="flex items-center justify-between border-b border-ink-300/60 bg-white px-4 py-3">
-              <Link href="/" className="flex items-center gap-2.5" onClick={() => setOpen(false)}>
-                <BrandMark logoUrl={brand.logoUrl} />
-                <span
-                  className={`font-display text-lg font-extrabold tracking-tight ${
-                    brand.showName ? '' : 'sr-only'
-                  }`}
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-label={t.panel.closeMenu}
+              onClick={() => setOpen(false)}
+              className={`absolute inset-0 bg-ink-900/45 transition-opacity duration-300 ease-out ${open ? 'opacity-100' : 'opacity-0'}`}
+            />
+            <div
+              id="site-menu"
+              role="dialog"
+              aria-modal="true"
+              aria-label={t.nav.menu}
+              className={`absolute inset-y-0 left-0 flex w-3/4 max-w-sm flex-col bg-canvas shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] will-change-transform motion-reduce:transition-none ${
+                open ? 'translate-x-0' : '-translate-x-full'
+              }`}
+              data-testid="site-menu"
+            >
+              <div className="flex items-center justify-between border-b border-ink-300/60 bg-white px-4 py-3">
+                <Link href="/" className="flex items-center gap-2.5" onClick={() => setOpen(false)}>
+                  <BrandMark logoUrl={brand.logoUrl} />
+                  <span
+                    className={`font-display text-lg font-extrabold tracking-tight ${
+                      brand.showName ? '' : 'sr-only'
+                    }`}
+                  >
+                    {brand.name}
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="grid size-10 place-items-center rounded-xl text-ink-700 hover:bg-ink-100"
+                  aria-label={t.nav.closeMenu}
                 >
-                  {brand.name}
-                </span>
-              </Link>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="grid size-10 place-items-center rounded-xl text-ink-700 hover:bg-ink-100"
-                aria-label={t.nav.closeMenu}
-              >
-                <CloseIcon className="size-6" />
-              </button>
-            </div>
+                  <CloseIcon className="size-6" />
+                </button>
+              </div>
 
-            <div className="flex-1 overflow-y-auto overscroll-contain px-3 pt-4 pb-10">
-              <p className="px-3 pb-2 text-xs font-bold tracking-[0.12em] text-ink-500 uppercase">
-                {t.nav.categories}
-              </p>
-              <ul className="space-y-1">
-                {categories.map((c) => {
-                  const look = categoryLook(c.slug);
-                  const tile = (
-                    <span
-                      aria-hidden="true"
-                      className={`grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-xl ${look.tint}`}
-                    >
-                      {look.emoji}
-                    </span>
-                  );
-                  return (
-                    <li key={c.slug}>
-                      {c.children.length === 0 ? (
-                        <Link href={`/c/${c.slug}` as Route} className={row}>
-                          {tile}
-                          <span className="flex-1">{c.name}</span>
-                          <ChevronRightIcon className="size-5 text-ink-500" />
-                        </Link>
-                      ) : (
-                        <details className="group">
-                          <summary
-                            className={`${row} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
-                          >
+              <div className="flex-1 overflow-y-auto overscroll-contain px-3 pt-4 pb-10">
+                <p className="px-3 pb-2 text-xs font-bold tracking-[0.12em] text-ink-500 uppercase">
+                  {t.nav.categories}
+                </p>
+                <ul className="space-y-1">
+                  {categories.map((c) => {
+                    const look = categoryLook(c.slug);
+                    const tile = (
+                      <span
+                        aria-hidden="true"
+                        className={`grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-xl ${look.tint}`}
+                      >
+                        {look.emoji}
+                      </span>
+                    );
+                    return (
+                      <li key={c.slug}>
+                        {c.children.length === 0 ? (
+                          <Link href={`/c/${c.slug}` as Route} className={row}>
                             {tile}
                             <span className="flex-1">{c.name}</span>
-                            <ChevronDownIcon className="size-5 text-ink-500 transition-transform group-open:rotate-180" />
-                          </summary>
-                          <ul className="mt-1 mb-2 ml-[4.25rem] space-y-0.5 border-l-2 border-brand-100 pl-3">
-                            <li>
-                              <Link
-                                href={`/c/${c.slug}` as Route}
-                                className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-50"
-                              >
-                                {format(t.nav.viewAll, { name: c.name })}
-                              </Link>
-                            </li>
-                            {c.children.map((x) => (
-                              <li key={x.slug}>
+                            <ChevronRightIcon className="size-5 text-ink-500" />
+                          </Link>
+                        ) : (
+                          <details className="group">
+                            <summary
+                              className={`${row} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+                            >
+                              {tile}
+                              <span className="flex-1">{c.name}</span>
+                              <ChevronDownIcon className="size-5 text-ink-500 transition-transform group-open:rotate-180" />
+                            </summary>
+                            <ul className="mt-1 mb-2 ml-[4.25rem] space-y-0.5 border-l-2 border-brand-100 pl-3">
+                              <li>
                                 <Link
-                                  href={`/c/${x.slug}` as Route}
-                                  className="block rounded-xl px-3 py-2.5 text-sm text-ink-700 hover:bg-brand-50"
+                                  href={`/c/${c.slug}` as Route}
+                                  className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-50"
                                 >
-                                  {x.name}
+                                  {format(t.nav.viewAll, { name: c.name })}
                                 </Link>
                               </li>
-                            ))}
-                          </ul>
-                        </details>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-
-              <Link
-                href="/schools"
-                className="mt-4 flex items-center gap-3 rounded-2xl bg-gradient-to-r from-accent-500 to-accent-700 px-4 py-4 font-semibold text-white shadow-lift"
-              >
-                <SchoolIcon className="size-6" />
-                <span className="flex-1">{t.nav.schoolKits}</span>
-                <ChevronRightIcon className="size-5" />
-              </Link>
-              <Link
-                href="/booklists"
-                className="mt-2 flex items-center gap-3 rounded-2xl bg-gradient-to-r from-brand-500 to-brand-700 px-4 py-4 font-semibold text-white shadow-lift"
-              >
-                <SchoolIcon className="size-6" />
-                <span className="flex-1">{t.growth.booklists.shopTitle}</span>
-                <ChevronRightIcon className="size-5" />
-              </Link>
-
-              <p className="mt-6 px-3 pb-2 text-xs font-bold tracking-[0.12em] text-ink-500 uppercase">
-                {t.nav.yourAccount}
-              </p>
-              <ul className="overflow-hidden rounded-2xl border border-ink-300/60 bg-white">
-                {account.map((l) => (
-                  <li key={l.href} className="border-b border-ink-100 last:border-0">
-                    <Link
-                      href={l.href as Route}
-                      className="flex items-center justify-between px-4 py-3.5 text-sm font-medium hover:bg-brand-50"
-                    >
-                      {l.label}
-                      <ChevronRightIcon className="size-4 text-ink-500" />
-                    </Link>
-                  </li>
-                ))}
-                {signedIn ? (
-                  <li>
-                    <form action={logoutAction}>
-                      <button
-                        type="submit"
-                        className="w-full px-4 py-3.5 text-left text-sm font-medium text-danger hover:bg-red-50"
-                      >
-                        {t.nav.logout}
-                      </button>
-                    </form>
-                  </li>
-                ) : (
-                  <li>
-                    <Link
-                      href="/login"
-                      className="flex items-center gap-2 px-4 py-3.5 text-sm font-semibold text-brand-700 hover:bg-brand-50"
-                    >
-                      <UserIcon className="size-4" />
-                      {t.nav.login}
-                    </Link>
-                  </li>
-                )}
-              </ul>
-
-              {staff.length > 0 && (
-                <>
-                  <p className="mt-6 px-3 pb-2 text-xs font-bold tracking-[0.12em] text-ink-500 uppercase">
-                    {t.nav.staff}
-                  </p>
-                  <ul className="grid grid-cols-2 gap-2">
-                    {staff.map((l) => (
-                      <li key={l.href}>
-                        <Link
-                          href={l.href as Route}
-                          className="flex h-12 items-center justify-center rounded-2xl bg-ink-900 px-3 text-sm font-semibold text-white hover:bg-ink-700"
-                        >
-                          {l.label}
-                        </Link>
+                              {c.children.map((x) => (
+                                <li key={x.slug}>
+                                  <Link
+                                    href={`/c/${x.slug}` as Route}
+                                    className="block rounded-xl px-3 py-2.5 text-sm text-ink-700 hover:bg-brand-50"
+                                  >
+                                    {x.name}
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          </details>
+                        )}
                       </li>
-                    ))}
-                  </ul>
-                </>
-              )}
+                    );
+                  })}
+                </ul>
+
+                <Link
+                  href="/schools"
+                  className="mt-4 flex items-center gap-3 rounded-2xl bg-gradient-to-r from-accent-500 to-accent-700 px-4 py-4 font-semibold text-white shadow-lift"
+                >
+                  <SchoolIcon className="size-6" />
+                  <span className="flex-1">{t.nav.schoolKits}</span>
+                  <ChevronRightIcon className="size-5" />
+                </Link>
+                <Link
+                  href="/booklists"
+                  className="mt-2 flex items-center gap-3 rounded-2xl bg-gradient-to-r from-brand-500 to-brand-700 px-4 py-4 font-semibold text-white shadow-lift"
+                >
+                  <SchoolIcon className="size-6" />
+                  <span className="flex-1">{t.growth.booklists.shopTitle}</span>
+                  <ChevronRightIcon className="size-5" />
+                </Link>
+
+                <p className="mt-6 px-3 pb-2 text-xs font-bold tracking-[0.12em] text-ink-500 uppercase">
+                  {t.nav.yourAccount}
+                </p>
+                <ul className="overflow-hidden rounded-2xl border border-ink-300/60 bg-white">
+                  {account.map((l) => (
+                    <li key={l.href} className="border-b border-ink-100 last:border-0">
+                      <Link
+                        href={l.href as Route}
+                        className="flex items-center justify-between px-4 py-3.5 text-sm font-medium hover:bg-brand-50"
+                      >
+                        {l.label}
+                        <ChevronRightIcon className="size-4 text-ink-500" />
+                      </Link>
+                    </li>
+                  ))}
+                  {signedIn ? (
+                    <li>
+                      <form action={logoutAction}>
+                        <button
+                          type="submit"
+                          className="w-full px-4 py-3.5 text-left text-sm font-medium text-danger hover:bg-red-50"
+                        >
+                          {t.nav.logout}
+                        </button>
+                      </form>
+                    </li>
+                  ) : (
+                    <li>
+                      <Link
+                        href="/login"
+                        className="flex items-center gap-2 px-4 py-3.5 text-sm font-semibold text-brand-700 hover:bg-brand-50"
+                      >
+                        <UserIcon className="size-4" />
+                        {t.nav.login}
+                      </Link>
+                    </li>
+                  )}
+                </ul>
+
+                {staff.length > 0 && (
+                  <>
+                    <p className="mt-6 px-3 pb-2 text-xs font-bold tracking-[0.12em] text-ink-500 uppercase">
+                      {t.nav.staff}
+                    </p>
+                    <ul className="grid grid-cols-2 gap-2">
+                      {staff.map((l) => (
+                        <li key={l.href}>
+                          <Link
+                            href={l.href as Route}
+                            className="flex h-12 items-center justify-center rounded-2xl bg-ink-900 px-3 text-sm font-semibold text-white hover:bg-ink-700"
+                          >
+                            {l.label}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
             </div>
           </div>,
           document.body,
