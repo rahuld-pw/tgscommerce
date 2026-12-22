@@ -172,7 +172,8 @@ export default async function HomePage() {
 
   const ld = await siteJsonLd();
   return (
-    <div className="space-y-12 sm:space-y-16">
+    // Phones: sit the hero closer to the header than main's padding would (D-147).
+    <div className="-mt-5 space-y-12 sm:mt-0 sm:space-y-16">
       <JsonLd data={ld} />
       <MarketingHero slides={marketing.slides} sponsored={marketing.sponsored} />
       <section

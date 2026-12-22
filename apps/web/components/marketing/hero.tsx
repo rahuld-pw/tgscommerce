@@ -153,7 +153,7 @@ function SponsoredList({ items, beside }: { items: SponsoredCard[]; beside: bool
           {m().sponsored}
         </p>
         <AutoScrollList
-          className={`relative -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1 lg:mx-0 lg:flex-col lg:px-0 ${
+          className={`relative -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:mx-0 lg:flex-col lg:px-0 ${
             beside
               ? 'lg:min-h-0 lg:flex-1 lg:snap-y lg:overflow-x-hidden lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden'
               : 'lg:overflow-visible'
