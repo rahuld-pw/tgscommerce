@@ -64,7 +64,8 @@ export function HeroSlider({ children, labels }: { children: ReactNode; labels: 
             role="group"
             aria-roledescription="slide"
             aria-label={`${i + 1} / ${n}`}
-            className="w-full shrink-0"
+            // Every slide fills the height of the tallest one, so its colour reaches the bottom.
+            className="flex w-full shrink-0 [&>*]:flex-1"
             inert={i !== index}
           >
             {s}
