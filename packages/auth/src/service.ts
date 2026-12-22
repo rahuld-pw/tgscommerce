@@ -87,7 +87,11 @@ export function createAuthService(opts: AuthServiceOptions) {
 
   async function loadRoles(userId: string): Promise<RoleGrant[]> {
     const rows = await db
-      .select({ role: schema.userRoles.role, locationId: schema.userRoles.locationId })
+      .select({
+        role: schema.userRoles.role,
+        locationId: schema.userRoles.locationId,
+        schoolId: schema.userRoles.schoolId,
+      })
       .from(schema.userRoles)
       .where(eq(schema.userRoles.userId, userId));
     return rows;

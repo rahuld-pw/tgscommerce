@@ -141,7 +141,7 @@ export interface OrderDetail extends OrderSummary {
   couponDiscountPaise: number;
   shippingPaise: number;
   taxPaise: number;
-  paymentMode: 'prepaid' | 'cod';
+  paymentMode: 'prepaid' | 'cod' | 'pay_at_store';
   paymentStatus: string | null;
   couponCode: string | null;
   address: AddressSnapshot | null;
@@ -587,7 +587,12 @@ export async function invoiceDocument(
         igstPaise: totals.igstPaise,
         totalPaise: totals.totalPaise,
       },
-      paymentMode: o.paymentMode === 'cod' ? 'Cash on delivery' : 'Prepaid (online)',
+      paymentMode:
+        o.paymentMode === 'cod'
+          ? 'Cash on delivery'
+          : o.paymentMode === 'pay_at_store'
+            ? 'Pay at store'
+            : 'Prepaid (online)',
       footer:
         'Prices are inclusive of GST. This is a computer-generated invoice and needs no signature.',
     };

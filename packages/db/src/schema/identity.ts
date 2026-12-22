@@ -28,6 +28,8 @@ export const profiles = pgTable('profiles', {
   emailUpdates: boolean('email_updates').notNull().default(true),
   pushUpdates: boolean('push_updates').notNull().default(true),
   consentUpdatedAt: tstz('consent_updated_at'),
+  /** Share code for referrals (D-131), made on first use. */
+  referralCode: text('referral_code').unique(),
   isBlocked: boolean('is_blocked').notNull().default(false),
   ...timestamps(),
 });
@@ -42,6 +44,8 @@ export const userRoles = pgTable(
       .references(() => profiles.id, { onDelete: 'cascade' }),
     role: appRole('role').notNull(),
     locationId: uuid('location_id').references(() => locations.id),
+    /** School partners (D-132) are scoped to one school. */
+    schoolId: uuid('school_id').references(() => schools.id, { onDelete: 'cascade' }),
     grantedBy: uuid('granted_by').references(() => profiles.id),
     createdAt: createdAt(),
   },
@@ -50,12 +54,17 @@ export const userRoles = pgTable(
       t.userId,
       t.role,
       sql`coalesce(${t.locationId}, '00000000-0000-0000-0000-000000000000'::uuid)`,
+      sql`coalesce(${t.schoolId}, '00000000-0000-0000-0000-000000000000'::uuid)`,
     ),
     index('user_roles_user_idx').on(t.userId),
     index('user_roles_location_idx').on(t.locationId, t.role),
     check(
       'user_roles_location_required',
       sql`(${t.role} in ('store_staff','store_manager','delivery_agent')) = (${t.locationId} is not null)`,
+    ),
+    check(
+      'user_roles_school_required',
+      sql`(${t.role}::text = 'school_partner') = (${t.schoolId} is not null)`,
     ),
   ],
 );
@@ -71,6 +80,7 @@ export const studentProfiles = pgTable(
     schoolId: uuid('school_id').references(() => schools.id),
     grade: smallint('grade'),
     board: text('board'),
+    section: text('section'),
     ...timestamps(),
   },
   (t) => [

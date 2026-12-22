@@ -48,6 +48,12 @@ export const products = pgTable(
       .notNull()
       .references(() => categories.id),
     brand: text('brand'),
+    /** Our own brand (D-130): badge, filter and margin report. */
+    privateLabel: boolean('private_label').notNull().default(false),
+    /** Offered as an add-on on the cart and checkout pages. */
+    checkoutAddon: boolean('checkout_addon').notNull().default(false),
+    /** Asks for a name to print (name labels) or a note (covering service). */
+    personalised: boolean('personalised').notNull().default(false),
     board: text('board'),
     subject: text('subject'),
     language: text('language'),

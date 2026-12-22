@@ -11,6 +11,9 @@ import { ProductFacts } from '@/components/catalog/product-facts';
 import { format, t } from '@/lib/i18n';
 import { db } from '@/server/db';
 import { currentLocation, shopMode } from '@/server/location';
+import { storage } from '@/server/services';
+import { JsonLd } from '@/components/seo/json-ld';
+import { breadcrumbJsonLd, metaDescription, productJsonLd } from '@/server/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,7 +28,24 @@ async function load(slug: string): Promise<KitDetail> {
 
 export async function generateMetadata({ params }: PageProps<'/kits/[slug]'>): Promise<Metadata> {
   const k = await load((await params).slug);
-  return { title: k.name };
+  const description = metaDescription(
+    k.description,
+    [k.name, k.kit.school?.name, k.kit.grade != null ? gradeLabel(k.kit.grade) : null]
+      .filter(Boolean)
+      .join(' · '),
+  );
+  const image = k.images[0] ? storage().publicUrl(k.images[0].key) : undefined;
+  return {
+    title: k.name,
+    description,
+    alternates: { canonical: `/kits/${k.slug}` },
+    openGraph: {
+      title: k.name,
+      description,
+      url: `/kits/${k.slug}`,
+      images: image ? [image] : undefined,
+    },
+  };
 }
 
 export default async function KitPage({ params }: PageProps<'/kits/[slug]'>) {
@@ -37,8 +57,37 @@ export default async function KitPage({ params }: PageProps<'/kits/[slug]'>) {
     ? await resolveAvailability(db(), [{ skuId: kit.kit.skuId }], loc.pincode)
     : null;
   const initial = await quoteKit(db(), slug, []);
+  const crumbs: [string, string][] = kit.kit.school
+    ? [[kit.kit.school.name, `/schools/${kit.kit.school.slug}`]]
+    : [];
   return (
     <div className="space-y-6">
+      <JsonLd
+        data={[
+          productJsonLd({
+            name: kit.name,
+            slug: kit.slug,
+            path: `/kits/${kit.slug}`,
+            description: kit.description,
+            brand: kit.brand,
+            category: kit.category.name,
+            imageUrls: kit.images.map((i) => storage().publicUrl(i.key)),
+            skus: [
+              {
+                skuCode: kit.skus[0]?.skuCode ?? kit.slug,
+                pricePaise: initial.pricePaise,
+                offer: initial.offer,
+              },
+            ],
+            available: availability
+              ? availability.items.some(
+                  (i) => i.pickupLocations.length > 0 || i.deliveryOptions.length > 0,
+                )
+              : null,
+          }),
+          breadcrumbJsonLd([...crumbs, [kit.name, `/kits/${kit.slug}`]]),
+        ]}
+      />
       <nav aria-label="Breadcrumb" className="text-sm text-ink-500">
         <Link href="/" className="hover:underline">
           Home

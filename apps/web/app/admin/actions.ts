@@ -103,6 +103,9 @@ export async function saveProduct(_: FormState, fd: FormData): Promise<FormState
       // Board / subject / language text is derived from the tags (D-123).
       termIds: termIdsOf(fd),
       openBoxDefault: bool(fd, 'openBoxDefault'),
+      privateLabel: bool(fd, 'privateLabel'),
+      checkoutAddon: bool(fd, 'checkoutAddon'),
+      personalised: bool(fd, 'personalised'),
       grades: list(fd, 'grades').map(Number),
       schoolIds: list(fd, 'schoolIds'),
     });
@@ -273,6 +276,7 @@ export async function saveSchool(_: FormState, fd: FormData): Promise<FormState>
       locationId: nullable(fd, 'locationId'),
       requiresVerification: bool(fd, 'requiresVerification'),
       active: bool(fd, 'active'),
+      partnerShareBp: percentBp(fd, 'partnerSharePct') ?? 0,
     });
   });
 }

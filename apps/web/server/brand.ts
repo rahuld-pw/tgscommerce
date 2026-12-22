@@ -33,6 +33,7 @@ export interface Brand {
 }
 
 export const logoUrl = (version: string) => `/brand/logo?v=${version}`;
+export const faviconUrl = (version: string) => `/brand/icon?v=${version}`;
 
 /** What pages show: the saved name (or the built-in one) and the logo URL. */
 export async function siteBrand(): Promise<Brand> {

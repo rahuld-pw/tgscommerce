@@ -59,6 +59,12 @@ export interface SeedProduct {
   grades?: number[];
   allSchools?: boolean;
   openBoxDefault?: boolean;
+  /** Own brand (D-130). */
+  privateLabel?: boolean;
+  /** Offered as a cart / checkout add-on (D-130). */
+  checkoutAddon?: boolean;
+  /** Asks for a name to print (labels) or a note (covering). */
+  personalised?: boolean;
   skus: SeedSku[];
 }
 
@@ -366,6 +372,47 @@ export const products: SeedProduct[] = [
     description: 'Insulated stainless-steel bottle.',
     skus: [{ key: 'bottle', title: '750 ml', mrp: 499, price: 449, weightG: 350 }],
   },
+  // Own brand and add-on services (D-130). Stocked by their own seed receipt (GROWTH_PRODUCTS).
+  {
+    key: 'gk-notebook-long',
+    name: 'Gurukulam Long Notebook – 172 pages (pack of 6)',
+    category: 'notebooks',
+    hsn: '4820',
+    gstBp: 1200,
+    description: 'Our own-brand long notebooks: 70 GSM paper, sewn binding, ruled. Pack of six.',
+    brand: 'Gurukulam',
+    privateLabel: true,
+    allSchools: true,
+    skus: [{ key: 'notebook-gk-long-6', title: 'Pack of 6', mrp: 390, price: 330, weightG: 1500 }],
+  },
+  {
+    key: 'name-labels',
+    name: 'Name Labels for Books (set of 40)',
+    category: 'accessories',
+    hsn: '4821',
+    gstBp: 1200,
+    description:
+      'Waterproof printed name labels for books and notebooks. Type the student name, class and section in the cart; we print and pack them with the order.',
+    brand: 'Gurukulam',
+    privateLabel: true,
+    checkoutAddon: true,
+    personalised: true,
+    skus: [{ key: 'name-labels-40', title: 'Set of 40', mrp: 199, price: 149, weightG: 40 }],
+  },
+  {
+    key: 'book-covering',
+    name: 'Book Covering and Labelling Service (per book)',
+    category: 'accessories',
+    hsn: '9988',
+    gstBp: 1800,
+    description:
+      'We cover each book in clear plastic and stick a name label, ready on the first day. Add one per book and type the name to print.',
+    brand: 'Gurukulam',
+    privateLabel: true,
+    checkoutAddon: true,
+    personalised: true,
+    skus: [{ key: 'covering-1', title: 'Per book', mrp: 30, price: 25, weightG: 20 }],
+  },
 ];
 
 export interface SeedKit {
@@ -484,3 +531,6 @@ export const catalogTerms: { kind: string; name: string; slug: string; sort: num
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, ''),
 }));
+
+/** Products added after first launches: stocked by their own receipt so older databases get them. */
+export const GROWTH_PRODUCTS = new Set(['gk-notebook-long', 'name-labels', 'book-covering']);

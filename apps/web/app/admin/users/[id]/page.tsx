@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { isSuperAdmin } from '@gk/auth/roles';
-import { DomainError, getUser, roleLocations } from '@gk/core';
+import { adminSchools, DomainError, getUser, roleLocations } from '@gk/core';
 import { LOCATION_ROLES, STAFF_ROLES } from '@gk/validators';
 import { Badge, Card, CardTitle } from '@gk/ui';
 import {
@@ -26,7 +26,7 @@ export default async function UserPage({ params, searchParams }: PageProps<'/adm
     if (e instanceof DomainError && e.code === 'not_found') notFound();
     throw e;
   });
-  const locations = await roleLocations(ctx);
+  const [locations, schools] = await Promise.all([roleLocations(ctx), adminSchools(ctx)]);
   const U = t.users;
   const superAdmin = isSuperAdmin(me);
   const defaultRole = 'store_staff';
@@ -146,6 +146,20 @@ export default async function UserPage({ params, searchParams }: PageProps<'/adm
                   )}
                 </select>
                 <p className="text-xs text-ink-500">{U.locationHint}</p>
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="f-schoolId" className="text-sm font-medium text-ink-900">
+                  {t.growth.booklists.school}
+                </label>
+                <select id="f-schoolId" name="schoolId" defaultValue="">
+                  <option value="">—</option>
+                  {schools.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name} ({s.city})
+                    </option>
+                  ))}
+                </select>
+                <p className="text-xs text-ink-500">{U.schoolHint}</p>
               </div>
             </AdminForm>
           </Card>

@@ -28,13 +28,13 @@ test('admin adds a hero slide and a sponsored product; the home page shows them'
 
   await page.goto('/admin/marketing');
   const add = page
-    .getByRole('button', { name: 'Add sponsored product' })
+    .getByRole('button', { name: 'Add promoted product' })
     .locator('xpath=ancestor::form');
   await add
     .getByLabel('Featured product')
     .selectOption({ label: 'School Atlas (Physical & Political)' });
-  await add.getByLabel('Sponsor or brand (optional)').fill('Atlas Co');
-  await page.getByRole('button', { name: 'Add sponsored product' }).click();
+  await add.getByLabel('Brand (optional)').fill('Atlas Co');
+  await page.getByRole('button', { name: 'Add promoted product' }).click();
   const row = page.getByTestId('sponsored-table').getByRole('row').filter({ hasText: 'Atlas Co' });
   await expect(row).toHaveCount(1);
 
@@ -42,7 +42,7 @@ test('admin adds a hero slide and a sponsored product; the home page shows them'
   await expect(page.getByTestId('hero-slide').filter({ hasText: title })).toHaveCount(1);
   await expect(
     page.getByTestId('sponsored-card').filter({ hasText: 'School Atlas' }),
-  ).toContainText('Sponsored · Atlas Co');
+  ).toContainText('Promoted · Atlas Co');
 
   // Clean up: remove both again.
   await page.goto('/admin/marketing');

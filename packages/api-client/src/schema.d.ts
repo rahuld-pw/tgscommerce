@@ -603,6 +603,7 @@ export type paths = {
           maxPrice?: number;
           mode?: 'pickup' | 'delivery';
           type?: 'standard' | 'kit';
+          own?: '1';
           sort?: 'relevance' | 'price_asc' | 'price_desc' | 'name' | 'newest';
           page?: number;
           pageSize?: number;
@@ -1771,7 +1772,7 @@ export type paths = {
              * @default prepaid
              * @enum {string}
              */
-            paymentMode?: 'prepaid' | 'cod';
+            paymentMode?: 'prepaid' | 'cod' | 'pay_at_store';
             idempotencyKey: string;
             expectedTotalPaise?: number | null;
           };
@@ -3074,6 +3075,679 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/booklists': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Published school booklists (D-128) */
+    get: {
+      parameters: {
+        query?: {
+          school?: string;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              booklists: components['schemas']['BooklistSummary'][];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/booklists/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One booklist with prices and, given a pincode, availability per line */
+    get: {
+      parameters: {
+        query?: {
+          pincode?: string;
+        };
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              booklist: components['schemas']['BooklistDetail'];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/booklists/{id}/cart': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add the chosen lines of a booklist to the cart (X-Cart-Token for guests) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            skuIds?: string[];
+            pincode: string;
+            /** @enum {string} */
+            prefer?: 'pickup' | 'delivery';
+            personalisation?: string | null;
+            /** Format: uuid */
+            preorderId?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['BooklistCartResult'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/booklists/{id}/preorder': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Pre-order a booklist (no payment, no stock held) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            skuIds?: string[];
+            /** Format: uuid */
+            studentId?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              preorder: components['schemas']['Preorder'];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/preorders': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Pre-orders of the signed-in customer */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              preorders: components['schemas']['Preorder'][];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/preorders/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Cancel an open pre-order */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description No content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/children': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Children on the family account (D-135) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              children: components['schemas']['Child'][];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /** Add a child (at most 8) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            name: string;
+            /** Format: uuid */
+            schoolId?: string | null;
+            grade?: number | null;
+            section?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              child: components['schemas']['Child'];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/children/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Change a child */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            name: string;
+            /** Format: uuid */
+            schoolId?: string | null;
+            grade?: number | null;
+            section?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              child: components['schemas']['Child'];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    post?: never;
+    /** Remove a child */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description No content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/rewards': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Points, coupons from points, history and the invite link (D-131) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              rewards: components['schemas']['LoyaltySummary'];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/rewards/redeem': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Turn points into a one-time personal coupon */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            points: number;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              coupon: components['schemas']['RedeemResult'];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/shipments/{shipmentId}/slots': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Pickup times for one of my pickup shipments (D-129) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          shipmentId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              plan: components['schemas']['SlotPlan'];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /** Book a pickup time */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          shipmentId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** Format: date-time */
+            startsAt: string;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              plan: components['schemas']['SlotPlan'];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/me/preferences': {
     parameters: {
       query?: never;
@@ -3419,6 +4093,7 @@ export type components = {
       mrpPaise: number;
       variantCount: number;
       quickAddSkuId: string | null;
+      ownBrand: boolean;
       badge: components['schemas']['AvailabilityBadge'] | null;
       offer: components['schemas']['OfferBadge'] | null;
     };
@@ -3687,6 +4362,8 @@ export type components = {
       pickupLocationId: string | null;
       deselectedComponentIds: string[];
       openBox: boolean | null;
+      personalised: boolean;
+      personalisation: string | null;
       unitPricePaise: number | null;
       unitMrpPaise: number | null;
       offerLabel: string | null;
@@ -3790,7 +4467,7 @@ export type components = {
       totalPaise: number;
       expiresAt: string;
       /** @enum {string} */
-      paymentMode: 'prepaid' | 'cod';
+      paymentMode: 'prepaid' | 'cod' | 'pay_at_store';
       payment: {
         provider: string;
         keyId: string;
@@ -3898,7 +4575,7 @@ export type components = {
       shippingPaise: number;
       taxPaise: number;
       /** @enum {string} */
-      paymentMode: 'prepaid' | 'cod';
+      paymentMode: 'prepaid' | 'cod' | 'pay_at_store';
       paymentStatus: string | null;
       couponCode: string | null;
       address: {
@@ -4126,7 +4803,7 @@ export type components = {
       rescheduledFor: string | null;
       openBox: boolean;
       /** @enum {string} */
-      paymentMode: 'prepaid' | 'cod';
+      paymentMode: 'prepaid' | 'cod' | 'pay_at_store';
       version: number;
     };
     AgentDrop: {
@@ -4170,7 +4847,7 @@ export type components = {
       rescheduledFor: string | null;
       openBox: boolean;
       /** @enum {string} */
-      paymentMode: 'prepaid' | 'cod';
+      paymentMode: 'prepaid' | 'cod' | 'pay_at_store';
       version: number;
       address: {
         name: string;
@@ -4227,7 +4904,7 @@ export type components = {
       rescheduledFor: string | null;
       openBox: boolean;
       /** @enum {string} */
-      paymentMode: 'prepaid' | 'cod';
+      paymentMode: 'prepaid' | 'cod' | 'pay_at_store';
       version: number;
       address: {
         name: string;
@@ -4397,7 +5074,9 @@ export type components = {
       items: {
         name: string;
         quantity: number;
+        personalisation: string | null;
       }[];
+      collectPaise: number;
     };
     CodeCheck: {
       ok: boolean;
@@ -4486,6 +5165,137 @@ export type components = {
       push: boolean;
       marketing: boolean;
       hasEmail: boolean;
+    };
+    BooklistSummary: {
+      id: string;
+      schoolId: string;
+      schoolName: string;
+      schoolSlug: string;
+      grade: number;
+      academicYear: string;
+      title: string;
+      /** @enum {string} */
+      status: 'draft' | 'published' | 'closed';
+      preorderOpen: boolean;
+      earlyBirdBp: number | null;
+      earlyBirdUntil: string | null;
+      itemCount: number;
+      openPreorders: number;
+    };
+    BooklistLine: {
+      skuId: string;
+      skuCode: string;
+      productName: string;
+      productSlug: string;
+      title: string;
+      imageKey: string | null;
+      isKit: boolean;
+      quantity: number;
+      optional: boolean;
+      note: string | null;
+      pricePaise: number;
+      mrpPaise: number;
+      offerLabel: string | null;
+      available: boolean | null;
+      pickupAvailable: boolean | null;
+      personalised: boolean;
+    };
+    BooklistDetail: {
+      id: string;
+      schoolId: string;
+      schoolName: string;
+      schoolSlug: string;
+      grade: number;
+      academicYear: string;
+      title: string;
+      /** @enum {string} */
+      status: 'draft' | 'published' | 'closed';
+      preorderOpen: boolean;
+      earlyBirdBp: number | null;
+      earlyBirdUntil: string | null;
+      itemCount: number;
+      openPreorders: number;
+      notes: string | null;
+      lines: components['schemas']['BooklistLine'][];
+      requiredTotalPaise: number;
+      totalPaise: number;
+    };
+    BooklistCartResult: {
+      added: number;
+      missing: string[];
+      cartToken: string | null;
+    };
+    Preorder: {
+      id: string;
+      booklistId: string;
+      booklistTitle: string;
+      schoolName: string;
+      grade: number;
+      studentName: string | null;
+      /** @enum {string} */
+      status: 'open' | 'notified' | 'converted' | 'cancelled';
+      createdAt: string;
+      items: {
+        skuId: string;
+        title: string;
+        quantity: number;
+      }[];
+    };
+    Child: {
+      id: string;
+      name: string;
+      schoolId: string | null;
+      schoolName: string | null;
+      schoolSlug: string | null;
+      grade: number | null;
+      section: string | null;
+    };
+    LoyaltySummary: {
+      balance: number;
+      valuePaise: number;
+      settings: {
+        enabled: boolean;
+        earnBp: number;
+        pointPaise: number;
+        minRedeem: number;
+        referrerPoints: number;
+        refereePoints: number;
+      };
+      history: {
+        id: string;
+        points: number;
+        kind: string;
+        note: string | null;
+        orderNo: string | null;
+        couponCode: string | null;
+        createdAt: string;
+      }[];
+      referralCode: string;
+      referrals: {
+        joined: number;
+        rewarded: number;
+      };
+      coupons: {
+        code: string;
+        valuePaise: number;
+        endsAt: string | null;
+      }[];
+      referralUrl: string;
+    };
+    RedeemResult: {
+      code: string;
+      valuePaise: number;
+    };
+    SlotPlan: {
+      enabled: boolean;
+      bookedAt: string | null;
+      slots: {
+        startsAt: string;
+        endsAt: string;
+        date: string;
+        time: string;
+        remaining: number;
+      }[];
     };
   };
   responses: never;

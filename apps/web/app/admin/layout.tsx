@@ -1,8 +1,12 @@
+import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { type PanelGroup, PanelShell } from '@/components/panel-shell';
 import { t } from '@/lib/i18n';
 import { isSuperAdmin } from '@gk/auth';
 import { requirePanel } from '@/server/auth';
+
+/** Private area: never indexed (D-137). */
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export const dynamic = 'force-dynamic';
 
@@ -34,6 +38,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         { href: '/admin/categories', label: t.admin.categories, icon: 'layers' },
         { href: '/admin/schools', label: t.admin.schools, icon: 'school' },
         { href: '/admin/lists', label: t.admin.lists, icon: 'list' },
+        { href: '/admin/booklists', label: t.growth.nav.booklists, icon: 'school' },
       ],
     },
     {
@@ -49,6 +54,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       links: [
         { href: '/admin/marketing', label: t.marketing.title, icon: 'megaphone' },
         { href: '/admin/content', label: t.content.title, icon: 'list' },
+        { href: '/admin/refills', label: t.growth.nav.refills, icon: 'bell' },
       ],
     },
     {
@@ -64,6 +70,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       label: g.system,
       links: [
         { href: '/admin/users', label: t.users.title, icon: 'user' },
+        { href: '/admin/settings', label: t.growth.nav.settings, icon: 'wallet' },
+        { href: '/admin/partner', label: t.growth.nav.partner, icon: 'chart' },
         { href: '/admin/notifications', label: t.notify.title, icon: 'bell' },
         { href: '/admin/audit', label: t.audit.title, icon: 'list' },
         ...(isSuperAdmin(user)

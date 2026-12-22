@@ -18,6 +18,8 @@ import { db } from '@/server/db';
 import { currentLocation, shopMode } from '@/server/location';
 import { cachedHomeMarketing } from '@/server/marketing';
 import { storage } from '@/server/services';
+import { siteJsonLd } from '@/server/seo';
+import { JsonLd } from '@/components/seo/json-ld';
 
 export const dynamic = 'force-dynamic';
 
@@ -105,8 +107,10 @@ export default async function HomePage() {
     { title: t.home.step3Title, body: t.home.step3Body },
   ];
 
+  const ld = await siteJsonLd();
   return (
     <div className="space-y-16">
+      <JsonLd data={ld} />
       <MarketingHero slides={marketing.slides} sponsored={marketing.sponsored} />
       <section className="relative -mt-2 overflow-hidden rounded-[28px] bg-gradient-to-br from-brand-50 via-white to-accent-50 px-5 py-9 ring-1 ring-brand-100 sm:px-10 sm:py-12 lg:py-16">
         <div

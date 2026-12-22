@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { canActAtLocation, hasRole, isAdmin, panelAccess, staffLocationIds } from '../src/roles';
+import {
+  canActAtLocation,
+  hasRole,
+  isAdmin,
+  panelAccess,
+  partnerSchoolIds,
+  staffLocationIds,
+} from '../src/roles';
 import type { RoleGrant } from '../src/types';
 
 const u = (...roles: RoleGrant[]) => ({ roles });
@@ -26,7 +33,17 @@ describe('role helpers', () => {
     expect(canActAtLocation(admin, 'anything')).toBe(true);
   });
   it('computes panel access', () => {
-    expect(panelAccess(staff)).toEqual({ admin: false, store: true, agent: true });
-    expect(panelAccess(u())).toEqual({ admin: false, store: false, agent: false });
+    expect(panelAccess(staff)).toEqual({ admin: false, store: true, agent: true, partner: false });
+    expect(panelAccess(u())).toEqual({ admin: false, store: false, agent: false, partner: false });
+  });
+  it('gives school partners their schools only (D-132)', () => {
+    const partner = u(
+      { role: 'school_partner', locationId: null, schoolId: 'S1' },
+      { role: 'school_partner', locationId: null, schoolId: 'S1' },
+    );
+    expect(panelAccess(partner).partner).toBe(true);
+    expect(panelAccess(partner).admin).toBe(false);
+    expect(partnerSchoolIds(partner)).toEqual(['S1']);
+    expect(partnerSchoolIds(staff)).toEqual([]);
   });
 });

@@ -570,6 +570,12 @@
             "schema": { "type": "string", "enum": ["standard", "kit"] }
           },
           {
+            "name": "own",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["1"] }
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
@@ -1689,7 +1695,7 @@
                   "paymentMode": {
                     "default": "prepaid",
                     "type": "string",
-                    "enum": ["prepaid", "cod"]
+                    "enum": ["prepaid", "cod", "pay_at_store"]
                   },
                   "idempotencyKey": {
                     "type": "string",
@@ -2741,7 +2747,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "otp": { "type": "string", "pattern": "^\\d{6}$" },
+                  "otp": {
+                    "type": "string",
+                    "pattern": "^(\\d{6}|GKDELIVER:[A-Z0-9/-]{1,60}:\\d{6})$"
+                  },
                   "lat": { "type": "number", "minimum": -90, "maximum": 90 },
                   "lng": { "type": "number", "minimum": -180, "maximum": 180 },
                   "photos": {
@@ -2869,6 +2878,664 @@
                     }
                   },
                   "required": ["shipment"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/booklists": {
+      "get": {
+        "summary": "Published school booklists (D-128)",
+        "tags": ["catalog"],
+        "parameters": [
+          {
+            "name": "school",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 80 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "booklists": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/BooklistSummary"
+                      }
+                    }
+                  },
+                  "required": ["booklists"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/booklists/{id}": {
+      "get": {
+        "summary": "One booklist with prices and, given a pincode, availability per line",
+        "tags": ["catalog"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "pincode",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^[1-9]\\d{5}$" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "booklist": {
+                      "$ref": "#/components/schemas/BooklistDetail"
+                    }
+                  },
+                  "required": ["booklist"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/booklists/{id}/cart": {
+      "post": {
+        "summary": "Add the chosen lines of a booklist to the cart (X-Cart-Token for guests)",
+        "tags": ["cart"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "skuIds": {
+                    "maxItems": 200,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "pincode": { "type": "string", "pattern": "^[1-9]\\d{5}$" },
+                  "prefer": {
+                    "type": "string",
+                    "enum": ["pickup", "delivery"]
+                  },
+                  "personalisation": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "preorderId": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                },
+                "required": ["pincode"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BooklistCartResult" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/booklists/{id}/preorder": {
+      "post": {
+        "summary": "Pre-order a booklist (no payment, no stock held)",
+        "tags": ["account"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "skuIds": {
+                    "maxItems": 200,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "studentId": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "preorder": { "$ref": "#/components/schemas/Preorder" }
+                  },
+                  "required": ["preorder"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/preorders": {
+      "get": {
+        "summary": "Pre-orders of the signed-in customer",
+        "tags": ["account"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "preorders": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/Preorder" }
+                    }
+                  },
+                  "required": ["preorders"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/preorders/{id}": {
+      "delete": {
+        "summary": "Cancel an open pre-order",
+        "tags": ["account"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "204": { "description": "No content" },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/children": {
+      "get": {
+        "summary": "Children on the family account (D-135)",
+        "tags": ["account"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "children": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/Child" }
+                    }
+                  },
+                  "required": ["children"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Add a child (at most 8)",
+        "tags": ["account"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+                  "schoolId": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "grade": {
+                    "nullable": true,
+                    "type": "integer",
+                    "minimum": -2,
+                    "maximum": 12
+                  },
+                  "section": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 4
+                  }
+                },
+                "required": ["name"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "child": { "$ref": "#/components/schemas/Child" }
+                  },
+                  "required": ["child"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/children/{id}": {
+      "put": {
+        "summary": "Change a child",
+        "tags": ["account"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+                  "schoolId": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "grade": {
+                    "nullable": true,
+                    "type": "integer",
+                    "minimum": -2,
+                    "maximum": 12
+                  },
+                  "section": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 4
+                  }
+                },
+                "required": ["name"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "child": { "$ref": "#/components/schemas/Child" }
+                  },
+                  "required": ["child"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove a child",
+        "tags": ["account"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "204": { "description": "No content" },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/rewards": {
+      "get": {
+        "summary": "Points, coupons from points, history and the invite link (D-131)",
+        "tags": ["account"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "rewards": { "$ref": "#/components/schemas/LoyaltySummary" }
+                  },
+                  "required": ["rewards"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/rewards/redeem": {
+      "post": {
+        "summary": "Turn points into a one-time personal coupon",
+        "tags": ["account"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "points": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000000
+                  }
+                },
+                "required": ["points"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "coupon": { "$ref": "#/components/schemas/RedeemResult" }
+                  },
+                  "required": ["coupon"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/shipments/{shipmentId}/slots": {
+      "get": {
+        "summary": "Pickup times for one of my pickup shipments (D-129)",
+        "tags": ["orders"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "shipmentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "plan": { "$ref": "#/components/schemas/SlotPlan" }
+                  },
+                  "required": ["plan"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Book a pickup time",
+        "tags": ["orders"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "shipmentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "startsAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  }
+                },
+                "required": ["startsAt"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "plan": { "$ref": "#/components/schemas/SlotPlan" }
+                  },
+                  "required": ["plan"],
                   "additionalProperties": false
                 }
               }
@@ -3329,6 +3996,7 @@
           "mrpPaise": { "type": "integer" },
           "variantCount": { "type": "integer" },
           "quickAddSkuId": { "nullable": true, "type": "string" },
+          "ownBrand": { "type": "boolean" },
           "badge": {
             "nullable": true,
             "allOf": [{ "$ref": "#/components/schemas/AvailabilityBadge" }]
@@ -3349,6 +4017,7 @@
           "mrpPaise",
           "variantCount",
           "quickAddSkuId",
+          "ownBrand",
           "badge",
           "offer"
         ],
@@ -4025,6 +4694,8 @@
             "items": { "type": "string" }
           },
           "openBox": { "nullable": true, "type": "boolean" },
+          "personalised": { "type": "boolean" },
+          "personalisation": { "nullable": true, "type": "string" },
           "unitPricePaise": { "nullable": true, "type": "integer" },
           "unitMrpPaise": { "nullable": true, "type": "integer" },
           "offerLabel": { "nullable": true, "type": "string" },
@@ -4092,6 +4763,8 @@
           "pickupLocationId",
           "deselectedComponentIds",
           "openBox",
+          "personalised",
+          "personalisation",
           "unitPricePaise",
           "unitMrpPaise",
           "offerLabel",
@@ -4283,7 +4956,10 @@
           },
           "totalPaise": { "type": "integer" },
           "expiresAt": { "type": "string" },
-          "paymentMode": { "type": "string", "enum": ["prepaid", "cod"] },
+          "paymentMode": {
+            "type": "string",
+            "enum": ["prepaid", "cod", "pay_at_store"]
+          },
           "payment": {
             "nullable": true,
             "type": "object",
@@ -4470,7 +5146,10 @@
           "couponDiscountPaise": { "type": "integer" },
           "shippingPaise": { "type": "integer" },
           "taxPaise": { "type": "integer" },
-          "paymentMode": { "type": "string", "enum": ["prepaid", "cod"] },
+          "paymentMode": {
+            "type": "string",
+            "enum": ["prepaid", "cod", "pay_at_store"]
+          },
           "paymentStatus": { "nullable": true, "type": "string" },
           "couponCode": { "nullable": true, "type": "string" },
           "address": {
@@ -4984,7 +5663,10 @@
           "collectBy": { "nullable": true, "type": "string" },
           "rescheduledFor": { "nullable": true, "type": "string" },
           "openBox": { "type": "boolean" },
-          "paymentMode": { "type": "string", "enum": ["prepaid", "cod"] },
+          "paymentMode": {
+            "type": "string",
+            "enum": ["prepaid", "cod", "pay_at_store"]
+          },
           "version": { "type": "integer" }
         },
         "required": [
@@ -5059,7 +5741,10 @@
           "collectBy": { "nullable": true, "type": "string" },
           "rescheduledFor": { "nullable": true, "type": "string" },
           "openBox": { "type": "boolean" },
-          "paymentMode": { "type": "string", "enum": ["prepaid", "cod"] },
+          "paymentMode": {
+            "type": "string",
+            "enum": ["prepaid", "cod", "pay_at_store"]
+          },
           "version": { "type": "integer" },
           "address": {
             "nullable": true,
@@ -5166,7 +5851,10 @@
           "collectBy": { "nullable": true, "type": "string" },
           "rescheduledFor": { "nullable": true, "type": "string" },
           "openBox": { "type": "boolean" },
-          "paymentMode": { "type": "string", "enum": ["prepaid", "cod"] },
+          "paymentMode": {
+            "type": "string",
+            "enum": ["prepaid", "cod", "pay_at_store"]
+          },
           "version": { "type": "integer" },
           "address": {
             "nullable": true,
@@ -5520,19 +6208,22 @@
               "type": "object",
               "properties": {
                 "name": { "type": "string" },
-                "quantity": { "type": "integer" }
+                "quantity": { "type": "integer" },
+                "personalisation": { "nullable": true, "type": "string" }
               },
-              "required": ["name", "quantity"],
+              "required": ["name", "quantity", "personalisation"],
               "additionalProperties": false
             }
-          }
+          },
+          "collectPaise": { "type": "integer" }
         },
         "required": [
           "shipmentId",
           "shipmentNo",
           "orderNo",
           "customerName",
-          "items"
+          "items",
+          "collectPaise"
         ],
         "additionalProperties": false
       },
@@ -5719,6 +6410,324 @@
           "marketing",
           "hasEmail"
         ],
+        "additionalProperties": false
+      },
+      "BooklistSummary": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "schoolId": { "type": "string" },
+          "schoolName": { "type": "string" },
+          "schoolSlug": { "type": "string" },
+          "grade": { "type": "integer" },
+          "academicYear": { "type": "string" },
+          "title": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["draft", "published", "closed"]
+          },
+          "preorderOpen": { "type": "boolean" },
+          "earlyBirdBp": { "nullable": true, "type": "integer" },
+          "earlyBirdUntil": { "nullable": true, "type": "string" },
+          "itemCount": { "type": "integer" },
+          "openPreorders": { "type": "integer" }
+        },
+        "required": [
+          "id",
+          "schoolId",
+          "schoolName",
+          "schoolSlug",
+          "grade",
+          "academicYear",
+          "title",
+          "status",
+          "preorderOpen",
+          "earlyBirdBp",
+          "earlyBirdUntil",
+          "itemCount",
+          "openPreorders"
+        ],
+        "additionalProperties": false
+      },
+      "BooklistLine": {
+        "type": "object",
+        "properties": {
+          "skuId": { "type": "string" },
+          "skuCode": { "type": "string" },
+          "productName": { "type": "string" },
+          "productSlug": { "type": "string" },
+          "title": { "type": "string" },
+          "imageKey": { "nullable": true, "type": "string" },
+          "isKit": { "type": "boolean" },
+          "quantity": { "type": "integer" },
+          "optional": { "type": "boolean" },
+          "note": { "nullable": true, "type": "string" },
+          "pricePaise": { "type": "integer" },
+          "mrpPaise": { "type": "integer" },
+          "offerLabel": { "nullable": true, "type": "string" },
+          "available": { "nullable": true, "type": "boolean" },
+          "pickupAvailable": { "nullable": true, "type": "boolean" },
+          "personalised": { "type": "boolean" }
+        },
+        "required": [
+          "skuId",
+          "skuCode",
+          "productName",
+          "productSlug",
+          "title",
+          "imageKey",
+          "isKit",
+          "quantity",
+          "optional",
+          "note",
+          "pricePaise",
+          "mrpPaise",
+          "offerLabel",
+          "available",
+          "pickupAvailable",
+          "personalised"
+        ],
+        "additionalProperties": false
+      },
+      "BooklistDetail": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "schoolId": { "type": "string" },
+          "schoolName": { "type": "string" },
+          "schoolSlug": { "type": "string" },
+          "grade": { "type": "integer" },
+          "academicYear": { "type": "string" },
+          "title": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["draft", "published", "closed"]
+          },
+          "preorderOpen": { "type": "boolean" },
+          "earlyBirdBp": { "nullable": true, "type": "integer" },
+          "earlyBirdUntil": { "nullable": true, "type": "string" },
+          "itemCount": { "type": "integer" },
+          "openPreorders": { "type": "integer" },
+          "notes": { "nullable": true, "type": "string" },
+          "lines": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/BooklistLine" }
+          },
+          "requiredTotalPaise": { "type": "integer" },
+          "totalPaise": { "type": "integer" }
+        },
+        "required": [
+          "id",
+          "schoolId",
+          "schoolName",
+          "schoolSlug",
+          "grade",
+          "academicYear",
+          "title",
+          "status",
+          "preorderOpen",
+          "earlyBirdBp",
+          "earlyBirdUntil",
+          "itemCount",
+          "openPreorders",
+          "notes",
+          "lines",
+          "requiredTotalPaise",
+          "totalPaise"
+        ],
+        "additionalProperties": false
+      },
+      "BooklistCartResult": {
+        "type": "object",
+        "properties": {
+          "added": { "type": "integer" },
+          "missing": { "type": "array", "items": { "type": "string" } },
+          "cartToken": { "nullable": true, "type": "string" }
+        },
+        "required": ["added", "missing", "cartToken"],
+        "additionalProperties": false
+      },
+      "Preorder": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "booklistId": { "type": "string" },
+          "booklistTitle": { "type": "string" },
+          "schoolName": { "type": "string" },
+          "grade": { "type": "integer" },
+          "studentName": { "nullable": true, "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["open", "notified", "converted", "cancelled"]
+          },
+          "createdAt": { "type": "string" },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "skuId": { "type": "string" },
+                "title": { "type": "string" },
+                "quantity": { "type": "integer" }
+              },
+              "required": ["skuId", "title", "quantity"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "booklistId",
+          "booklistTitle",
+          "schoolName",
+          "grade",
+          "studentName",
+          "status",
+          "createdAt",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "Child": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "schoolId": { "nullable": true, "type": "string" },
+          "schoolName": { "nullable": true, "type": "string" },
+          "schoolSlug": { "nullable": true, "type": "string" },
+          "grade": { "nullable": true, "type": "integer" },
+          "section": { "nullable": true, "type": "string" }
+        },
+        "required": [
+          "id",
+          "name",
+          "schoolId",
+          "schoolName",
+          "schoolSlug",
+          "grade",
+          "section"
+        ],
+        "additionalProperties": false
+      },
+      "LoyaltySummary": {
+        "type": "object",
+        "properties": {
+          "balance": { "type": "integer" },
+          "valuePaise": { "type": "integer" },
+          "settings": {
+            "type": "object",
+            "properties": {
+              "enabled": { "type": "boolean" },
+              "earnBp": { "type": "integer" },
+              "pointPaise": { "type": "integer" },
+              "minRedeem": { "type": "integer" },
+              "referrerPoints": { "type": "integer" },
+              "refereePoints": { "type": "integer" }
+            },
+            "required": [
+              "enabled",
+              "earnBp",
+              "pointPaise",
+              "minRedeem",
+              "referrerPoints",
+              "refereePoints"
+            ],
+            "additionalProperties": false
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "points": { "type": "integer" },
+                "kind": { "type": "string" },
+                "note": { "nullable": true, "type": "string" },
+                "orderNo": { "nullable": true, "type": "string" },
+                "couponCode": { "nullable": true, "type": "string" },
+                "createdAt": { "type": "string" }
+              },
+              "required": [
+                "id",
+                "points",
+                "kind",
+                "note",
+                "orderNo",
+                "couponCode",
+                "createdAt"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "referralCode": { "type": "string" },
+          "referrals": {
+            "type": "object",
+            "properties": {
+              "joined": { "type": "integer" },
+              "rewarded": { "type": "integer" }
+            },
+            "required": ["joined", "rewarded"],
+            "additionalProperties": false
+          },
+          "coupons": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": { "type": "string" },
+                "valuePaise": { "type": "integer" },
+                "endsAt": { "nullable": true, "type": "string" }
+              },
+              "required": ["code", "valuePaise", "endsAt"],
+              "additionalProperties": false
+            }
+          },
+          "referralUrl": { "type": "string" }
+        },
+        "required": [
+          "balance",
+          "valuePaise",
+          "settings",
+          "history",
+          "referralCode",
+          "referrals",
+          "coupons",
+          "referralUrl"
+        ],
+        "additionalProperties": false
+      },
+      "RedeemResult": {
+        "type": "object",
+        "properties": {
+          "code": { "type": "string" },
+          "valuePaise": { "type": "integer" }
+        },
+        "required": ["code", "valuePaise"],
+        "additionalProperties": false
+      },
+      "SlotPlan": {
+        "type": "object",
+        "properties": {
+          "enabled": { "type": "boolean" },
+          "bookedAt": { "nullable": true, "type": "string" },
+          "slots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "startsAt": { "type": "string" },
+                "endsAt": { "type": "string" },
+                "date": { "type": "string" },
+                "time": { "type": "string" },
+                "remaining": { "type": "integer" }
+              },
+              "required": ["startsAt", "endsAt", "date", "time", "remaining"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["enabled", "bookedAt", "slots"],
         "additionalProperties": false
       }
     },

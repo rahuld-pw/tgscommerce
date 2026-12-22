@@ -3,11 +3,12 @@ import type { Route } from 'next';
 import { getSiteBrand, getSiteContent } from '@gk/core';
 import { POLICY_KEYS, type PolicyKey } from '@gk/validators';
 import { Card, CardTitle } from '@gk/ui';
-import { saveBrandAction, saveSiteContentAction } from '@/app/admin/content-actions';
+import { saveBrandAction, saveSeoAction, saveSiteContentAction } from '@/app/admin/content-actions';
 import { AdminForm } from '@/components/admin/admin-form';
 import { Check, Field, Grid } from '@/components/admin/fields';
 import { BrandMark } from '@/components/panel/brand-mark';
-import { logoUrl } from '@/server/brand';
+import { faviconUrl, logoUrl } from '@/server/brand';
+import { env } from '@/server/env';
 import { policyDate } from '@/components/legal-page';
 import { format, t } from '@/lib/i18n';
 import { pageAdmin } from '@/server/admin-page';
@@ -106,11 +107,86 @@ export default async function ContentPage() {
               />
               <p className="text-xs leading-snug text-ink-500">{C.logoHint}</p>
             </div>
+            <div className="space-y-1.5">
+              <label
+                htmlFor="f-favicon"
+                className="flex items-center gap-2 text-sm font-medium text-ink-900"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- tiny same-origin icon */}
+                <img
+                  src={brand.favicon ? faviconUrl(brand.favicon.version) : '/icons/favicon.png'}
+                  alt=""
+                  width={20}
+                  height={20}
+                  className="size-5 rounded"
+                />
+                {C.favicon}
+                <span className="text-xs font-normal text-ink-500">
+                  ({brand.favicon ? C.faviconCurrent : C.faviconDefault})
+                </span>
+              </label>
+              <input
+                id="f-favicon"
+                name="favicon"
+                type="file"
+                accept="image/png,image/x-icon,.ico"
+                className="block text-sm"
+              />
+              <p className="text-xs leading-snug text-ink-500">{C.faviconHint}</p>
+            </div>
           </Grid>
           <div className="flex flex-wrap gap-x-6 gap-y-2">
             <Check name="showName" label={C.showName} defaultChecked={brand.showName} />
             {brand.logo && <Check name="removeLogo" label={C.removeLogo} />}
+            {brand.favicon && <Check name="removeFavicon" label={C.removeFavicon} />}
           </div>
+        </AdminForm>
+      </Card>
+      <Card className="space-y-4" data-testid="seo-card">
+        <div className="space-y-1">
+          <CardTitle>{C.seoTitle}</CardTitle>
+          <p className="max-w-3xl text-xs text-ink-500">{C.seoHint}</p>
+          <p className="text-xs text-ink-500">
+            {format(C.seoLinks, {
+              sitemap: `${env().APP_URL}/sitemap.xml`,
+              robots: `${env().APP_URL}/robots.txt`,
+            })}
+          </p>
+        </div>
+        <AdminForm action={saveSeoAction} submitLabel={C.saveSeo} className="space-y-4">
+          <Area
+            name="description"
+            label={C.seoDescription}
+            defaultValue={brand.seo.description}
+            placeholder={t.app.tagline}
+            hint={C.seoDescriptionHint}
+          />
+          <Field
+            name="keywords"
+            label={C.seoKeywords}
+            defaultValue={brand.seo.keywords}
+            hint={C.seoKeywordsHint}
+          />
+          <Grid>
+            <Field
+              name="googleVerification"
+              label={C.googleVerification}
+              defaultValue={brand.seo.googleVerification}
+              hint={C.verificationHint}
+            />
+            <Field
+              name="bingVerification"
+              label={C.bingVerification}
+              defaultValue={brand.seo.bingVerification}
+              hint={C.verificationHint}
+            />
+          </Grid>
+          <Check
+            name="allowIndexing"
+            label={C.allowIndexing}
+            defaultChecked={brand.seo.allowIndexing}
+          />
+          <p className="-mt-2 text-xs text-ink-500">{C.allowIndexingHint}</p>
         </AdminForm>
       </Card>
       <AdminForm action={saveSiteContentAction} className="space-y-6">

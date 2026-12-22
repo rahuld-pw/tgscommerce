@@ -1,0 +1,104 @@
+import { schema, sql } from '@gk/db';
+import { invalid } from '../errors';
+import { isBool, isNonNegativeInt, isPositiveInt, readSetting } from '../settings';
+import { type AdminContext, adminTx } from './tx';
+
+/**
+ * Shop-wide switches admins change from Admin → Settings: payment options at checkout and the
+ * loyalty programme (D-131, D-134). Each value is one `settings` row; every save is audited.
+ */
+export interface ShopSettings {
+  codEnabled: boolean;
+  codMaxOrderPaise: number;
+  payAtStoreEnabled: boolean;
+  payAtStoreMaxPaise: number;
+  pickupExpiryDays: number;
+  loyaltyEnabled: boolean;
+  loyaltyEarnBp: number;
+  loyaltyPointPaise: number;
+  loyaltyMinRedeem: number;
+  referralReferrerPoints: number;
+  referralRefereePoints: number;
+}
+
+/** Field → settings key, default and check. */
+const FIELDS = {
+  codEnabled: ['cod_enabled', false, isBool],
+  codMaxOrderPaise: ['cod_max_order_paise', 300_000, isNonNegativeInt],
+  payAtStoreEnabled: ['pay_at_store_enabled', false, isBool],
+  payAtStoreMaxPaise: ['pay_at_store_max_paise', 500_000, isNonNegativeInt],
+  pickupExpiryDays: ['pickup_expiry_days', 7, isPositiveInt],
+  loyaltyEnabled: ['loyalty_enabled', true, isBool],
+  loyaltyEarnBp: ['loyalty_earn_bp', 100, isNonNegativeInt],
+  loyaltyPointPaise: ['loyalty_point_paise', 100, isPositiveInt],
+  loyaltyMinRedeem: ['loyalty_min_redeem', 100, isPositiveInt],
+  referralReferrerPoints: ['referral_referrer_points', 100, isNonNegativeInt],
+  referralRefereePoints: ['referral_referee_points', 50, isNonNegativeInt],
+} as const satisfies Record<
+  keyof ShopSettings,
+  readonly [string, boolean | number, (v: unknown) => boolean]
+>;
+
+const KEYS = Object.keys(FIELDS) as (keyof ShopSettings)[];
+
+export async function getShopSettings(ctx: AdminContext): Promise<ShopSettings> {
+  const values = await Promise.all(
+    KEYS.map((k) => {
+      const [key, fallback, valid] = FIELDS[k];
+      return readSetting(ctx.db, key, fallback as unknown, valid as (v: unknown) => v is unknown);
+    }),
+  );
+  return Object.fromEntries(KEYS.map((k, i) => [k, values[i]])) as unknown as ShopSettings;
+}
+
+const LIMITS: Partial<Record<keyof ShopSettings, number>> = {
+  codMaxOrderPaise: 10_000_000,
+  payAtStoreMaxPaise: 10_000_000,
+  pickupExpiryDays: 30,
+  loyaltyEarnBp: 2_000,
+  loyaltyPointPaise: 10_000,
+  loyaltyMinRedeem: 100_000,
+  referralReferrerPoints: 100_000,
+  referralRefereePoints: 100_000,
+};
+
+export async function saveShopSettings(
+  ctx: AdminContext,
+  input: Partial<ShopSettings>,
+): Promise<void> {
+  for (const k of KEYS) {
+    const v = input[k];
+    if (v === undefined) continue;
+    const valid = FIELDS[k][2] as (x: unknown) => boolean;
+    if (!valid(v)) throw invalid(`${k} is not valid`);
+    const max = LIMITS[k];
+    if (max !== undefined && typeof v === 'number' && v > max) throw invalid(`${k} is too large`);
+  }
+  await adminTx(ctx, 'settings.write', async (tx, audit) => {
+    const before: Record<string, unknown> = {};
+    const after: Record<string, unknown> = {};
+    for (const k of KEYS) {
+      const v = input[k];
+      if (v === undefined) continue;
+      const key = FIELDS[k][0];
+      const [old] = await tx
+        .select({ value: schema.settings.value })
+        .from(schema.settings)
+        .where(sql`${schema.settings.key} = ${key}`);
+      if (old && JSON.stringify(old.value) === JSON.stringify(v)) continue;
+      before[key] = old?.value ?? null;
+      after[key] = v;
+      await tx.execute(sql`
+        insert into ${schema.settings} (key, value, updated_at) values (${key}, ${JSON.stringify(v)}::jsonb, now())
+        on conflict (key) do update set value = excluded.value, updated_at = now()`);
+    }
+    if (Object.keys(after).length)
+      await audit({
+        action: 'settings.update',
+        entityType: 'settings',
+        entityId: null,
+        before,
+        after,
+      });
+  });
+}

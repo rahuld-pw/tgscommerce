@@ -43,7 +43,8 @@ export async function grantRoleAction(
     await grantRole(ctx, {
       userId,
       role: (str(fd, 'role') ?? '') as StaffRole,
-      locationId: str(fd, 'locationId'),
+      locationId: str(fd, 'role') === 'school_partner' ? undefined : str(fd, 'locationId'),
+      schoolId: str(fd, 'role') === 'school_partner' ? str(fd, 'schoolId') : undefined,
     });
     return t.users.granted;
   }, PATHS);

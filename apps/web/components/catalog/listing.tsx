@@ -63,6 +63,7 @@ export function Listing({
     sort: query.sort,
     mode: query.mode,
     type: query.type,
+    own: query.own,
     school: query.school,
     grade: query.grade,
     board: query.board,
@@ -258,6 +259,17 @@ export function Listing({
                 query.type,
               )}
             </fieldset>
+
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+              <input
+                type="checkbox"
+                name="own"
+                value="1"
+                defaultChecked={query.own === '1'}
+                className="size-4 accent-brand-700"
+              />
+              {t.growth.ownBrandFilter}
+            </label>
 
             {schools.length > 0 && (
               <div>

@@ -121,9 +121,6 @@ function SponsoredList({ items }: { items: SponsoredCard[] }) {
         id="sponsored-title"
         className="mb-2.5 flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-ink-500 uppercase"
       >
-        <span className="rounded bg-ink-900 px-1.5 py-0.5 text-[10px] tracking-wider text-white">
-          AD
-        </span>
         {m().sponsored}
       </p>
       <ul className="relative -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">

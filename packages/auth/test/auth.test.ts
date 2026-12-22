@@ -99,7 +99,7 @@ describe('sessions', () => {
     const s = await service.verifyOtp(p, '246810');
     await db.insert(schema.userRoles).values({ userId: s.user.userId, role: 'central_admin' });
     const me = await service.getSessionUser(s.token);
-    expect(me?.roles).toEqual([{ role: 'central_admin', locationId: null }]);
+    expect(me?.roles).toEqual([{ role: 'central_admin', locationId: null, schoolId: null }]);
   });
 });
 

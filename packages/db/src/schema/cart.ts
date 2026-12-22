@@ -56,6 +56,8 @@ export const cartItems = pgTable(
     openBox: boolean('open_box'),
     lastSeenPricePaise: integer('last_seen_price_paise'),
     unserviceable: boolean('unserviceable').notNull().default(false),
+    /** Text for a personalised product, e.g. the child's name on labels. */
+    personalisation: text('personalisation'),
     ...timestamps(),
   },
   (t) => [

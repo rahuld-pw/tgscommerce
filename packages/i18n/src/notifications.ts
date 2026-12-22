@@ -104,6 +104,32 @@ export const NOTIFICATION_TEMPLATES: DefaultTemplate[] = [
     subject: 'News from Gurukulam Store',
     sms: 'Gurukulam Store: {{message}} Shop at {{link}} . Reply STOP to opt out.',
   },
+  {
+    key: 'preorder.placed',
+    subject: 'Pre-order saved: {{title}}',
+    sms: 'Gurukulam Store: your pre-order for {{title}} is saved. We will tell you as soon as it is in stock. Details: {{link}}',
+  },
+  {
+    key: 'preorder.ready',
+    subject: '{{title}} is in stock',
+    sms: 'Gurukulam Store: good news, {{title}} is in stock. Add your pre-order to the cart in one tap: {{link}}',
+  },
+  {
+    key: 'loyalty.earned',
+    subject: 'You earned {{points}} points',
+    sms: 'Gurukulam Store: you earned {{points}} reward points on order {{orderNo}}. Use them on your next order: {{link}}',
+  },
+  {
+    key: 'referral.rewarded',
+    subject: 'Your friend joined: {{points}} points for you',
+    sms: 'Gurukulam Store: a friend you invited placed their first order. {{points}} reward points are now yours: {{link}}',
+  },
+  {
+    key: 'refill.reminder',
+    marketing: true,
+    subject: '{{title}}',
+    sms: 'Gurukulam Store: {{message}} Shop at {{link}} . Reply STOP to opt out.',
+  },
 ];
 
 /** Subject line used by the email wrapper when a template has none. */

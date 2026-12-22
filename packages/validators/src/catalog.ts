@@ -101,6 +101,13 @@ export const productInputSchema = z.object({
   hsnCode: hsnSchema,
   gstRateBp: gstRateBpSchema,
   openBoxDefault: z.boolean().default(false),
+  /**
+   * Own brand, offered as an add-on at checkout, takes a name for labels (D-130). Optional so a
+   * CSV import (no such columns) leaves them as they are.
+   */
+  privateLabel: z.boolean().optional(),
+  checkoutAddon: z.boolean().optional(),
+  personalised: z.boolean().optional(),
   grades: z.array(gradeSchema).max(15).default([]),
   schoolIds: z.array(uuidSchema).max(200).default([]),
 });
@@ -220,6 +227,8 @@ export const schoolInputSchema = z.object({
   board: optionalText(40),
   requiresVerification: z.boolean().default(false),
   active: z.boolean().default(true),
+  /** School partnership (D-132): share of the school's net sales, basis points (500 = 5%). */
+  partnerShareBp: z.number().int().min(0).max(3000).optional(),
 });
 export type SchoolInput = z.input<typeof schoolInputSchema>;
 
@@ -319,6 +328,8 @@ export const productListQuerySchema = z.object({
   maxPrice: intParam.min(0).optional(),
   mode: z.enum(['pickup', 'delivery']).optional(),
   type: z.enum(['standard', 'kit']).optional(),
+  /** `own=1`: own-brand products only (D-130). */
+  own: z.enum(['1']).optional(),
   sort: z.enum(['relevance', 'price_asc', 'price_desc', 'name', 'newest']).optional(),
   page: intParam.min(1).max(1000).default(1),
   pageSize: intParam.min(1).max(60).default(24),

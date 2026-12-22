@@ -58,6 +58,11 @@ export const locations = pgTable(
     localDeliveryEnabled: boolean('local_delivery_enabled').notNull().default(false),
     localDeliveryRadiusKm: numeric('local_delivery_radius_km', { precision: 6, scale: 2 }),
     packSlaHours: integer('pack_sla_hours').notNull().default(24),
+    /** Pickup slots (D-129): slot length and how many pickups fit in one; null = no slots. */
+    pickupSlotMinutes: integer('pickup_slot_minutes'),
+    pickupSlotCapacity: integer('pickup_slot_capacity'),
+    /** Peak season: how many shipments the store aims to pack in a day (dashboard only). */
+    dailyPackTarget: integer('daily_pack_target'),
     courierPickupRef: text('courier_pickup_ref'),
     ...timestamps(),
   },
@@ -110,6 +115,8 @@ export const schools = pgTable(
     city: text('city').notNull(),
     board: text('board'),
     requiresVerification: boolean('requires_verification').notNull().default(false),
+    /** Partner share of net sales for the school's lists, in basis points (D-132). */
+    partnerShareBp: integer('partner_share_bp').notNull().default(0),
     active: boolean('active').notNull().default(true),
     ...timestamps(),
   },

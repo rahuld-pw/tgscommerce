@@ -1,0 +1,171 @@
+import { z } from 'zod';
+import { pincodeSchema, uuidSchema } from './common';
+
+/** REST shapes for booklists, pre-orders, family, rewards and pickup slots (D-128 to D-135). */
+
+const grade = z.number().int().min(-2).max(12);
+
+export const booklistSummarySchema = z
+  .object({
+    id: z.string(),
+    schoolId: z.string(),
+    schoolName: z.string(),
+    schoolSlug: z.string(),
+    grade: z.number().int(),
+    academicYear: z.string(),
+    title: z.string(),
+    status: z.enum(['draft', 'published', 'closed']),
+    preorderOpen: z.boolean(),
+    earlyBirdBp: z.number().int().nullable(),
+    earlyBirdUntil: z.string().nullable(),
+    itemCount: z.number().int(),
+    openPreorders: z.number().int(),
+  })
+  .meta({ id: 'BooklistSummary' });
+
+export const booklistLineSchema = z
+  .object({
+    skuId: z.string(),
+    skuCode: z.string(),
+    productName: z.string(),
+    productSlug: z.string(),
+    title: z.string(),
+    imageKey: z.string().nullable(),
+    isKit: z.boolean(),
+    quantity: z.number().int(),
+    optional: z.boolean(),
+    note: z.string().nullable(),
+    pricePaise: z.number().int(),
+    mrpPaise: z.number().int(),
+    offerLabel: z.string().nullable(),
+    available: z.boolean().nullable(),
+    pickupAvailable: z.boolean().nullable(),
+    personalised: z.boolean(),
+  })
+  .meta({ id: 'BooklistLine' });
+
+export const booklistDetailSchema = booklistSummarySchema
+  .extend({
+    notes: z.string().nullable(),
+    lines: z.array(booklistLineSchema),
+    requiredTotalPaise: z.number().int(),
+    totalPaise: z.number().int(),
+  })
+  .meta({ id: 'BooklistDetail' });
+
+export const booklistListQuerySchema = z.object({
+  school: z.string().max(80).optional(),
+});
+
+export const booklistDetailQuerySchema = z.object({ pincode: pincodeSchema.optional() });
+
+export const booklistCartInputSchema = z.object({
+  /** Lines to add; empty or missing = every line. */
+  skuIds: z.array(uuidSchema).max(200).optional(),
+  pincode: pincodeSchema,
+  prefer: z.enum(['pickup', 'delivery']).optional(),
+  personalisation: z.string().max(60).nullable().optional(),
+  preorderId: uuidSchema.nullable().optional(),
+});
+
+export const booklistCartResultSchema = z
+  .object({
+    added: z.number().int(),
+    missing: z.array(z.string()),
+    cartToken: z.string().nullable(),
+  })
+  .meta({ id: 'BooklistCartResult' });
+
+export const preorderInputSchema = z.object({
+  skuIds: z.array(uuidSchema).max(200).optional(),
+  studentId: uuidSchema.nullable().optional(),
+});
+
+export const preorderSchema = z
+  .object({
+    id: z.string(),
+    booklistId: z.string(),
+    booklistTitle: z.string(),
+    schoolName: z.string(),
+    grade: z.number().int(),
+    studentName: z.string().nullable(),
+    status: z.enum(['open', 'notified', 'converted', 'cancelled']),
+    createdAt: z.string(),
+    items: z.array(z.object({ skuId: z.string(), title: z.string(), quantity: z.number().int() })),
+  })
+  .meta({ id: 'Preorder' });
+
+export const childSchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    schoolId: z.string().nullable(),
+    schoolName: z.string().nullable(),
+    schoolSlug: z.string().nullable(),
+    grade: z.number().int().nullable(),
+    section: z.string().nullable(),
+  })
+  .meta({ id: 'Child' });
+
+export const childInputSchema = z.object({
+  name: z.string().trim().min(1).max(60),
+  schoolId: uuidSchema.nullable().optional(),
+  grade: grade.nullable().optional(),
+  section: z.string().trim().max(4).nullable().optional(),
+});
+
+export const loyaltySummarySchema = z
+  .object({
+    balance: z.number().int(),
+    valuePaise: z.number().int(),
+    settings: z.object({
+      enabled: z.boolean(),
+      earnBp: z.number().int(),
+      pointPaise: z.number().int(),
+      minRedeem: z.number().int(),
+      referrerPoints: z.number().int(),
+      refereePoints: z.number().int(),
+    }),
+    history: z.array(
+      z.object({
+        id: z.string(),
+        points: z.number().int(),
+        kind: z.string(),
+        note: z.string().nullable(),
+        orderNo: z.string().nullable(),
+        couponCode: z.string().nullable(),
+        createdAt: z.string(),
+      }),
+    ),
+    referralCode: z.string(),
+    referrals: z.object({ joined: z.number().int(), rewarded: z.number().int() }),
+    coupons: z.array(
+      z.object({ code: z.string(), valuePaise: z.number().int(), endsAt: z.string().nullable() }),
+    ),
+    /** Invite link to share in school WhatsApp groups. */
+    referralUrl: z.string(),
+  })
+  .meta({ id: 'LoyaltySummary' });
+
+export const redeemInputSchema = z.object({ points: z.number().int().min(1).max(10_000_000) });
+export const redeemResultSchema = z
+  .object({ code: z.string(), valuePaise: z.number().int() })
+  .meta({ id: 'RedeemResult' });
+
+export const slotPlanSchema = z
+  .object({
+    enabled: z.boolean(),
+    bookedAt: z.string().nullable(),
+    slots: z.array(
+      z.object({
+        startsAt: z.string(),
+        endsAt: z.string(),
+        date: z.string(),
+        time: z.string(),
+        remaining: z.number().int(),
+      }),
+    ),
+  })
+  .meta({ id: 'SlotPlan' });
+
+export const slotBookInputSchema = z.object({ startsAt: z.iso.datetime({ offset: true }) });

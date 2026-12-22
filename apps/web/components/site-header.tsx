@@ -36,10 +36,12 @@ export async function SiteHeader() {
     ...(access.admin ? [{ href: '/admin', label: t.nav.admin }] : []),
     ...(access.store ? [{ href: '/store', label: t.nav.store }] : []),
     ...(access.agent ? [{ href: '/agent', label: t.nav.agent }] : []),
+    ...(access.partner && !access.admin ? [{ href: '/partner', label: t.growth.nav.partner }] : []),
   ];
   const account: MenuLink[] = user
     ? [
         { href: '/account/orders', label: t.nav.orders },
+        { href: '/account/rewards', label: t.growth.rewards.title },
         { href: '/account', label: t.nav.account },
       ]
     : [];

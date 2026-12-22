@@ -7,6 +7,7 @@ export const appRole = pgEnum('app_role', [
   'delivery_agent',
   'central_admin',
   'super_admin',
+  'school_partner',
 ]);
 export const locationType = pgEnum('location_type', ['central_warehouse', 'school_store']);
 export const serviceMode = pgEnum('service_mode', ['pickup', 'own_delivery', 'courier']);
@@ -77,7 +78,7 @@ export const orderStatus = pgEnum('order_status', [
   'cancelled',
   'returned',
 ]);
-export const paymentMode = pgEnum('payment_mode', ['prepaid', 'cod']);
+export const paymentMode = pgEnum('payment_mode', ['prepaid', 'cod', 'pay_at_store']);
 export const fulfilmentMode = pgEnum('fulfilment_mode', ['pickup', 'own_delivery', 'courier']);
 export const shipmentStatus = pgEnum('shipment_status', [
   'awaiting_transfer',

@@ -15,52 +15,61 @@ export function PlaceOrderForm({
   addressId,
   expectedTotalPaise,
   codAvailable,
+  payAtStoreAvailable = false,
   labelPrepaid,
   labelCod,
+  labelPayAtStore = labelCod,
   disabled,
 }: {
   idempotencyKey: string;
   addressId: string | null;
   expectedTotalPaise: number;
   codAvailable: boolean;
+  /** Pay at store (D-134): pickup-only orders, when the admin has switched it on. */
+  payAtStoreAvailable?: boolean;
   labelPrepaid: string;
   labelCod: string;
+  labelPayAtStore?: string;
   disabled: boolean;
 }) {
   const [state, action, pending] = useActionState<CheckoutActionState, FormData>(
     startCheckoutAction,
     null,
   );
-  const [mode, setMode] = useState<'prepaid' | 'cod'>('prepaid');
+  const [mode, setMode] = useState<'prepaid' | 'cod' | 'pay_at_store'>('prepaid');
+  const option = (value: typeof mode, label: string, hint?: string) => (
+    <label
+      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${
+        mode === value
+          ? 'border-brand-600 bg-brand-50/70 ring-1 ring-brand-600'
+          : 'border-ink-300 hover:border-brand-300'
+      }`}
+    >
+      <input
+        type="radio"
+        name="paymentMode"
+        value={value}
+        checked={mode === value}
+        onChange={() => setMode(value)}
+        className="mt-0.5 accent-brand-700"
+      />
+      <span>
+        <span className="block font-medium">{label}</span>
+        {hint && <span className="block text-xs text-ink-500">{hint}</span>}
+      </span>
+    </label>
+  );
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <input type="hidden" name="addressId" value={addressId ?? ''} />
       <input type="hidden" name="expectedTotalPaise" value={expectedTotalPaise} />
-      <fieldset className="space-y-1 text-sm">
+      <fieldset className="space-y-2 text-sm">
         <legend className="mb-1 font-semibold">{t.checkout.payment}</legend>
-        <label className="flex items-center gap-2">
-          <input
-            type="radio"
-            name="paymentMode"
-            value="prepaid"
-            checked={mode === 'prepaid'}
-            onChange={() => setMode('prepaid')}
-          />
-          {t.checkout.payOnline}
-        </label>
-        {codAvailable && (
-          <label className="flex items-center gap-2">
-            <input
-              type="radio"
-              name="paymentMode"
-              value="cod"
-              checked={mode === 'cod'}
-              onChange={() => setMode('cod')}
-            />
-            {t.checkout.cod}
-          </label>
-        )}
+        {option('prepaid', t.checkout.payOnline)}
+        {codAvailable && option('cod', t.checkout.cod)}
+        {payAtStoreAvailable &&
+          option('pay_at_store', t.checkout.payAtStore, t.checkout.payAtStoreHint)}
       </fieldset>
       {state && (
         <p role="alert" className="text-sm text-danger" data-testid="checkout-error">
@@ -79,7 +88,7 @@ export function PlaceOrderForm({
         disabled={disabled || pending}
         data-testid="place-order"
       >
-        {mode === 'cod' ? labelCod : labelPrepaid}
+        {mode === 'cod' ? labelCod : mode === 'pay_at_store' ? labelPayAtStore : labelPrepaid}
       </Button>
     </form>
   );

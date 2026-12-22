@@ -30,4 +30,12 @@ export type _DriftChecks = [
   Assert<Same<core.NotificationPreferences, z.infer<typeof v.notificationPreferencesSchema>>>,
   Assert<Same<core.TermFacet[], z.infer<typeof v.catalogFiltersResponseSchema>['facets']>>,
   Assert<Same<QuoteTotals, z.infer<typeof v.cartQuoteSchema>['totals']>>,
+  Assert<Same<core.BooklistSummary, z.infer<typeof v.booklistSummarySchema>>>,
+  Assert<Same<core.BooklistDetail, z.infer<typeof v.booklistDetailSchema>>>,
+  Assert<Same<core.PreorderView, z.infer<typeof v.preorderSchema>>>,
+  Assert<Same<core.Child, z.infer<typeof v.childSchema>>>,
+  Assert<Same<core.SlotPlan, z.infer<typeof v.slotPlanSchema>>>,
+  Assert<
+    Same<core.LoyaltySummary & { referralUrl: string }, z.infer<typeof v.loyaltySummarySchema>>
+  >,
 ];

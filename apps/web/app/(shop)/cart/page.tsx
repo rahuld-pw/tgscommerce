@@ -16,8 +16,10 @@ import { db } from '@/server/db';
 import { currentLocation } from '@/server/location';
 import { storage } from '@/server/services';
 import { ProductImage } from '@/components/catalog/product-image';
+import { CheckoutAddons } from '@/components/growth/checkout-addons';
+import { PersonaliseForm } from '@/components/growth/personalise-form';
 
-export const metadata: Metadata = { title: 'Cart' };
+export const metadata: Metadata = { title: 'Cart', robots: { index: false } };
 export const dynamic = 'force-dynamic';
 
 export default async function CartPage() {
@@ -120,6 +122,7 @@ export default async function CartPage() {
                       })}
                     </p>
                   )}
+                  {l.personalised && <PersonaliseForm lineId={l.id} value={l.personalisation} />}
                   {l.problem && (
                     <p className="text-sm font-medium text-danger" data-testid="line-problem">
                       {t.cart.problems[l.problem]}
@@ -152,6 +155,10 @@ export default async function CartPage() {
             );
           })}
         </ul>
+        <CheckoutAddons
+          inCart={view.lines.map((l) => l.productSlug)}
+          pincode={loc?.pincode ?? null}
+        />
         <FulfilmentSwitch view={view} />
         <ShipTogetherToggle checked={view.shipTogether} />
         <ShipmentList shipments={view.shipments} pickupStores={view.pickupStores} />

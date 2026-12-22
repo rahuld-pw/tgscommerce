@@ -5,6 +5,7 @@ import {
   purgeExpiredData,
   reconcileInventory,
   retryRefunds,
+  runRefillReminders,
   sendOutbox,
   type FulfilmentDeps,
   type SendOptions,
@@ -134,6 +135,17 @@ export const jobs: JobDefinition[] = [
     async run({ db, now, log }) {
       const res = await purgeExpiredData(db, { now });
       log.info(res, 'retention purge done');
+      return res;
+    },
+  },
+  {
+    name: 'refill-reminders',
+    cron: '5 10 * * *',
+    description:
+      'Sends scheduled mid-year refill reminders that are due, once each, to matching parents (D-133).',
+    async run({ db, now, log }) {
+      const res = await runRefillReminders(db, { now });
+      if (res.reminders) log.info(res, 'refill reminders queued');
       return res;
     },
   },

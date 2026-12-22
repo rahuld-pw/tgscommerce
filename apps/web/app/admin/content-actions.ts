@@ -1,7 +1,7 @@
 'use server';
 
-import { invalid, saveSiteBrand, saveSiteContent } from '@gk/core';
-import { MAX_LOGO_BYTES } from '@gk/validators';
+import { getSiteBrand, invalid, saveSiteBrand, saveSiteContent } from '@gk/core';
+import { MAX_FAVICON_BYTES, MAX_LOGO_BYTES } from '@gk/validators';
 import { POLICY_KEYS, siteContentSchema } from '@gk/validators';
 import { type FormState, runAdmin } from '@/server/admin-action';
 import { brandChanged } from '@/server/brand';
@@ -58,20 +58,59 @@ export async function saveBrandAction(_: FormState, fd: FormData): Promise<FormS
       } else if (fd.get('removeLogo') === 'on') {
         logo = null;
       }
+      const icon = fd.get('favicon');
+      let favicon: Uint8Array | null | undefined;
+      if (icon instanceof File && icon.size > 0) {
+        if (icon.size > MAX_FAVICON_BYTES) throw invalid(t.content.faviconTooLarge);
+        favicon = new Uint8Array(await icon.arrayBuffer());
+      } else if (fd.get('removeFavicon') === 'on') {
+        favicon = null;
+      }
       try {
         await saveSiteBrand(ctx, {
           shopName: s(fd, 'shopName'),
           showName: fd.get('showName') === 'on',
           logo,
+          favicon,
         });
       } catch (e) {
         const m = e instanceof Error ? e.message : '';
         if (m.includes('logo')) throw invalid(t.content.logoInvalid);
+        if (m.includes('favicon')) throw invalid(t.content.faviconInvalid);
         throw e;
       }
       brandChanged();
       return t.content.brandSaved;
     },
     ['/admin/content', '/', '/admin'],
+  );
+}
+
+/** Search engine settings (D-137): description, keywords, verification codes, indexing switch. */
+export async function saveSeoAction(_: FormState, fd: FormData): Promise<FormState> {
+  return runAdmin(
+    async (ctx) => {
+      const current = await getSiteBrand(ctx.db);
+      try {
+        await saveSiteBrand(ctx, {
+          shopName: current.shopName,
+          showName: current.showName,
+          seo: {
+            description: s(fd, 'description'),
+            keywords: s(fd, 'keywords'),
+            googleVerification: s(fd, 'googleVerification'),
+            bingVerification: s(fd, 'bingVerification'),
+            allowIndexing: fd.get('allowIndexing') === 'on',
+          },
+        });
+      } catch (e) {
+        if (e instanceof Error && e.message.includes('not valid'))
+          throw invalid(t.content.seoInvalid);
+        throw e;
+      }
+      brandChanged();
+      return t.content.seoSaved;
+    },
+    ['/admin/content', '/'],
   );
 }

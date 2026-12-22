@@ -5,7 +5,7 @@ import { env } from '@/server/env';
 import { t } from '@/lib/i18n';
 import { LoginForm } from './login-form';
 
-export const metadata: Metadata = { title: 'Log in' };
+export const metadata: Metadata = { title: 'Log in', robots: { index: false } };
 
 export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
   const { next } = await searchParams;

@@ -649,6 +649,128 @@ const paths: Record<string, Record<string, Op>> = {
       response: z.object({ shipment: v.shipmentDetailSchema }),
     },
   },
+  '/booklists': {
+    get: {
+      summary: 'Published school booklists (D-128)',
+      tags: ['catalog'],
+      query: v.booklistListQuerySchema,
+      response: z.object({ booklists: z.array(v.booklistSummarySchema) }),
+    },
+  },
+  '/booklists/{id}': {
+    get: {
+      summary: 'One booklist with prices and, given a pincode, availability per line',
+      tags: ['catalog'],
+      path: ['id'],
+      query: v.booklistDetailQuerySchema,
+      response: z.object({ booklist: v.booklistDetailSchema }),
+    },
+  },
+  '/booklists/{id}/cart': {
+    post: {
+      summary: 'Add the chosen lines of a booklist to the cart (X-Cart-Token for guests)',
+      tags: ['cart'],
+      path: ['id'],
+      body: v.booklistCartInputSchema,
+      response: v.booklistCartResultSchema,
+    },
+  },
+  '/booklists/{id}/preorder': {
+    post: {
+      summary: 'Pre-order a booklist (no payment, no stock held)',
+      tags: ['account'],
+      auth: true,
+      path: ['id'],
+      body: v.preorderInputSchema,
+      response: z.object({ preorder: v.preorderSchema }),
+      status: 201,
+    },
+  },
+  '/me/preorders': {
+    get: {
+      summary: 'Pre-orders of the signed-in customer',
+      tags: ['account'],
+      auth: true,
+      response: z.object({ preorders: z.array(v.preorderSchema) }),
+    },
+  },
+  '/me/preorders/{id}': {
+    delete: {
+      summary: 'Cancel an open pre-order',
+      tags: ['account'],
+      auth: true,
+      path: ['id'],
+      status: 204,
+    },
+  },
+  '/me/children': {
+    get: {
+      summary: 'Children on the family account (D-135)',
+      tags: ['account'],
+      auth: true,
+      response: z.object({ children: z.array(v.childSchema) }),
+    },
+    post: {
+      summary: 'Add a child (at most 8)',
+      tags: ['account'],
+      auth: true,
+      body: v.childInputSchema,
+      response: z.object({ child: v.childSchema }),
+      status: 201,
+    },
+  },
+  '/me/children/{id}': {
+    put: {
+      summary: 'Change a child',
+      tags: ['account'],
+      auth: true,
+      path: ['id'],
+      body: v.childInputSchema,
+      response: z.object({ child: v.childSchema }),
+    },
+    delete: {
+      summary: 'Remove a child',
+      tags: ['account'],
+      auth: true,
+      path: ['id'],
+      status: 204,
+    },
+  },
+  '/me/rewards': {
+    get: {
+      summary: 'Points, coupons from points, history and the invite link (D-131)',
+      tags: ['account'],
+      auth: true,
+      response: z.object({ rewards: v.loyaltySummarySchema }),
+    },
+  },
+  '/me/rewards/redeem': {
+    post: {
+      summary: 'Turn points into a one-time personal coupon',
+      tags: ['account'],
+      auth: true,
+      body: v.redeemInputSchema,
+      response: z.object({ coupon: v.redeemResultSchema }),
+      status: 201,
+    },
+  },
+  '/me/shipments/{shipmentId}/slots': {
+    get: {
+      summary: 'Pickup times for one of my pickup shipments (D-129)',
+      tags: ['orders'],
+      auth: true,
+      path: ['shipmentId'],
+      response: z.object({ plan: v.slotPlanSchema }),
+    },
+    post: {
+      summary: 'Book a pickup time',
+      tags: ['orders'],
+      auth: true,
+      path: ['shipmentId'],
+      body: v.slotBookInputSchema,
+      response: z.object({ plan: v.slotPlanSchema }),
+    },
+  },
   '/me/preferences': {
     get: {
       summary: 'Notification choices of the signed-in user',

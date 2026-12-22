@@ -13,6 +13,8 @@ import { ProductImage } from '@/components/catalog/product-image';
 import { placeholderEmoji } from '@/components/catalog/product-card';
 import { ProductRecommendations } from '@/components/catalog/recommendations';
 import { ProductFacts } from '@/components/catalog/product-facts';
+import { JsonLd } from '@/components/seo/json-ld';
+import { breadcrumbJsonLd, metaDescription, productJsonLd } from '@/server/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +29,19 @@ async function load(slug: string): Promise<ProductDetail> {
 
 export async function generateMetadata({ params }: PageProps<'/p/[slug]'>): Promise<Metadata> {
   const p = await load((await params).slug);
-  return { title: p.name, description: p.description.slice(0, 160) };
+  const description = metaDescription(p.description, `${p.name} · ${p.category.name}`);
+  const image = p.images[0] ? storage().publicUrl(p.images[0].key) : undefined;
+  return {
+    title: p.name,
+    description,
+    alternates: { canonical: `/p/${p.slug}` },
+    openGraph: {
+      title: p.name,
+      description,
+      url: `/p/${p.slug}`,
+      images: image ? [{ url: image, alt: p.images[0]?.alt || p.name }] : undefined,
+    },
+  };
 }
 
 export default async function ProductPage({ params, searchParams }: PageProps<'/p/[slug]'>) {
@@ -47,8 +61,32 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
     : null;
   const bySku = Object.fromEntries((availability?.items ?? []).map((i) => [i.skuId, i]));
   const s = storage();
+  const available = availability
+    ? availability.items.some((i) => i.pickupLocations.length > 0 || i.deliveryOptions.length > 0)
+    : null;
   return (
     <div className="space-y-8">
+      <JsonLd
+        data={[
+          productJsonLd({
+            name: product.name,
+            slug: product.slug,
+            path: `/p/${product.slug}`,
+            description: product.description,
+            brand: product.brand,
+            isbn: product.isbn,
+            author: product.author,
+            category: product.category.name,
+            imageUrls: product.images.map((i) => s.publicUrl(i.key)),
+            skus: product.skus,
+            available,
+          }),
+          breadcrumbJsonLd([
+            [product.category.name, `/c/${product.category.slug}`],
+            [product.name, `/p/${product.slug}`],
+          ]),
+        ]}
+      />
       <nav aria-label="Breadcrumb" className="text-sm text-ink-500">
         <Link href="/" className="hover:underline">
           Home

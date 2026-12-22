@@ -257,7 +257,9 @@ async function loadVars(
 
   const orderNo = typeof p.orderNo === 'string' ? p.orderNo : null;
   const base = ctx.appUrl.replace(/\/$/, '');
-  vars.link = orderNo ? `${base}/orders/${orderNo}` : base;
+  // A site path in the payload (pre-orders, reminders) wins over the order page.
+  const path = typeof p.path === 'string' && /^\/(?!\/)/.test(p.path) ? p.path : null;
+  vars.link = path ? `${base}${path}` : orderNo ? `${base}/orders/${orderNo}` : base;
   vars.name = ctx.profile?.full_name?.trim().split(/\s+/)[0] || 'there';
   const paise =
     typeof p.amountPaise === 'number'

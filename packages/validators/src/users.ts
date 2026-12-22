@@ -8,6 +8,7 @@ export const STAFF_ROLES = [
   'store_manager',
   'store_staff',
   'delivery_agent',
+  'school_partner',
 ] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
 
@@ -36,10 +37,15 @@ export const roleGrantInputSchema = z
     userId: z.uuid(),
     role: z.enum(STAFF_ROLES),
     locationId: optional(z.uuid()),
+    schoolId: optional(z.uuid()),
   })
   .refine((v) => isLocationRole(v.role) === !!v.locationId, {
     message: 'location_required_for_store_roles_only',
     path: ['locationId'],
+  })
+  .refine((v) => (v.role === 'school_partner') === !!v.schoolId, {
+    message: 'school_required_for_partners_only',
+    path: ['schoolId'],
   });
 export type RoleGrantInput = z.input<typeof roleGrantInputSchema>;
 

@@ -31,6 +31,8 @@ export interface AuthProvider {
 export interface RoleGrant {
   role: AppRole;
   locationId: string | null;
+  /** School partners only (D-132). */
+  schoolId?: string | null;
 }
 
 export interface SessionUser {

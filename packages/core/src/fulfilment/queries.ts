@@ -33,7 +33,7 @@ export interface FulfilmentRow {
   collectBy: string | null;
   rescheduledFor: string | null;
   openBox: boolean;
-  paymentMode: 'prepaid' | 'cod';
+  paymentMode: 'prepaid' | 'cod' | 'pay_at_store';
   version: number;
 }
 
@@ -103,7 +103,7 @@ async function rows(tx: Tx, where: ReturnType<typeof sql>, f: Filter): Promise<F
       collectBy: ((r.pickup_window as { collectBy?: string } | null) ?? {}).collectBy ?? null,
       rescheduledFor: (r.rescheduled_for as string | null) ?? null,
       openBox: !!r.open_box,
-      paymentMode: r.payment_mode as 'prepaid' | 'cod',
+      paymentMode: r.payment_mode as 'prepaid' | 'cod' | 'pay_at_store',
       version: Number(r.version),
     };
   });

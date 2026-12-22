@@ -58,6 +58,12 @@ export function CategoryBar({ categories }: { categories: MenuCategory[] }) {
         ))}
         <li className="ml-auto">
           <Link
+            href="/booklists"
+            className="mr-1.5 inline-flex h-8 items-center gap-1.5 rounded-full bg-brand-50 px-3 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-100"
+          >
+            {t.growth.booklists.shopTitle}
+          </Link>
+          <Link
             href="/schools"
             className="inline-flex h-8 items-center gap-1.5 rounded-full bg-accent-50 px-3 text-sm font-semibold text-accent-700 transition-colors hover:bg-accent-100"
           >

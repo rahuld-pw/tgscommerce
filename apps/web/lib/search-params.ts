@@ -58,6 +58,7 @@ export function toListFilters(q: Omit<ProductListQuery, 'pincode'>): ListFilters
     maxPricePaise: q.maxPrice,
     mode: q.mode,
     type: q.type,
+    ownBrand: q.own === '1',
     sort: q.sort,
     page: q.page,
     pageSize: q.pageSize,

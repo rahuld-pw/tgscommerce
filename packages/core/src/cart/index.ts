@@ -62,6 +62,20 @@ export interface AddToCartInput {
   openBox?: boolean | null;
   /** Shelf price the customer saw (for the "price updated" notice). */
   seenPricePaise?: number | null;
+  /** Text for a personalised product (name labels), at most 60 characters. */
+  personalisation?: string | null;
+}
+
+/** Trim personalisation text; empty means none. Control characters are dropped. */
+export function cleanPersonalisation(v: string | null | undefined): string | null {
+  const s = (v ?? '')
+    // eslint-disable-next-line no-control-regex -- strip control characters
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
+  if (!s) return null;
+  if (s.length > 60) throw invalid('personalisation is at most 60 characters');
+  return s;
 }
 
 function assertQty(q: number) {
@@ -124,20 +138,22 @@ async function upsertLine(
     deselected: readonly string[];
     openBox: boolean | null;
     seenPricePaise: number | null;
+    personalisation?: string | null;
   },
 ): Promise<string> {
   const rows = (await tx.execute(sql`
     insert into ${schema.cartItems}
       (cart_id, sku_id, quantity, fulfilment, pickup_location_id, deselected_component_ids,
-       open_box, last_seen_price_paise)
+       open_box, last_seen_price_paise, personalisation)
     values (${cartId}, ${line.skuId}, ${line.quantity}, ${line.fulfilment},
       ${line.pickupLocationId}::uuid, ${uuidArray([...line.deselected])}, ${line.openBox}::boolean,
-      ${line.seenPricePaise}::int)
+      ${line.seenPricePaise}::int, ${line.personalisation ?? null}::text)
     on conflict (cart_id, sku_id, fulfilment,
       coalesce(pickup_location_id, '00000000-0000-0000-0000-000000000000'::uuid),
       deselected_component_ids)
     do update set quantity = least(${CART_MAX_QTY}, cart_items.quantity + excluded.quantity),
       open_box = coalesce(excluded.open_box, cart_items.open_box),
+      personalisation = coalesce(excluded.personalisation, cart_items.personalisation),
       updated_at = now()
     returning id`)) as unknown as { id: string }[];
   return rows[0]!.id;
@@ -175,6 +191,7 @@ export async function addToCart(
       deselected: v.deselected,
       openBox: input.openBox ?? null,
       seenPricePaise: input.seenPricePaise ?? null,
+      personalisation: cleanPersonalisation(input.personalisation),
     });
     if ((await lineCount(tx, cart.id)) > CART_MAX_LINES)
       throw invalid(`a cart holds at most ${CART_MAX_LINES} lines`);
@@ -202,6 +219,8 @@ export interface UpdateCartItemInput {
   fulfilment?: 'pickup' | 'delivery';
   pickupLocationId?: string | null;
   openBox?: boolean | null;
+  /** Name for labels on a personalised line (D-130); null clears it. */
+  personalisation?: string | null;
 }
 
 /**
@@ -238,6 +257,10 @@ export async function updateCartItem(
         deselected: item.deselectedComponentIds,
         openBox: input.openBox === undefined ? item.openBox : input.openBox,
         seenPricePaise: item.lastSeenPricePaise,
+        personalisation:
+          input.personalisation === undefined
+            ? item.personalisation
+            : cleanPersonalisation(input.personalisation),
       });
     } else {
       await tx
@@ -245,6 +268,9 @@ export async function updateCartItem(
         .set({
           quantity: input.quantity ?? item.quantity,
           openBox: input.openBox === undefined ? item.openBox : input.openBox,
+          ...(input.personalisation === undefined
+            ? {}
+            : { personalisation: cleanPersonalisation(input.personalisation) }),
           updatedAt: sql`now()`,
         })
         .where(sql`${schema.cartItems.id} = ${item.id}`);
@@ -334,6 +360,7 @@ export async function mergeGuestCart(
         deselected: i.deselectedComponentIds,
         openBox: i.openBox,
         seenPricePaise: i.lastSeenPricePaise,
+        personalisation: i.personalisation,
       });
     }
     await tx

@@ -4,6 +4,11 @@ import {
   couponReport,
   deadStock,
   defaultRange,
+  demandForecast,
+  listCompletion,
+  ownBrandMargin,
+  pickupNoShows,
+  stockOuts,
   fulfilmentSla,
   offerReport,
   refundsSummary,
@@ -22,6 +27,11 @@ export const REPORT_KINDS = [
   'stock',
   'dead',
   'sla',
+  'forecast',
+  'completion',
+  'noshow',
+  'stockouts',
+  'ownbrand',
 ] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
 
@@ -32,6 +42,8 @@ export interface ReportParams {
   group: SalesGroup;
   locationId: string | null;
   days: number;
+  /** Forecast (D-136): expected growth over last year, in %. */
+  growth: number;
 }
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -56,14 +68,16 @@ export function readReportParams(sp: Record<string, string | string[] | undefine
     group,
     locationId: loc && UUID.test(loc) ? loc : null,
     days: Number.isInteger(days) && days >= 1 && days <= 730 ? days : 90,
+    growth: Number.isFinite(Number(one('growth'))) && one('growth') ? Number(one('growth')) : 10,
   };
 }
 
 export function reportQuery(p: ReportParams): string {
   const q = new URLSearchParams({ kind: p.kind, from: p.from, to: p.to });
   if (p.kind === 'sales') q.set('group', p.group);
-  if (p.locationId && ['sales', 'stock', 'dead'].includes(p.kind)) q.set('location', p.locationId);
+  if (p.locationId && WITH_LOCATION.includes(p.kind)) q.set('location', p.locationId);
   if (p.kind === 'dead') q.set('days', String(p.days));
+  if (p.kind === 'forecast') q.set('growth', String(p.growth));
   return q.toString();
 }
 
@@ -84,8 +98,29 @@ export function loadReport(ctx: AdminContext, p: ReportParams): Promise<Report> 
       return deadStock(ctx, { days: p.days, locationId: p.locationId });
     case 'sla':
       return fulfilmentSla(ctx, range);
+    case 'forecast': {
+      // The window is the chosen dates, compared with the same dates last year.
+      const days = Math.round((Date.parse(p.to) - Date.parse(p.from)) / 86_400_000) + 1;
+      return demandForecast(ctx, {
+        from: p.from,
+        days: Math.min(180, Math.max(7, days)),
+        growthPct: p.growth,
+        locationId: p.locationId,
+      });
+    }
+    case 'completion':
+      return listCompletion(ctx, range);
+    case 'noshow':
+      return pickupNoShows(ctx, range);
+    case 'stockouts':
+      return stockOuts(ctx, range);
+    case 'ownbrand':
+      return ownBrandMargin(ctx, range);
   }
 }
+
+/** Reports with a location filter. */
+export const WITH_LOCATION: ReportKind[] = ['sales', 'stock', 'dead', 'forecast'];
 
 /** Reports that ignore the date range. */
 export const UNDATED: ReportKind[] = ['stock', 'dead'];

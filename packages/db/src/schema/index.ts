@@ -8,3 +8,4 @@ export * from './cart';
 export * from './orders';
 export * from './system';
 export * from './marketing';
+export * from './growth';

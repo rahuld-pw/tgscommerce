@@ -209,7 +209,12 @@ export async function startCheckoutAction(
     const state = await startCheckout(await checkoutDeps(), {
       userId: user.userId,
       addressId: s(fd, 'addressId') || null,
-      paymentMode: s(fd, 'paymentMode') === 'cod' ? 'cod' : 'prepaid',
+      paymentMode:
+        s(fd, 'paymentMode') === 'cod'
+          ? 'cod'
+          : s(fd, 'paymentMode') === 'pay_at_store'
+            ? 'pay_at_store'
+            : 'prepaid',
       idempotencyKey: s(fd, 'idempotencyKey'),
       expectedTotalPaise: Number.isFinite(expected) ? expected : null,
       ip: (await clientInfo()).ip,

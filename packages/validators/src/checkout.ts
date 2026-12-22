@@ -70,7 +70,7 @@ export const cartFulfilmentInputSchema = z.object({
 
 export const checkoutStartSchema = z.object({
   addressId: uuidSchema.nullable().optional(),
-  paymentMode: z.enum(['prepaid', 'cod']).default('prepaid'),
+  paymentMode: z.enum(['prepaid', 'cod', 'pay_at_store']).default('prepaid'),
   idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{8,80}$/),
   expectedTotalPaise: z.number().int().nonnegative().nullable().optional(),
 });

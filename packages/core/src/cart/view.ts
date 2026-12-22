@@ -23,6 +23,9 @@ export interface CartLineView {
   pickupLocationId: string | null;
   deselectedComponentIds: string[];
   openBox: boolean | null;
+  /** The product asks for a name / note (D-130), and what the shopper typed. */
+  personalised: boolean;
+  personalisation: string | null;
   /** What one unit costs now (after any live offer); null if the item can't be priced. */
   unitPricePaise: number | null;
   unitMrpPaise: number | null;
@@ -99,6 +102,7 @@ type SkuRow = {
   image_key: string | null;
   is_kit: boolean;
   active: boolean;
+  personalised: boolean;
 };
 
 async function skuRows(db: Executor, ids: string[]): Promise<Map<string, SkuRow>> {
@@ -107,7 +111,7 @@ async function skuRows(db: Executor, ids: string[]): Promise<Map<string, SkuRow>
     select s.id, s.sku_code, s.title, p.name as product_name, p.slug,
       (select storage_key from ${schema.productImages} i where i.product_id = p.id order by i.sort limit 1) as image_key,
       exists (select 1 from ${schema.kits} k where k.sku_id = s.id) as is_kit,
-      (s.active and p.status = 'active') as active
+      (s.active and p.status = 'active') as active, p.personalised
     from ${schema.skus} s join ${schema.products} p on p.id = s.product_id
     where s.id = any(${uuidArray(ids)})`)) as unknown as SkuRow[];
   return new Map(rows.map((r) => [r.id, r]));
@@ -225,6 +229,8 @@ export async function viewCart(
       pickupLocationId: i.pickupLocationId,
       deselectedComponentIds: i.deselectedComponentIds,
       openBox: i.openBox,
+      personalised: s?.personalised ?? false,
+      personalisation: i.personalisation ?? null,
       unitPricePaise: u?.price ?? null,
       unitMrpPaise: u?.mrp ?? null,
       offerLabel: u?.label ?? null,

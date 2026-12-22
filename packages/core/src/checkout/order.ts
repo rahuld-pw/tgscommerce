@@ -20,6 +20,8 @@ export interface CheckoutLine {
   shipmentKey: string;
   sourceLocationId: string;
   deselectedComponentIds: string[];
+  /** Name labels / covering note (D-130); older sessions lack it. */
+  personalisation?: string | null;
 }
 
 export interface StoredPlan extends AllocationPlan {
@@ -170,6 +172,7 @@ export async function placeOrder(
       couponDiscountPaise: q.couponDiscountPaise,
       shippingAllocPaise: shippingAlloc.get(pl.lineId) ?? 0,
       lineTotalPaise: q.netPaise,
+      personalisation: pl.personalisation ?? null,
       taxablePaise: q.gst.taxablePaise,
       gstRateBp: q.gstRateBp,
       cgstPaise: q.gst.cgstPaise,

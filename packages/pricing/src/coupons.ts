@@ -21,6 +21,8 @@ export interface Coupon {
   allowedSegments: readonly string[] | null;
   active: boolean;
   scopes: readonly ScopeRule[];
+  /** Personal coupon (points, D-131): only this user may use it. */
+  ownerUserId?: string | null;
 }
 
 /** Facts about the shopper and the coupon's use, loaded by the caller (packages/core). */
@@ -37,6 +39,8 @@ export interface CouponUsage {
   schoolIds: readonly string[];
   /** Segments the user belongs to (DECISIONS D-048). */
   segments: readonly string[];
+  /** The signed-in user, for personal coupons. */
+  userId?: string | null;
 }
 
 export type CouponErrorCode =
@@ -63,6 +67,7 @@ export interface CouponProblem {
 }
 
 const needsUser = (c: Coupon) =>
+  !!c.ownerUserId ||
   c.perUserLimit !== null ||
   c.firstOrderOnly ||
   (c.allowedSchoolIds?.length ?? 0) > 0 ||
@@ -71,6 +76,8 @@ const needsUser = (c: Coupon) =>
 /** Checks that don't depend on the cart, in the order a customer should hear about them. */
 export function couponEligibility(c: Coupon, u: CouponUsage, now: Date): CouponProblem | null {
   const t = now.getTime();
+  // Someone else's personal coupon looks like an unknown code.
+  if (c.ownerUserId && u.signedIn && u.userId !== c.ownerUserId) return { code: 'not_found' };
   if (!c.active) return { code: 'inactive' };
   if (t < c.startsAt.getTime()) return { code: 'not_started', startsAt: c.startsAt };
   if (c.endsAt && t >= c.endsAt.getTime()) return { code: 'expired' };

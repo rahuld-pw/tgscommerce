@@ -17,9 +17,9 @@ describe('seed', () => {
 
   it('creates the Phase 1 demo data set', async () => {
     const summary = await run();
-    expect(summary).toMatchObject({ locations: 4, skus: 52, kits: 4 });
+    expect(summary).toMatchObject({ locations: 4, skus: 55, kits: 4 });
     expect(await count(schema.locations)).toBe(4);
-    expect(await count(schema.skus)).toBe(56);
+    expect(await count(schema.skus)).toBe(59);
     expect(await count(schema.kits)).toBe(4);
     const stores = await db
       .select()

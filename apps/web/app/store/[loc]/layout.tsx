@@ -22,6 +22,7 @@ export default async function LocationLayout({
   });
   const base = `/store/${loc}`;
   const tabs: PanelLink[] = [
+    { href: `${base}/today`, label: t.growth.nav.today, icon: 'home' },
     { href: `${base}/orders`, label: t.fulfilment.orders, icon: 'box' },
     { href: `${base}/pickup`, label: t.fulfilment.pickupDesk, icon: 'store' },
     { href: `${base}/returns`, label: t.fulfilment.returns, icon: 'return' },

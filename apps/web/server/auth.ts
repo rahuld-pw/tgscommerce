@@ -113,7 +113,7 @@ export async function requireRole(
 }
 
 export async function requirePanel(
-  panel: 'admin' | 'store' | 'agent',
+  panel: 'admin' | 'store' | 'agent' | 'partner',
   nextPath: string,
 ): Promise<SessionUser> {
   const user = await currentUser();

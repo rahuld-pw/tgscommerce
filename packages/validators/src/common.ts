@@ -33,6 +33,7 @@ export const appRoles = [
   'delivery_agent',
   'central_admin',
   'super_admin',
+  'school_partner',
 ] as const;
 export const appRoleSchema = z.enum(appRoles);
 export type AppRole = z.infer<typeof appRoleSchema>;

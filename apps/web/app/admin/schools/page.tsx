@@ -67,6 +67,13 @@ export default async function SchoolsAdminPage({ searchParams }: PageProps<'/adm
           <Grid>
             <Field name="city" label="City" defaultValue={editing?.city} required />
             <Field name="board" label="Board" defaultValue={editing?.board} placeholder="CBSE" />
+            <Field
+              name="partnerSharePct"
+              label={t.growth.partner.shareLabel}
+              defaultValue={editing ? editing.partnerShareBp / 100 : 0}
+              inputMode="decimal"
+              hint={t.growth.partner.shareHint}
+            />
           </Grid>
           <Select
             name="locationId"

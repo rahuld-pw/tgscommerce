@@ -46,6 +46,11 @@ export function ProductCard({ product, imageUrl }: { product: Card; imageUrl: st
         <div
           className={`relative flex aspect-square items-center justify-center overflow-hidden rounded-xl ${product.type === 'kit' ? 'bg-gradient-to-br from-brand-50 via-brand-100 to-brand-200' : 'bg-gradient-to-br from-accent-50 via-white to-accent-100'}`}
         >
+          {product.ownBrand && (
+            <span className="absolute top-2 left-2 z-10 rounded-full bg-gradient-to-r from-brand-700 to-indigo-600 px-2 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase shadow-sm">
+              {t.growth.ownBrand}
+            </span>
+          )}
           {imageUrl ? (
             <ProductImage
               src={imageUrl}

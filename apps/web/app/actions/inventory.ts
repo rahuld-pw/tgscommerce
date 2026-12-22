@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import type { Route } from 'next';
 import {
   addCountItem,
+  assertAtLocation,
+  setStoreCapacity,
   adjustStock,
   approveTransfer,
   assembleKits,
@@ -201,3 +203,21 @@ export const reconcileAction: Action = async () =>
         })
       : t.inventory.reconcileOk;
   }, []);
+
+/** Peak-season capacity of a store: pickup slots and the daily packing target (managers). */
+export const saveStoreCapacityAction = async (
+  locationId: string,
+  _: FormState,
+  fd: FormData,
+): Promise<FormState> =>
+  runStore(
+    async (ctx) => {
+      assertAtLocation(ctx.actor, locationId, 'manager');
+      await setStoreCapacity(ctx.db, ctx.actor.userId, locationId, {
+        slotMinutes: int(fd, 'slotMinutes') ?? null,
+        slotCapacity: int(fd, 'slotCapacity') ?? null,
+        dailyPackTarget: int(fd, 'dailyTarget') ?? null,
+      });
+    },
+    [`/store/${locationId}/today`],
+  );

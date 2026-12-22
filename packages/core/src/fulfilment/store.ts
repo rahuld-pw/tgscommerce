@@ -88,7 +88,9 @@ export interface PickupMatch {
   shipmentNo: string;
   orderNo: string;
   customerName: string | null;
-  items: { name: string; quantity: number }[];
+  items: { name: string; quantity: number; personalisation: string | null }[];
+  /** Pay at store (D-134): what to collect before handing over; 0 when nothing is due. */
+  collectPaise: number;
 }
 
 export type PickupVerifyResult = ({ ok: true } & PickupMatch) | CodeMiss;
@@ -198,7 +200,8 @@ async function pickupMatch(
 ): Promise<PickupMatch> {
   const rows = (await tx.execute(sql`
     select s.id, s.shipment_no, o.order_no, o.address_snapshot, p.full_name,
-           oi.product_name, oi.sku_title, oi.quantity
+           oi.product_name, oi.sku_title, oi.quantity, oi.personalisation,
+           ${shipmentDue(sql`s.id`)} as collect_paise
       from ${schema.shipments} s
       join ${schema.orders} o on o.id = s.order_id
       left join ${schema.profiles} p on p.id = o.user_id
@@ -213,6 +216,8 @@ async function pickupMatch(
     product_name: string;
     sku_title: string;
     quantity: number;
+    personalisation: string | null;
+    collect_paise: number;
   }[];
   const first = rows[0];
   if (!first) throw notFound('shipment');
@@ -224,9 +229,28 @@ async function pickupMatch(
     items: rows.map((r) => ({
       name: `${r.product_name} (${r.sku_title})`,
       quantity: Number(r.quantity),
+      personalisation: r.personalisation,
     })),
+    collectPaise: Number(first.collect_paise),
   };
 }
+
+/** SQL: what a pay-at-store shipment still owes (its lines + shipping share), else 0. */
+function shipmentDue(shipmentId: ReturnType<typeof sql>) {
+  return sql`(select case when o2.payment_mode = 'pay_at_store' and not exists (
+        select 1 from ${schema.payments} pm where pm.order_id = o2.id and pm.provider = 'store'
+           and pm.provider_order_id = s2.shipment_no and pm.status = 'captured')
+      then (select coalesce(sum(x.v), 0) from (
+              select distinct oi2.id, oi2.line_total_paise + oi2.shipping_alloc_paise as v
+                from ${schema.shipmentItems} si2 join ${schema.orderItems} oi2 on oi2.id = si2.order_item_id
+               where si2.shipment_id = s2.id) x)
+      else 0 end
+      from ${schema.shipments} s2 join ${schema.orders} o2 on o2.id = s2.order_id
+     where s2.id = ${shipmentId})::int`;
+}
+
+export const STORE_PAYMENT_METHODS = ['cash', 'upi'] as const;
+export type StorePaymentMethod = (typeof STORE_PAYMENT_METHODS)[number];
 
 /**
  * "Confirm handover": the code is checked again (it travels with the form) and consumed, the
@@ -235,7 +259,13 @@ async function pickupMatch(
 export async function confirmPickupHandover(
   deps: FulfilmentDeps,
   actor: FulfilmentActor & { kind: 'user' },
-  input: { shipmentId: string; code: string; ip?: string | null },
+  input: {
+    shipmentId: string;
+    code: string;
+    ip?: string | null;
+    /** Pay at store: how the customer paid (required when something is due). */
+    payment?: { method: StorePaymentMethod; reference?: string | null } | null;
+  },
   opts: Opts = {},
 ): Promise<{ ok: true; orderNo: string } | CodeMiss> {
   const code = input.code.replace(/\D/g, '');
@@ -253,6 +283,48 @@ export async function confirmPickupHandover(
       if (!row) throw new DomainError('no_code', 'this pickup has no active code', 409);
       const outcome = await checkCode(fx, row, code, deps.pepper, input.ip ?? null);
       if (!outcome.ok) return miss(outcome);
+      const [due] = (await fx.tx.execute(
+        sql`select ${shipmentDue(sql`${locked.shipment.id}::uuid`)} as n`,
+      )) as unknown as { n: number }[];
+      const duePaise = Number(due?.n ?? 0);
+      if (duePaise > 0) {
+        const method = input.payment?.method;
+        if (!method || !(STORE_PAYMENT_METHODS as readonly string[]).includes(method))
+          throw new DomainError(
+            'payment_required',
+            'collect the payment (cash or UPI) before handing over',
+            422,
+            { collectPaise: duePaise },
+          );
+        const reference = input.payment?.reference?.trim().slice(0, 60) || null;
+        if (method === 'upi' && !reference)
+          throw new DomainError('payment_required', 'enter the UPI reference number', 422, {
+            collectPaise: duePaise,
+          });
+        await fx.tx.insert(schema.payments).values({
+          checkoutSessionId: locked.order.checkoutSessionId,
+          orderId: locked.order.id,
+          provider: 'store',
+          providerOrderId: locked.shipment.shipmentNo,
+          providerPaymentId: reference ? `store-upi-${reference}` : null,
+          status: 'captured',
+          amountPaise: duePaise,
+          method,
+          capturedAt: fx.now,
+          raw: { collectedBy: actor.user.userId, locationId: locked.shipment.locationId },
+        });
+        await fx.audit({
+          action: 'payment.collected_at_store',
+          entityType: 'order',
+          entityId: locked.order.id,
+          after: {
+            shipmentNo: locked.shipment.shipmentNo,
+            amountPaise: duePaise,
+            method,
+            reference,
+          },
+        });
+      }
       await consumeCode(fx, row);
       await transition(fx, locked, {
         to: 'delivered',

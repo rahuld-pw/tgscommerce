@@ -5,7 +5,14 @@ import { Button } from '@gk/ui';
 import { ReportTable } from '@/components/reports/report-table';
 import { t } from '@/lib/i18n';
 import { orNotFound, pageAdmin } from '@/server/admin-page';
-import { loadReport, REPORT_KINDS, readReportParams, reportQuery, UNDATED } from '@/server/reports';
+import {
+  loadReport,
+  REPORT_KINDS,
+  readReportParams,
+  reportQuery,
+  UNDATED,
+  WITH_LOCATION,
+} from '@/server/reports';
 
 const GROUPS = ['day', 'location', 'category', 'school'] as const;
 const input = 'rounded-md border border-ink-300 px-3 py-1.5';
@@ -26,7 +33,7 @@ export default async function ReportsPage({ searchParams }: PageProps<'/admin/re
     adminLocations(ctx),
   ]);
   const dated = !UNDATED.includes(p.kind);
-  const withLocation = ['sales', 'stock', 'dead'].includes(p.kind);
+  const withLocation = WITH_LOCATION.includes(p.kind);
   const tab = (kind: (typeof REPORT_KINDS)[number]) =>
     `/admin/reports?${reportQuery({ ...p, kind, locationId: null })}` as Route;
   return (
@@ -94,6 +101,19 @@ export default async function ReportsPage({ searchParams }: PageProps<'/admin/re
               min={1}
               max={730}
               defaultValue={p.days}
+              className={`${input} w-24`}
+            />
+          </label>
+        )}
+        {p.kind === 'forecast' && (
+          <label className="text-sm">
+            <span className="block text-ink-700">{t.reports.growth}</span>
+            <input
+              type="number"
+              name="growth"
+              min={-90}
+              max={500}
+              defaultValue={p.growth}
               className={`${input} w-24`}
             />
           </label>

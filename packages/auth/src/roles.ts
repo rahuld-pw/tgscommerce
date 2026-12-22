@@ -80,14 +80,28 @@ export function canActAtLocation(
 }
 
 /** Which panel areas the user can open. */
+/** Schools whose partner dashboard the user may see (D-132). */
+export function partnerSchoolIds(user: HasRoles | null | undefined): string[] {
+  if (!user) return [];
+  return [
+    ...new Set(
+      user.roles
+        .filter((r) => r.role === 'school_partner' && r.schoolId)
+        .map((r) => r.schoolId as string),
+    ),
+  ];
+}
+
 export function panelAccess(user: HasRoles | null | undefined): {
   admin: boolean;
   store: boolean;
   agent: boolean;
+  partner: boolean;
 } {
   return {
     admin: isAdmin(user),
     store: isAdmin(user) || staffLocationIds(user).length > 0,
     agent: isAdmin(user) || agentLocationIds(user).length > 0,
+    partner: isAdmin(user) || partnerSchoolIds(user).length > 0,
   };
 }

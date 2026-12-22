@@ -35,6 +35,8 @@ export function cartDto(v: CartView): z.infer<typeof cartSchema> {
       pickupLocationId: l.pickupLocationId,
       deselectedComponentIds: l.deselectedComponentIds,
       openBox: l.openBox,
+      personalised: l.personalised,
+      personalisation: l.personalisation,
       unitPricePaise: l.unitPricePaise,
       unitMrpPaise: l.unitMrpPaise,
       offerLabel: l.offerLabel,

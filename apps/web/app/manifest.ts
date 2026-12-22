@@ -1,10 +1,22 @@
 import type { MetadataRoute } from 'next';
 import { t } from '@/lib/i18n';
-import { siteBrand } from '@/server/brand';
+import { faviconUrl, savedBrand, siteBrand } from '@/server/brand';
 
 /** Web app manifest: makes the store installable as a PWA (D-107). */
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
-  const { name } = await siteBrand();
+  const [{ name }, saved] = await Promise.all([siteBrand(), savedBrand().catch(() => null)]);
+  // An uploaded PNG favicon (D-137) is offered first; the built-in sizes stay for installs.
+  const uploaded =
+    saved?.favicon?.type === 'image/png'
+      ? [
+          {
+            src: faviconUrl(saved.favicon.version),
+            sizes: 'any',
+            type: 'image/png',
+            purpose: 'any' as const,
+          },
+        ]
+      : [];
   return {
     id: '/',
     name,
@@ -18,6 +30,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     theme_color: '#ea7a12',
     categories: ['shopping', 'education'],
     icons: [
+      ...uploaded,
       { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
       { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },

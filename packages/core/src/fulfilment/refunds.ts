@@ -1,4 +1,5 @@
 import { type Database, schema, sql, writeAudit } from '@gk/db';
+import { reverseRefundPoints } from '../growth/loyalty';
 import { logger } from '@gk/logger';
 import { DomainError } from '../errors';
 import { enqueueNotices } from '../notifications/enqueue';
@@ -36,8 +37,17 @@ export async function createRefund(
 ): Promise<string | null> {
   if (r.amountPaise <= 0) return null;
   const createdBy = fx.actor.kind === 'user' ? fx.actor.user.userId : null;
-  if (r.order.paymentMode === 'cod') {
-    if (!opts.codCollected) return null;
+  if (r.order.paymentMode === 'cod' || r.order.paymentMode === 'pay_at_store') {
+    // Cash / UPI taken by us: pay back by hand, and only if it was collected.
+    const collected =
+      opts.codCollected ||
+      (r.order.paymentMode === 'pay_at_store' &&
+        (
+          (await fx.tx.execute(sql`
+            select 1 from ${schema.payments} where order_id = ${r.order.id}
+               and provider = 'store' and status = 'captured' limit 1`)) as unknown as unknown[]
+        ).length > 0);
+    if (!collected) return null;
     const [row] = await fx.tx
       .insert(schema.refunds)
       .values({
@@ -85,6 +95,7 @@ export async function createRefund(
 }
 
 async function auditRefund(fx: FxContext, id: string, r: NewRefund, method: string) {
+  await reverseRefundPoints(fx.tx, { id, orderId: r.order.id, amountPaise: r.amountPaise });
   await fx.audit({
     action: 'refund.create',
     entityType: 'refund',

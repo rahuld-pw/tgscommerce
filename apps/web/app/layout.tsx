@@ -6,7 +6,9 @@ import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { PopupHost } from '@/components/marketing/popup-host';
 import { t } from '@/lib/i18n';
-import { siteBrand } from '@/server/brand';
+import { faviconUrl, savedBrand, siteBrand } from '@/server/brand';
+import { env } from '@/server/env';
+import { siteSeo } from '@/server/seo';
 import './globals.css';
 
 const body = Noto_Sans({
@@ -21,16 +23,59 @@ const heading = Plus_Jakarta_Sans({
   display: 'swap',
 });
 
-/** Page titles use the shop name set at Admin → Site content (D-122). */
+/**
+ * Page titles use the shop name set at Admin → Site content (D-122); description, keywords,
+ * verification codes, indexing and the favicon come from the SEO settings there (D-137).
+ */
 export async function generateMetadata(): Promise<Metadata> {
-  const { name } = await siteBrand();
+  const [brand, saved, seo] = await Promise.all([
+    siteBrand(),
+    savedBrand().catch(() => null),
+    siteSeo(),
+  ]);
+  const { name } = brand;
+  const description = seo.description || t.app.tagline;
+  const favicon = saved?.favicon;
+  const shareImage = brand.logoUrl ?? '/icons/icon-512.png';
+  const verificationOther: Record<string, string> = {};
+  if (seo.bingVerification) verificationOther['msvalidate.01'] = seo.bingVerification;
   return {
+    metadataBase: new URL(env().APP_URL),
     title: { default: name, template: `%s · ${name}` },
-    description: t.app.tagline,
+    description,
+    keywords: seo.keywords
+      ? seo.keywords
+          .split(',')
+          .map((k) => k.trim())
+          .filter(Boolean)
+      : undefined,
     applicationName: name,
     appleWebApp: { capable: true, title: t.pwa.shortName, statusBarStyle: 'default' },
-    icons: { apple: '/icons/apple-touch-icon.png' },
+    icons: {
+      icon: favicon
+        ? [{ url: faviconUrl(favicon.version), type: favicon.type }]
+        : [{ url: '/icons/favicon.png', type: 'image/png' }],
+      shortcut: favicon ? faviconUrl(favicon.version) : '/icons/favicon.png',
+      apple:
+        favicon?.type === 'image/png' ? faviconUrl(favicon.version) : '/icons/apple-touch-icon.png',
+    },
     formatDetection: { telephone: false },
+    openGraph: {
+      type: 'website',
+      siteName: name,
+      locale: 'en_IN',
+      title: name,
+      description,
+      images: [{ url: shareImage }],
+    },
+    twitter: { card: 'summary', title: name, description, images: [shareImage] },
+    robots: seo.allowIndexing
+      ? { index: true, follow: true }
+      : { index: false, follow: false, googleBot: { index: false, follow: false } },
+    verification: {
+      google: seo.googleVerification || undefined,
+      other: Object.keys(verificationOther).length ? verificationOther : undefined,
+    },
   };
 }
 

@@ -73,6 +73,8 @@ export interface ListFilters {
   maxPricePaise?: number;
   mode?: 'pickup' | 'delivery';
   type?: 'standard' | 'kit';
+  /** Own-brand products only (D-130). */
+  ownBrand?: boolean;
   sort?: SortKey;
   page?: number;
   pageSize?: number;
@@ -91,6 +93,8 @@ export interface ProductCard {
   variantCount: number;
   /** The one SKU of a product without variants, for "Add" straight from a listing; else null. */
   quickAddSkuId: string | null;
+  /** Own brand / private label (D-130). */
+  ownBrand: boolean;
   badge: AvailabilityBadge | null;
   /** Live offer on that SKU (price after offer, label, end for a countdown). */
   offer: OfferBadge | null;
@@ -158,6 +162,7 @@ export async function listProducts(
       where pt.product_id = p.id and t.active and t.kind = ${kind} and t.slug = ${slug})`);
   }
   if (filters.type) conditions.push(sql`p.type = ${filters.type}`);
+  if (filters.ownBrand) conditions.push(sql`p.private_label`);
 
   // Which SKUs count: all active ones, or only those serviceable at the pincode (and mode).
   let skuFilter = sql`s.active`;
@@ -199,7 +204,7 @@ export async function listProducts(
         count(*)::int as variant_count, array_agg(s.id::text order by s.price_paise, s.sort) as sku_ids
       from skus s where ${skuFilter} group by s.product_id
     )
-    select p.id, p.slug, p.name, p.type, p.created_at, c.name as category_name,
+    select p.id, p.slug, p.name, p.type, p.created_at, p.private_label, c.name as category_name,
       (select storage_key from product_images i where i.product_id = p.id order by i.sort limit 1) as image_key,
       m.price_paise, m.mrp_paise, m.variant_count, m.sku_ids,
       (select count(*) from skus a where a.product_id = p.id and a.active)::int as active_skus
@@ -219,6 +224,7 @@ export async function listProducts(
     variant_count: number;
     sku_ids: string[];
     active_skus: number;
+    private_label: boolean;
   };
   const [rows, countRows] = await Promise.all([
     db.execute(
@@ -264,6 +270,7 @@ export async function listProducts(
       mrpPaise: r.mrp_paise,
       variantCount: r.variant_count,
       quickAddSkuId: r.type === 'standard' && r.active_skus === 1 ? r.sku_ids[0]! : null,
+      ownBrand: r.private_label,
       badge: badges.get(r.id) ?? null,
       offer: offers.has(r.sku_ids[0]!) ? toBadge(offers.get(r.sku_ids[0]!)!) : null,
     })),

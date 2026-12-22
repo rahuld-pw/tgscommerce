@@ -29,11 +29,14 @@ export interface CheckoutDeps {
   pepper: string;
 }
 
+/** prepaid (online), cod (cash on delivery), pay_at_store (cash or UPI at pickup, D-134). */
+export type PaymentMode = 'prepaid' | 'cod' | 'pay_at_store';
+
 export interface StartCheckoutInput {
   userId: string;
   /** Required when any line is delivered. */
   addressId?: string | null;
-  paymentMode?: 'prepaid' | 'cod';
+  paymentMode?: PaymentMode;
   /** Client-generated per attempt; retries return the same session. */
   idempotencyKey: string;
   /** Total the customer was shown; a different server total is refused with `price_changed`. */
@@ -47,7 +50,7 @@ export interface CheckoutState {
   status: (typeof schema.checkoutSessions.$inferSelect)['status'];
   totalPaise: number;
   expiresAt: string;
-  paymentMode: 'prepaid' | 'cod';
+  paymentMode: PaymentMode;
   payment: { provider: string; keyId: string; providerOrderId: string; amountPaise: number } | null;
   orderId: string | null;
   orderNo: string | null;
@@ -167,6 +170,7 @@ export async function startCheckout(
     shipmentKey: p.shipmentKey,
     sourceLocationId: p.sourceLocationId,
     deselectedComponentIds: byItem.get(p.lineId)!.deselectedComponentIds,
+    personalisation: byItem.get(p.lineId)!.personalisation ?? null,
   }));
   const plan: StoredPlan = {
     ...planned.plan,
@@ -215,6 +219,7 @@ export async function startCheckout(
           totalPaise: total,
         });
       if (paymentMode === 'cod') await assertCod(tx, quote, plan);
+      else if (paymentMode === 'pay_at_store') await assertPayAtStore(tx, quote, plan);
       else if (total > 0 && total < 100) throw invalid('order total is below the payment minimum');
 
       const [row] = await tx
@@ -288,7 +293,7 @@ export async function startCheckout(
   stockChanged(reservedSkus);
 
   // Nothing to collect online: place the order now.
-  if (paymentMode === 'cod' || session.totalPaise === 0) {
+  if (paymentMode !== 'prepaid' || session.totalPaise === 0) {
     const placed = await db.transaction(async (tx) => {
       const s = await lockSession(tx, sql`${schema.checkoutSessions.id} = ${session.id}`);
       const order = await placeOrder(tx, s!, { pepper: deps.pepper, actor, now });
@@ -347,6 +352,27 @@ async function assertCod(tx: Tx, quote: CartQuote, plan: StoredPlan) {
       {
         maxPaise: max,
       },
+    );
+}
+
+/** Pay at the store when collecting (D-134): admin switch, pickup-only orders, an amount cap. */
+async function assertPayAtStore(tx: Tx, quote: CartQuote, plan: StoredPlan) {
+  const enabled = await readSetting(tx, 'pay_at_store_enabled', false, isBool);
+  if (!enabled)
+    throw new DomainError('pay_at_store_unavailable', 'paying at the store is not available', 422);
+  if (!plan.shipments.length || plan.shipments.some((s) => s.mode !== 'pickup'))
+    throw new DomainError(
+      'pay_at_store_unavailable',
+      'paying at the store needs every item to be collected from a store',
+      422,
+    );
+  const max = await readSetting(tx, 'pay_at_store_max_paise', 500000, isNonNegativeInt);
+  if (quote.totals.totalPaise > max)
+    throw new DomainError(
+      'pay_at_store_unavailable',
+      'this order is above the pay-at-store limit',
+      422,
+      { maxPaise: max },
     );
 }
 

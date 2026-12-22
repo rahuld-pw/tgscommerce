@@ -2,10 +2,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { Route } from 'next';
 import { notFound } from 'next/navigation';
-import { DomainError, getSchoolPage, type SchoolPage } from '@gk/core';
+import { DomainError, getSchoolPage, publishedBooklists, type SchoolPage } from '@gk/core';
 import { gradeLabel, gradeSchema } from '@gk/validators';
 import { ProductCard } from '@/components/catalog/product-card';
-import { t } from '@/lib/i18n';
+import { BooklistCard } from '@/components/growth/booklist-card';
+import { format, t } from '@/lib/i18n';
 import { db } from '@/server/db';
 import { currentLocation } from '@/server/location';
 import { storage } from '@/server/services';
@@ -29,7 +30,16 @@ export async function generateMetadata({
   params,
 }: PageProps<'/schools/[slug]'>): Promise<Metadata> {
   const page = await load((await params).slug, null, null);
-  return { title: page.school.name };
+  const description = format(t.seo.schoolDescription, {
+    school: page.school.name,
+    city: page.school.city,
+  });
+  return {
+    title: page.school.name,
+    description,
+    alternates: { canonical: `/schools/${page.school.slug}` },
+    openGraph: { title: page.school.name, description, url: `/schools/${page.school.slug}` },
+  };
 }
 
 export default async function SchoolPageView({
@@ -41,6 +51,7 @@ export default async function SchoolPageView({
   const g = gradeSchema.safeParse(Number(typeof sp.grade === 'string' ? sp.grade : NaN));
   const loc = await currentLocation();
   const page = await load(slug, g.success ? g.data : null, loc?.pincode ?? null);
+  const lists = await publishedBooklists(db(), { schoolId: page.school.id });
   const s = storage();
   const img = (k: string | null) => (k ? s.publicUrl(k) : null);
   return (
@@ -52,6 +63,23 @@ export default async function SchoolPageView({
           {page.school.board ? ` · ${page.school.board}` : ''}
         </p>
       </div>
+      {lists.length > 0 && (
+        <section aria-labelledby="lists">
+          <h2 id="lists" className="mb-2 text-sm font-semibold">
+            {t.growth.booklists.shopTitle}
+          </h2>
+          <ul
+            className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6"
+            data-testid="school-booklists"
+          >
+            {lists.map((b) => (
+              <li key={b.id}>
+                <BooklistCard b={b} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <nav aria-label={t.catalog.selectClass}>
         <h2 className="mb-2 text-sm font-semibold">{t.catalog.selectClass}</h2>
         <ul className="flex flex-wrap gap-2">

@@ -23,6 +23,9 @@ export function ProductForm({
     isbn: string | null;
     edition: string | null;
     openBoxDefault: boolean;
+    privateLabel: boolean;
+    checkoutAddon: boolean;
+    personalised: boolean;
     grades: number[];
     schoolIds: string[];
     termIds: string[];
@@ -59,6 +62,9 @@ export function ProductForm({
         label="Open-box delivery by default"
         defaultChecked={p?.openBoxDefault}
       />
+      <Check name="privateLabel" label={B.privateLabel} defaultChecked={p?.privateLabel} />
+      <Check name="checkoutAddon" label={B.checkoutAddon} defaultChecked={p?.checkoutAddon} />
+      <Check name="personalised" label={B.personalised} defaultChecked={p?.personalised} />
     </>
   );
 }

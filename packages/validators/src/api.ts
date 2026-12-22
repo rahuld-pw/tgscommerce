@@ -140,6 +140,8 @@ export const productCardSchema = z
     variantCount: z.number().int(),
     /** The one SKU of a product without variants (add straight from a listing); else null. */
     quickAddSkuId: z.string().nullable(),
+    /** Own brand / private label (D-130). */
+    ownBrand: z.boolean(),
     badge: availabilityBadgeSchema.nullable(),
     offer: offerBadgeSchema.nullable(),
   })
@@ -409,6 +411,9 @@ export const cartLineSchema = z
     pickupLocationId: z.string().nullable(),
     deselectedComponentIds: z.array(z.string()),
     openBox: z.boolean().nullable(),
+    /** Takes a name for labels (D-130); `personalisation` is the text the shopper gave. */
+    personalised: z.boolean(),
+    personalisation: z.string().nullable(),
     unitPricePaise: int.nullable(),
     unitMrpPaise: int.nullable(),
     offerLabel: z.string().nullable(),
@@ -528,7 +533,7 @@ export const checkoutStateSchema = z
     status: z.enum(['open', 'payment_pending', 'paid', 'expired', 'failed']),
     totalPaise: int,
     expiresAt: z.string(),
-    paymentMode: z.enum(['prepaid', 'cod']),
+    paymentMode: z.enum(['prepaid', 'cod', 'pay_at_store']),
     payment: z
       .object({
         provider: z.string(),
@@ -607,7 +612,7 @@ export const orderDetailSchema = orderSummarySchema
     couponDiscountPaise: int,
     shippingPaise: int,
     taxPaise: int,
-    paymentMode: z.enum(['prepaid', 'cod']),
+    paymentMode: z.enum(['prepaid', 'cod', 'pay_at_store']),
     paymentStatus: z.string().nullable(),
     couponCode: z.string().nullable(),
     address: z

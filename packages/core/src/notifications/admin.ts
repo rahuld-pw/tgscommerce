@@ -15,6 +15,8 @@ export const TEMPLATE_VARIABLES = [
   'code',
   'link',
   'message',
+  'title',
+  'points',
 ] as const;
 
 export const OUTBOX_STATUSES = ['queued', 'sent', 'failed', 'skipped'] as const;

@@ -3,13 +3,20 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import QRCode from 'qrcode';
-import { deliveryQrPayload, DomainError, getMyOrder, type OrderDetail } from '@gk/core';
+import {
+  deliveryQrPayload,
+  DomainError,
+  getMyOrder,
+  type OrderDetail,
+  pickupSlots,
+} from '@gk/core';
 import { Badge, Card } from '@gk/ui';
 import { formatInr, shortDate } from '@/lib/catalog-format';
 import { format, t } from '@/lib/i18n';
 import { etaRange, pickupQrPayload, placedText } from '@/lib/order-format';
 import { OrderActions } from '@/components/fulfilment/order-actions';
 import { PushToggle } from '@/components/pwa/push-toggle';
+import { SlotPicker } from '@/components/growth/slot-picker';
 import { dateTime } from '@/lib/inventory-format';
 import { requireUser } from '@/server/auth';
 import { db } from '@/server/db';
@@ -38,6 +45,14 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
     else if (s.deliveryOtp) qr.set(s.id, await svg(deliveryQrPayload(s.shipmentNo, s.deliveryOtp)));
   }
   const itemById = new Map(order.items.map((i) => [i.id, i]));
+  // Pickup times (D-129), only where the store offers them.
+  const slots = new Map(
+    await Promise.all(
+      order.shipmentDetails
+        .filter((s) => s.mode === 'pickup')
+        .map(async (s) => [s.id, await pickupSlots(db(), user.userId, s.id)] as const),
+    ),
+  );
   // Opened from the mobile app through a handoff (D-085): offer the way back.
   const fromApp = (await cookies()).get('gk_app')?.value === '1';
 
@@ -93,6 +108,9 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
                 {format(t.orders.storeHours, { address: s.location.address })}
               </span>
             </p>
+          )}
+          {slots.get(s.id)?.enabled && (
+            <SlotPicker plan={slots.get(s.id)!} shipmentId={s.id} orderNo={order.orderNo} />
           )}
           {s.pickupCode && (
             <div className="flex flex-wrap items-center gap-4 rounded-md border border-brand-600 bg-brand-50 p-3">

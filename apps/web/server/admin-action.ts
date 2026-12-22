@@ -40,7 +40,19 @@ async function runPanelAction(
     for (const p of revalidate) revalidatePath(p, 'layout');
     return { ok: true, message, at: Date.now() };
   } catch (e) {
-    if (e instanceof DomainError) return { ok: false, message: e.message, at: Date.now() };
+    if (e instanceof DomainError) {
+      // Row-level problems (CSV imports) travel in `details.errors`.
+      const d = e.details as { errors?: unknown } | undefined;
+      const errors = Array.isArray(d?.errors)
+        ? d.errors.filter((x): x is string => typeof x === 'string')
+        : undefined;
+      return {
+        ok: false,
+        message: e.message,
+        ...(errors?.length ? { errors } : {}),
+        at: Date.now(),
+      };
+    }
     if (e instanceof z.ZodError)
       return {
         ok: false,

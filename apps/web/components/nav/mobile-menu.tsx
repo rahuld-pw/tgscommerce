@@ -186,6 +186,14 @@ export function MobileMenu({
                 <span className="flex-1">{t.nav.schoolKits}</span>
                 <ChevronRightIcon className="size-5" />
               </Link>
+              <Link
+                href="/booklists"
+                className="mt-2 flex items-center gap-3 rounded-2xl bg-gradient-to-r from-brand-500 to-brand-700 px-4 py-4 font-semibold text-white shadow-lift"
+              >
+                <SchoolIcon className="size-6" />
+                <span className="flex-1">{t.growth.booklists.shopTitle}</span>
+                <ChevronRightIcon className="size-5" />
+              </Link>
 
               <p className="mt-6 px-3 pb-2 text-xs font-bold tracking-[0.12em] text-ink-500 uppercase">
                 {t.nav.yourAccount}

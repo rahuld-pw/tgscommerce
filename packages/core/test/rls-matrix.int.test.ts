@@ -14,6 +14,8 @@ import { db, handle, loc, setStock, sku, WED_10AM } from './helpers';
 const CLASSES = {
   /** Catalogue and store directory: anyone may read (active rows). */
   public: [
+    'booklists',
+    'booklist_items',
     'catalog_terms',
     'categories',
     'kit_components',
@@ -44,7 +46,11 @@ const CLASSES = {
     'auth_sessions',
     'checkout_sessions',
     'coupon_redemptions',
+    'loyalty_ledger',
     'notifications',
+    'preorders',
+    'preorder_items',
+    'referrals',
     'profiles',
     'user_roles',
   ],
@@ -84,6 +90,7 @@ const CLASSES = {
     'coupons',
     'invoice_sequences',
     'notification_templates',
+    'refill_reminders',
     'settings',
     'sku_location_costs',
     'stock_reservations',
@@ -313,14 +320,13 @@ describe('RLS reads', () => {
       const out: Record<string, number> = {};
       for (const t of tablesIn('order', 'store', 'admin', 'internal')) out[t] = await count(tx, t);
       for (const t of tablesIn('own', 'ownRead')) {
-        const col = t === 'profiles' ? 'id' : t === 'cart_items' ? null : 'user_id';
-        out[t] = col
-          ? await count(tx, t, sql`${sql.identifier(col)} <> ${o.stranger}`)
-          : await count(
-              tx,
-              t,
-              sql`cart_id not in (select id from carts where user_id = ${o.stranger})`,
-            );
+        const col = t === 'profiles' ? 'id' : 'user_id';
+        const others: Record<string, ReturnType<typeof sql>> = {
+          cart_items: sql`cart_id not in (select id from carts where user_id = ${o.stranger})`,
+          preorder_items: sql`preorder_id not in (select id from preorders where user_id = ${o.stranger})`,
+          referrals: sql`referrer_id <> ${o.stranger} and referee_id <> ${o.stranger}`,
+        };
+        out[t] = await count(tx, t, others[t] ?? sql`${sql.identifier(col)} <> ${o.stranger}`);
       }
       return out;
     });

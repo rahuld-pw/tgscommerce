@@ -4,7 +4,7 @@ import { type Database, eq, schema, sql } from '@gk/db';
 import { NOTIFICATION_TEMPLATES } from '@gk/i18n';
 import { logger } from '@gk/logger';
 import type { AppRole } from '@gk/validators';
-import { catalogTerms, categories, kits, products } from './data/catalog';
+import { catalogTerms, categories, GROWTH_PRODUCTS, kits, products } from './data/catalog';
 import { locations, pickupHours, pincodes } from './data/geography';
 import { sid } from './ids';
 
@@ -209,6 +209,9 @@ export async function seed({
       hsnCode: p.hsn,
       gstRateBp: p.gstBp,
       openBoxDefault: p.openBoxDefault ?? false,
+      privateLabel: p.privateLabel ?? false,
+      checkoutAddon: p.checkoutAddon ?? false,
+      personalised: p.personalised ?? false,
     };
     await db
       .insert(schema.products)
@@ -476,6 +479,7 @@ export async function seed({
         notes: 'Seed opening balance',
       });
       for (const p of products) {
+        if (GROWTH_PRODUCTS.has(p.key)) continue;
         for (const s of p.skus) {
           const skuId = skuIdByKey.get(s.key)!;
           let qty =
@@ -573,6 +577,58 @@ export async function seed({
         });
       });
     }
+  }
+
+  // Own brand and add-on services (D-130): one receipt per location, first run only.
+  for (const loc of locations) {
+    const receiptId = sid(`receipt:growth:${loc.key}`);
+    const exists = await db.query.purchaseReceipts.findFirst({
+      where: eq(schema.purchaseReceipts.id, receiptId),
+    });
+    if (exists) continue;
+    const locationId = sid(loc.key);
+    await db.transaction(async (tx) => {
+      await tx.insert(schema.purchaseReceipts).values({
+        id: receiptId,
+        locationId,
+        supplierName: 'Opening stock',
+        invoiceNo: `OPEN-GROWTH-${loc.code}`,
+        receivedBy: adminId,
+        notes: 'Seed own-brand and add-on stock',
+      });
+      for (const p of products.filter((x) => GROWTH_PRODUCTS.has(x.key))) {
+        for (const s of p.skus) {
+          const skuId = skuIdByKey.get(s.key)!;
+          const qty = loc.type === 'central_warehouse' ? 400 : 120;
+          await tx.insert(schema.purchaseReceiptItems).values({
+            receiptId,
+            skuId,
+            quantity: qty,
+            unitCostPaise: Math.round(skuPriceByKey.get(s.key)! * 0.45),
+          });
+          await tx
+            .insert(schema.inventoryLevels)
+            .values({ skuId, locationId, onHand: qty, reorderLevel: 20 })
+            .onConflictDoUpdate({
+              target: [schema.inventoryLevels.skuId, schema.inventoryLevels.locationId],
+              set: {
+                onHand: sql`${schema.inventoryLevels.onHand} + ${qty}`,
+                version: sql`${schema.inventoryLevels.version} + 1`,
+              },
+            });
+          await tx.insert(schema.inventoryMovements).values({
+            skuId,
+            locationId,
+            type: 'receipt',
+            qtyOnHandDelta: qty,
+            refType: 'receipt',
+            refId: receiptId,
+            actorType: 'system',
+            reason: 'opening stock',
+          });
+        }
+      }
+    });
   }
 
   // Pre-assemble 10 Class 8 kits at Mysuru (consumes component stock).
@@ -856,6 +912,93 @@ export async function seed({
     .onConflictDoNothing();
   say('marketing seeded');
 
+  // ---------- Booklists, pickup times (D-128, D-129) ----------
+  const lists: {
+    key: string;
+    school: string;
+    grade: number;
+    title: string;
+    preorder: boolean;
+    earlyBird?: { bp: number; until: string };
+    items: { sku: string; qty: number; optional?: boolean; note?: string }[];
+  }[] = [
+    {
+      key: 'blr-north-1',
+      school: 'school-blr-north',
+      grade: 1,
+      title: 'Class 1 booklist 2027-28',
+      preorder: true,
+      earlyBird: { bp: 500, until: '2027-03-31' },
+      items: [
+        { sku: 'book-mathematics-1', qty: 1 },
+        { sku: 'book-english-1', qty: 1 },
+        { sku: 'book-science-1', qty: 1 },
+        { sku: 'book-hindi-1', qty: 1 },
+        { sku: 'notebook-unruled-96', qty: 4 },
+        { sku: 'crayons-24', qty: 1 },
+        { sku: 'pencils-hb', qty: 2 },
+        { sku: 'eraser', qty: 1, optional: true },
+        { sku: 'name-labels-40', qty: 1, optional: true, note: 'Printed with the child’s name' },
+        { sku: 'covering-1', qty: 4, optional: true, note: 'One per textbook' },
+      ],
+    },
+    {
+      key: 'blr-south-5',
+      school: 'school-blr-south',
+      grade: 5,
+      title: 'Class 5 booklist 2027-28',
+      preorder: true,
+      items: [
+        { sku: 'book-mathematics-5', qty: 1 },
+        { sku: 'book-english-5', qty: 1 },
+        { sku: 'book-science-5', qty: 1 },
+        { sku: 'book-hindi-5', qty: 1 },
+        { sku: 'notebook-gk-long-6', qty: 1 },
+        { sku: 'geometry-box', qty: 1 },
+        { sku: 'pens-blue', qty: 1 },
+        { sku: 'atlas', qty: 1, optional: true },
+      ],
+    },
+  ];
+  for (const l of lists) {
+    const booklistId = sid(`booklist:${l.key}`);
+    await db
+      .insert(schema.booklists)
+      .values({
+        id: booklistId,
+        schoolId: sid(l.school),
+        grade: l.grade,
+        academicYear: '2027-28',
+        title: l.title,
+        status: 'published',
+        preorderOpen: l.preorder,
+        earlyBirdBp: l.earlyBird?.bp ?? null,
+        earlyBirdUntil: l.earlyBird ? istMidnight(l.earlyBird.until) : null,
+        notes: 'Example list. Edit it at Admin → Booklists or upload the school’s CSV.',
+      })
+      .onConflictDoNothing();
+    for (const [i, it] of l.items.entries()) {
+      const skuId = skuIdByKey.get(it.sku);
+      if (!skuId) continue;
+      await db
+        .insert(schema.booklistItems)
+        .values({
+          booklistId,
+          skuId,
+          quantity: it.qty,
+          optional: it.optional ?? false,
+          sort: i,
+          note: it.note ?? null,
+        })
+        .onConflictDoNothing();
+    }
+  }
+  // 15-minute pickup slots, 12 families each, at the Bengaluru North store (only if unset).
+  await db.execute(sql`update locations set pickup_slot_minutes = 15, pickup_slot_capacity = 12,
+      daily_pack_target = 150
+    where id = ${sid('store-blr-north')} and pickup_slot_minutes is null`);
+  say('booklists + pickup slots seeded');
+
   // ---------- Settings / feature flags ----------
   const settings: [string, unknown, string][] = [
     ['reservation_ttl_minutes', 15, 'Minutes a payment-pending reservation holds stock'],
@@ -870,6 +1013,15 @@ export async function seed({
     ['delivery_otp_ttl_minutes', 240, 'Delivery OTP validity'],
     ['return_window_days', 7, 'Days after delivery a customer may request a return'],
     ['consolidation_transfer_days', 2, 'Days a ship-together transfer adds to the delivery ETA'],
+    // Growth features (D-131, D-134): admins change these at Admin → Shop settings.
+    ['pay_at_store_enabled', true, 'Allow "pay at store" for pickup-only orders (D-134)'],
+    ['pay_at_store_max_paise', 500000, 'Largest order that may be paid at the store'],
+    ['loyalty_enabled', true, 'Loyalty points on delivered orders (D-131)'],
+    ['loyalty_earn_bp', 100, 'Points earned per ₹100, in basis points of the order value'],
+    ['loyalty_point_paise', 100, 'Value of one point in paise'],
+    ['loyalty_min_redeem', 100, 'Fewest points that can be turned into a coupon'],
+    ['referral_referrer_points', 100, 'Points for the parent who shared the invite'],
+    ['referral_referee_points', 50, 'Points for the new family on its first delivered order'],
   ];
   for (const [key, value, description] of settings) {
     await db

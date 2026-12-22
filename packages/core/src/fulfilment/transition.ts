@@ -1,5 +1,6 @@
 import { schema, sql } from '@gk/db';
 import { DomainError, forbidden, notFound } from '../errors';
+import { awardOrderPoints } from '../growth/loyalty';
 import { enqueueNotices } from '../notifications/enqueue';
 import { applyMoves, type Move } from '../inventory/ledger';
 import { uuidArray } from '../sql';
@@ -430,6 +431,7 @@ export async function refreshOrderStatus(fx: FxContext, order: OrderRow): Promis
       after: { status },
     });
     order.status = status;
+    if (status === 'delivered') await awardOrderPoints(fx.tx, order);
   }
   return status;
 }

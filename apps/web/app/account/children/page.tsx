@@ -1,0 +1,147 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import type { Route } from 'next';
+import { listChildren, listSchools, publishedBooklists } from '@gk/core';
+import { Card, CardTitle } from '@gk/ui';
+import { gradeLabel } from '@gk/validators';
+import { removeChildAction, saveChildAction } from '@/app/actions/growth';
+import { InlineForm } from '@/components/account/inline-form';
+import { t } from '@/lib/i18n';
+import { requireUser } from '@/server/auth';
+import { db } from '@/server/db';
+
+const C = t.growth.children;
+const GRADES = Array.from({ length: 15 }, (_, i) => i - 2);
+const input = 'h-10 w-full rounded-xl border border-ink-300 px-3 text-sm';
+
+export const metadata: Metadata = { title: C.title, robots: { index: false } };
+
+function ChildFields({
+  child,
+  schools,
+}: {
+  child?: {
+    id: string;
+    name: string;
+    schoolId: string | null;
+    grade: number | null;
+    section: string | null;
+  };
+  schools: { id: string; name: string; city: string }[];
+}) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {child && <input type="hidden" name="id" value={child.id} />}
+      <label className="text-sm sm:col-span-2">
+        <span className="mb-1 block font-medium">{C.name}</span>
+        <input name="name" required maxLength={60} defaultValue={child?.name} className={input} />
+      </label>
+      <label className="text-sm sm:col-span-2">
+        <span className="mb-1 block font-medium">{C.school}</span>
+        <select name="schoolId" defaultValue={child?.schoolId ?? ''} className={input}>
+          <option value="">{C.noSchool}</option>
+          {schools.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name} ({s.city})
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="text-sm">
+        <span className="mb-1 block font-medium">{C.grade}</span>
+        <select
+          name="grade"
+          defaultValue={
+            child?.grade === null || child?.grade === undefined ? '' : String(child.grade)
+          }
+          className={input}
+        >
+          <option value="">—</option>
+          {GRADES.map((g) => (
+            <option key={g} value={g}>
+              {gradeLabel(g)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="text-sm">
+        <span className="mb-1 block font-medium">{C.section}</span>
+        <input name="section" maxLength={4} defaultValue={child?.section ?? ''} className={input} />
+      </label>
+    </div>
+  );
+}
+
+/** Family account (D-135): children with school, class and section. */
+export default async function ChildrenPage() {
+  const user = await requireUser('/account/children');
+  const [kids, schools, lists] = await Promise.all([
+    listChildren(db(), user.userId),
+    listSchools(db()),
+    publishedBooklists(db()),
+  ]);
+  return (
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <section className="min-w-0 space-y-3">
+        <div>
+          <h1 className="text-2xl font-semibold">{C.title}</h1>
+          <p className="mt-1 text-sm text-ink-500">{C.intro}</p>
+        </div>
+        {kids.length === 0 && (
+          <Card>
+            <p className="text-sm text-ink-500">{C.empty}</p>
+          </Card>
+        )}
+        {kids.map((k) => {
+          const list = lists.find((b) => b.schoolId === k.schoolId && b.grade === k.grade);
+          return (
+            <Card key={k.id} className="space-y-3" data-testid="child-card">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex size-11 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-indigo-600 font-display text-lg font-bold text-white">
+                    {k.name.slice(0, 1).toUpperCase()}
+                  </span>
+                  <span>
+                    <span className="block font-semibold">{k.name}</span>
+                    <span className="block text-xs text-ink-500">
+                      {[k.schoolName, k.grade !== null ? gradeLabel(k.grade) : null, k.section]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  </span>
+                </div>
+                {list && (
+                  <Link
+                    href={`/booklists/${list.id}` as Route}
+                    className="rounded-full bg-brand-50 px-3 py-1 text-sm font-medium text-brand-700 hover:bg-brand-100"
+                  >
+                    {C.booklist} →
+                  </Link>
+                )}
+              </div>
+              <details>
+                <summary className="cursor-pointer text-sm text-brand-700">{t.admin.edit}</summary>
+                <div className="mt-3 space-y-3">
+                  <InlineForm action={saveChildAction} submitLabel={C.save}>
+                    <ChildFields child={k} schools={schools} />
+                  </InlineForm>
+                  <InlineForm
+                    action={removeChildAction.bind(null, k.id)}
+                    submitLabel={C.remove}
+                    variant="secondary"
+                  />
+                </div>
+              </details>
+            </Card>
+          );
+        })}
+      </section>
+      <Card className="h-fit">
+        <CardTitle className="mb-3">{C.add}</CardTitle>
+        <InlineForm action={saveChildAction} submitLabel={C.save} testId="add-child">
+          <ChildFields schools={schools} />
+        </InlineForm>
+      </Card>
+    </div>
+  );
+}

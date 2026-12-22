@@ -15,7 +15,15 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: PageProps<'/c/[slug]'>): Promise<Metadata> {
   const cat = await getCategoryBySlug(db(), (await params).slug);
-  return { title: cat?.name ?? 'Category' };
+  if (!cat) return { title: 'Category', robots: { index: false } };
+  const description = format(t.seo.categoryDescription, { name: cat.name });
+  return {
+    title: cat.name,
+    description,
+    // Filtered and paged views point at the plain category page.
+    alternates: { canonical: `/c/${cat.slug}` },
+    openGraph: { title: cat.name, description, url: `/c/${cat.slug}` },
+  };
 }
 
 export default async function CategoryPage({ params, searchParams }: PageProps<'/c/[slug]'>) {

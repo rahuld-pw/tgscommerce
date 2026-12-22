@@ -20,7 +20,9 @@ export default async function StaffLoginPage({ searchParams }: PageProps<'/staff
       ? '/store'
       : access?.agent
         ? '/agent'
-        : null;
+        : access?.partner
+          ? '/partner'
+          : null;
   const asked =
     typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') ? next : null;
   // Signed-in staff go straight on; a signed-in shopper can still sign in here as staff.

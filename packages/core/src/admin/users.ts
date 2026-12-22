@@ -26,6 +26,9 @@ export interface UserRoleView {
   locationCode: string | null;
   locationName: string | null;
   locationType: 'central_warehouse' | 'school_store' | null;
+  /** School partners only (D-132). */
+  schoolId: string | null;
+  schoolName: string | null;
   createdAt: string;
 }
 
@@ -62,12 +65,16 @@ async function rolesOf(ctx: AdminContext, userIds: string[]): Promise<Map<string
       code: string | null;
       name: string | null;
       type: 'central_warehouse' | 'school_store' | null;
+      school_id: string | null;
+      school_name: string | null;
       created_at: string;
     }>(sql`
-      select r.id, r.user_id, r.role, r.location_id, l.code, l.name, l.type, r.created_at
+      select r.id, r.user_id, r.role, r.location_id, l.code, l.name, l.type,
+             r.school_id, s.name as school_name, r.created_at
       from user_roles r left join locations l on l.id = r.location_id
+      left join schools s on s.id = r.school_id
       where r.user_id = any(${uuidArray(userIds)}) and r.role <> 'customer'
-      order by array_position(array['super_admin','central_admin','store_manager','store_staff','delivery_agent']::app_role[], r.role), l.name
+      order by array_position(array['super_admin','central_admin','store_manager','store_staff','delivery_agent','school_partner']::app_role[], r.role), l.name
     `),
   );
   for (const r of rows) {
@@ -79,6 +86,8 @@ async function rolesOf(ctx: AdminContext, userIds: string[]): Promise<Map<string
       locationCode: r.code,
       locationName: r.name,
       locationType: r.type,
+      schoolId: r.school_id,
+      schoolName: r.school_name,
       createdAt: new Date(r.created_at).toISOString(),
     });
     out.set(r.user_id, list);
@@ -326,6 +335,12 @@ export async function grantRole(ctx: AdminContext, input: RoleGrantInput): Promi
       if (!loc.active) throw invalid('that location is not active');
       locationCode = loc.code;
     }
+    let schoolName: string | null = null;
+    if (v.schoolId) {
+      const school = await tx.query.schools.findFirst({ where: eq(schema.schools.id, v.schoolId) });
+      if (!school) throw notFound('school');
+      schoolName = school.name;
+    }
     const dupe = await tx.query.userRoles.findFirst({
       where: and(
         eq(schema.userRoles.userId, v.userId),
@@ -333,6 +348,9 @@ export async function grantRole(ctx: AdminContext, input: RoleGrantInput): Promi
         v.locationId
           ? eq(schema.userRoles.locationId, v.locationId)
           : sql`${schema.userRoles.locationId} is null`,
+        v.schoolId
+          ? eq(schema.userRoles.schoolId, v.schoolId)
+          : sql`${schema.userRoles.schoolId} is null`,
       ),
     });
     if (dupe) throw conflict('this person already has that role there');
@@ -342,6 +360,7 @@ export async function grantRole(ctx: AdminContext, input: RoleGrantInput): Promi
         userId: v.userId,
         role: v.role,
         locationId: v.locationId ?? null,
+        schoolId: v.schoolId ?? null,
         grantedBy: ctx.actor.userId,
       })
       .returning({ id: schema.userRoles.id });
@@ -349,7 +368,7 @@ export async function grantRole(ctx: AdminContext, input: RoleGrantInput): Promi
       action: 'staff.role_granted',
       entityType: 'user',
       entityId: v.userId,
-      after: { role: v.role, locationCode, via: 'admin' },
+      after: { role: v.role, locationCode, schoolName, via: 'admin' },
     });
     return row!.id;
   });

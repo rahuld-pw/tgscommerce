@@ -225,6 +225,7 @@ export async function findCoupon(db: Executor, code: string): Promise<Coupon | n
     stackableWithOffers: c.stackableWithOffers,
     allowedSchoolIds: c.allowedSchoolIds,
     allowedSegments: c.allowedSegments,
+    ownerUserId: c.ownerUserId,
     active: c.active,
     scopes: scopes.map(scopeOf),
   };

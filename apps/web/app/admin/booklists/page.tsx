@@ -1,0 +1,77 @@
+import Link from 'next/link';
+import type { Route } from 'next';
+import { adminBooklists, adminSchools } from '@gk/core';
+import { Badge, Card, CardTitle } from '@gk/ui';
+import { gradeLabel } from '@gk/validators';
+import { saveBooklistAction } from '@/app/admin/growth-actions';
+import { AdminForm } from '@/components/admin/admin-form';
+import { BooklistFields } from '@/components/admin/booklist-form';
+import { format, t } from '@/lib/i18n';
+import { pageAdmin } from '@/server/admin-page';
+
+const B = t.growth.booklists;
+const TONE = { draft: 'neutral', published: 'success', closed: 'warning' } as const;
+
+/** School booklists and pre-orders (D-128). */
+export default async function BooklistsAdminPage() {
+  const { ctx } = await pageAdmin();
+  const [lists, schools] = await Promise.all([adminBooklists(ctx), adminSchools(ctx)]);
+  const options = schools
+    .filter((s) => s.active)
+    .map((s) => ({ value: s.id, label: `${s.name} (${s.city})` }));
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold">{B.title}</h1>
+        <p className="mt-1 max-w-3xl text-sm text-ink-500">{B.intro}</p>
+      </div>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
+        <section aria-label={B.title} className="min-w-0">
+          {lists.length === 0 ? (
+            <Card>
+              <p className="text-sm text-ink-500">{B.none}</p>
+            </Card>
+          ) : (
+            <ul className="grid gap-3 sm:grid-cols-2" data-testid="booklists">
+              {lists.map((b) => (
+                <li key={b.id}>
+                  <Link
+                    href={`/admin/booklists/${b.id}` as Route}
+                    className="group block h-full rounded-2xl border border-ink-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-medium uppercase tracking-wide text-ink-500">
+                          {b.schoolName}
+                        </p>
+                        <p className="mt-0.5 font-semibold group-hover:text-brand-700">{b.title}</p>
+                      </div>
+                      <Badge tone={TONE[b.status]}>{B.statuses[b.status]}</Badge>
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-500">
+                      <span>{gradeLabel(b.grade)}</span>
+                      <span>{b.academicYear}</span>
+                      <span>{format(B.itemsCount, { n: b.itemCount })}</span>
+                      {b.openPreorders > 0 && (
+                        <span className="font-medium text-brand-700">
+                          {format(B.preordersCount, { n: b.openPreorders })}
+                        </span>
+                      )}
+                      {b.earlyBirdBp && <span>−{b.earlyBirdBp / 100}%</span>}
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <Card>
+          <CardTitle className="mb-4">{B.new}</CardTitle>
+          <AdminForm action={saveBooklistAction}>
+            <BooklistFields schools={options} />
+          </AdminForm>
+        </Card>
+      </div>
+    </div>
+  );
+}

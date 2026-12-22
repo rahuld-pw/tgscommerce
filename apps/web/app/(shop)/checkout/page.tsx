@@ -1,7 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import type { Metadata, Route } from 'next';
 import Link from 'next/link';
-import { isBool, listAddresses, readSetting, reservationTtlMinutes, viewCart } from '@gk/core';
+import {
+  isBool,
+  isNonNegativeInt,
+  listAddresses,
+  readSetting,
+  reservationTtlMinutes,
+  viewCart,
+} from '@gk/core';
 import { Card } from '@gk/ui';
 import { AddressForm, PlaceOrderForm } from '@/components/cart/checkout-forms';
 import { FulfilmentSwitch } from '@/components/cart/fulfilment-switch';
@@ -13,7 +20,7 @@ import { requireUser } from '@/server/auth';
 import { db } from '@/server/db';
 import { currentLocation } from '@/server/location';
 
-export const metadata: Metadata = { title: 'Checkout' };
+export const metadata: Metadata = { title: 'Checkout', robots: { index: false } };
 export const dynamic = 'force-dynamic';
 
 export default async function CheckoutPage({ searchParams }: PageProps<'/checkout'>) {
@@ -39,8 +46,10 @@ export default async function CheckoutPage({ searchParams }: PageProps<'/checkou
   // Price and plan for where it is going: the address pincode, else the shopper's location.
   const pincode = address?.pincode ?? loc?.pincode ?? preview.pincode;
   const view = await viewCart(db(), { userId: user.userId }, { pincode, userId: user.userId });
-  const [codEnabled, ttl] = await Promise.all([
+  const [codEnabled, payAtStore, payAtStoreMax, ttl] = await Promise.all([
     readSetting(db(), 'cod_enabled', false, isBool),
+    readSetting(db(), 'pay_at_store_enabled', false, isBool),
+    readSetting(db(), 'pay_at_store_max_paise', 500_000, isNonNegativeInt),
     reservationTtlMinutes(db()),
   ]);
   const total = view.quote?.totals.totalPaise ?? 0;
@@ -134,6 +143,8 @@ export default async function CheckoutPage({ searchParams }: PageProps<'/checkou
             addressId={address?.id ?? null}
             expectedTotalPaise={total}
             codAvailable={codEnabled && needsAddress}
+            payAtStoreAvailable={payAtStore && !needsAddress && total > 0 && total <= payAtStoreMax}
+            labelPayAtStore={format(t.checkout.placeOrderStore, { amount: formatInr(total) })}
             labelPrepaid={format(t.checkout.placeOrder, { amount: formatInr(total) })}
             labelCod={format(t.checkout.placeOrderCod, { amount: formatInr(total) })}
             disabled={!ready}

@@ -359,5 +359,6 @@ export async function couponUsage(
     isFirstOrder: signedIn && r.first,
     schoolIds: signedIn ? r.schools : [],
     segments,
+    userId,
   };
 }

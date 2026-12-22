@@ -54,7 +54,7 @@ export const fulfilmentRowSchema = z
     collectBy: z.string().nullable(),
     rescheduledFor: z.string().nullable(),
     openBox: z.boolean(),
-    paymentMode: z.enum(['prepaid', 'cod']),
+    paymentMode: z.enum(['prepaid', 'cod', 'pay_at_store']),
     version: int,
   })
   .meta({ id: 'FulfilmentRow' });
@@ -163,7 +163,11 @@ export const pickupMatchSchema = z
     shipmentNo: z.string(),
     orderNo: z.string(),
     customerName: z.string().nullable(),
-    items: z.array(z.object({ name: z.string(), quantity: int })),
+    items: z.array(
+      z.object({ name: z.string(), quantity: int, personalisation: z.string().nullable() }),
+    ),
+    /** Pay at store (D-134): amount to collect before handover; 0 when nothing is due. */
+    collectPaise: int,
   })
   .meta({ id: 'PickupMatch' });
 

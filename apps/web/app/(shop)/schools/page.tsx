@@ -6,7 +6,11 @@ import { t } from '@/lib/i18n';
 import { db } from '@/server/db';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: 'Schools' };
+export const metadata: Metadata = {
+  title: 'Schools',
+  description: t.seo.schoolsDescription,
+  alternates: { canonical: '/schools' },
+};
 
 export default async function SchoolsPage() {
   const schools = await listSchools(db());

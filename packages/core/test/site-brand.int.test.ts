@@ -6,6 +6,7 @@ import {
   getSiteBrand,
   SITE_BRAND_KEY,
   saveSiteBrand,
+  sitemapEntries,
 } from '../src';
 import { actor, db } from './helpers';
 
@@ -81,5 +82,71 @@ describe('shop name and logo', () => {
     await rejects(saveSiteBrand(central, { shopName: 'x', showName: true, logo: big }), 'invalid');
     await rejects(saveSiteBrand(central, { shopName: 'x'.repeat(61), showName: true }), 'invalid');
     await rejects(saveSiteBrand(manager, { shopName: 'x', showName: true }), 'forbidden');
+  });
+
+  it('saves a PNG or ICO favicon and the SEO settings, keeping each when the other changes', async () => {
+    const ICO = Uint8Array.from([0, 0, 1, 0, 1, 0, 16, 16, 0, 0, 1, 0, 32, 0, 0, 0]);
+    const a = await saveSiteBrand(central, { shopName: 'Shop', showName: true, favicon: PNG });
+    expect(a.favicon).toMatchObject({ type: 'image/png' });
+    const b = await saveSiteBrand(central, {
+      shopName: 'Shop',
+      showName: true,
+      seo: { description: 'School books', googleVerification: 'abc_123-X', allowIndexing: false },
+    });
+    expect(b.favicon?.version).toBe(a.favicon!.version);
+    expect(b.seo).toMatchObject({
+      description: 'School books',
+      keywords: '',
+      googleVerification: 'abc_123-X',
+      allowIndexing: false,
+    });
+    const c = await saveSiteBrand(central, { shopName: 'Shop', showName: true, favicon: ICO });
+    expect(c.favicon?.type).toBe('image/x-icon');
+    expect(c.seo.allowIndexing).toBe(false);
+    const d = await saveSiteBrand(central, {
+      shopName: 'Shop',
+      showName: true,
+      favicon: null,
+      seo: { allowIndexing: true },
+    });
+    expect(d.favicon).toBeNull();
+    expect(d.seo).toMatchObject({ description: 'School books', allowIndexing: true });
+  });
+
+  it('rejects SVG, JPEG-as-favicon, oversized favicons and bad verification codes', async () => {
+    await rejects(
+      saveSiteBrand(central, { shopName: 'x', showName: true, favicon: SVG }),
+      'invalid',
+    );
+    const big = new Uint8Array(70 * 1024);
+    big.set(PNG);
+    await rejects(
+      saveSiteBrand(central, { shopName: 'x', showName: true, favicon: big }),
+      'invalid',
+    );
+    await rejects(
+      saveSiteBrand(central, {
+        shopName: 'x',
+        showName: true,
+        seo: { googleVerification: '"><script>' },
+      }),
+      'invalid',
+    );
+  });
+});
+
+describe('sitemap', () => {
+  it('lists active products, kits, categories and schools by path, and no drafts', async () => {
+    const rows = await sitemapEntries(db);
+    const paths = rows.map((r) => r.path);
+    expect(paths.some((p) => p.startsWith('/p/'))).toBe(true);
+    expect(paths.some((p) => p.startsWith('/kits/'))).toBe(true);
+    expect(paths.some((p) => p.startsWith('/c/'))).toBe(true);
+    expect(paths.some((p) => p.startsWith('/schools/'))).toBe(true);
+    const [draft] = await db.execute<{ slug: string }>(
+      sql`select slug from products where status <> 'active' limit 1`,
+    );
+    if (draft) expect(paths).not.toContain(`/p/${draft.slug}`);
+    expect(rows.every((r) => !Number.isNaN(Date.parse(r.lastModified)))).toBe(true);
   });
 });

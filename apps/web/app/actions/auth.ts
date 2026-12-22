@@ -12,6 +12,7 @@ import {
   setSessionCookie,
 } from '@/server/auth';
 import { mergeCartAfterLogin } from '@/server/cart';
+import { claimReferral } from '@/server/referral';
 import { db } from '@/server/db';
 import { t } from '@/lib/i18n';
 
@@ -75,6 +76,7 @@ export async function verifyOtpAction(prev: ActionState, form: FormData): Promis
     });
     await setSessionCookie(session.token, session.expiresAt);
     await mergeCartAfterLogin(session.user.userId);
+    await claimReferral(session.user.userId);
     target = safeNext(form.get('next'));
   } catch (err) {
     return { ...prev, step: 'otp', error: messageFor(err) };
@@ -110,6 +112,7 @@ export async function verifyEmailOtpAction(
     });
     await setSessionCookie(session.token, session.expiresAt);
     await mergeCartAfterLogin(session.user.userId);
+    await claimReferral(session.user.userId);
     target = safeNext(form.get('next'));
   } catch (err) {
     return { ...prev, step: 'otp', error: messageFor(err) };
@@ -208,6 +211,7 @@ export async function verifySignupAction(prev: ActionState, form: FormData): Pro
     await completeSignup(db(), session.user.userId, parsed.data, info);
     await setSessionCookie(session.token, session.expiresAt);
     await mergeCartAfterLogin(session.user.userId);
+    await claimReferral(session.user.userId);
     target = safeNext(form.get('next'));
   } catch (err) {
     return { ...prev, step: 'otp', error: messageFor(err) };

@@ -58,3 +58,6 @@ export * from './marketing';
 export * from './account/signup';
 export * from './content/site-content';
 export * from './content/brand';
+export * from './content/sitemap';
+export * from './growth';
+export * from './admin/shop-settings';

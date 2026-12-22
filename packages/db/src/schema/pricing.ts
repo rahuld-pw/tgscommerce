@@ -99,6 +99,8 @@ export const coupons = pgTable(
     stackableWithOffers: boolean('stackable_with_offers').notNull().default(true),
     allowedSchoolIds: uuid('allowed_school_ids').array(),
     allowedSegments: text('allowed_segments').array(),
+    /** A personal coupon (points redemption, D-131): only this user may use it. */
+    ownerUserId: uuid('owner_user_id').references(() => profiles.id, { onDelete: 'cascade' }),
     active: boolean('active').notNull().default(true),
     ...timestamps(),
   },

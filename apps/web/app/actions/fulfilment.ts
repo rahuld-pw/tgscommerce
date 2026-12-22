@@ -126,6 +126,13 @@ export const handoverAction: Action = async (_p, fd) =>
       shipmentId: req(fd, 'shipmentId'),
       code: req(fd, 'code'),
       ip: actor.ip ?? null,
+      // Pay at store (D-134): what staff collected, when anything was due.
+      payment: str(fd, 'paymentMethod')
+        ? {
+            method: str(fd, 'paymentMethod') === 'upi' ? 'upi' : 'cash',
+            reference: nullable(fd, 'paymentRef'),
+          }
+        : undefined,
     });
     assertVerified(r, 'pickup code');
     return `Handed over (order ${r.orderNo})`;

@@ -128,6 +128,7 @@ export const orderItems = pgTable(
     couponDiscountPaise: integer('coupon_discount_paise').notNull().default(0),
     shippingAllocPaise: integer('shipping_alloc_paise').notNull().default(0),
     lineTotalPaise: integer('line_total_paise').notNull(),
+    personalisation: text('personalisation'),
     taxablePaise: integer('taxable_paise').notNull(),
     gstRateBp: integer('gst_rate_bp').notNull(),
     cgstPaise: integer('cgst_paise').notNull().default(0),
@@ -186,6 +187,8 @@ export const shipments = pgTable(
     /** Own delivery: failed attempts so far and the date the customer asked for (D-071). */
     deliveryAttempts: integer('delivery_attempts').notNull().default(0),
     rescheduledFor: date('rescheduled_for'),
+    /** Booked pickup slot start (D-129). */
+    pickupSlotAt: tstz('pickup_slot_at'),
     cancelledAt: tstz('cancelled_at'),
     lastTrackingSyncAt: tstz('last_tracking_sync_at'),
     version: bigint('version', { mode: 'number' }).notNull().default(0),

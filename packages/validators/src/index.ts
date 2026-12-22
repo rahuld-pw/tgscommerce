@@ -10,3 +10,4 @@ export * from './staff';
 export * from './marketing';
 export * from './content';
 export * from './users';
+export * from './growth';

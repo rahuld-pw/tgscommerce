@@ -7,7 +7,7 @@ import { currentUser } from '@/server/auth';
 import { db } from '@/server/db';
 import { SignupForm } from './signup-form';
 
-export const metadata: Metadata = { title: t.auth.signupTitle };
+export const metadata: Metadata = { title: t.auth.signupTitle, robots: { index: false } };
 
 export default async function SignupPage({ searchParams }: PageProps<'/signup'>) {
   const { next } = await searchParams;
