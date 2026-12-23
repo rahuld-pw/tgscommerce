@@ -19,8 +19,8 @@ export function OrderActions({ order }: { order: OrderDetail }) {
   return (
     <>
       {order.canCancel && (
-        <Card className="space-y-2" data-testid="cancel-order">
-          <h2 className="font-semibold">{t.orders.cancel}</h2>
+        <Card className="space-y-2 rounded-3xl" data-testid="cancel-order">
+          <h2 className="font-display text-lg font-extrabold">{t.orders.cancel}</h2>
           <AdminForm
             action={cancelOrderAction}
             variant="danger"
@@ -33,8 +33,8 @@ export function OrderActions({ order }: { order: OrderDetail }) {
       )}
 
       {order.returnable.length > 0 && (
-        <Card className="space-y-2" data-testid="return-form">
-          <h2 className="font-semibold">{t.orders.returnTitle}</h2>
+        <Card className="space-y-2 rounded-3xl" data-testid="return-form">
+          <h2 className="font-display text-lg font-extrabold">{t.orders.returnTitle}</h2>
           {until && (
             <p className="text-sm text-ink-500">
               {format(t.orders.returnHint, { date: shortDate(until.slice(0, 10)) })}
@@ -118,7 +118,7 @@ export function OrderActions({ order }: { order: OrderDetail }) {
       )}
 
       {order.refunds.length > 0 && (
-        <Card className="space-y-2 text-sm" data-testid="order-refunds">
+        <Card className="space-y-2 rounded-3xl text-sm" data-testid="order-refunds">
           <h2 className="font-semibold">{t.orders.refunds}</h2>
           <ul>
             {order.refunds.map((r, i) => (

@@ -101,7 +101,7 @@ test('delivery with a new address and ship-together', async ({ page }) => {
   await expect(page.getByTestId('order-placed')).toBeVisible();
   await expect(page.getByTestId('order-total')).toHaveText(total);
   await expect(page.getByTestId('shipment')).toHaveCount(1);
-  await expect(page.getByText('Delivering to: E2E Parent')).toBeVisible();
+  await expect(page.getByTestId('order-address')).toContainText('E2E Parent');
 });
 
 test('REST: guest cart token, quantity patch and webhook signature check', async ({ request }) => {

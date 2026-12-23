@@ -46,7 +46,7 @@ export function SlotPicker({
   if (!plan.enabled) return null;
   return (
     <div
-      className="space-y-3 rounded-2xl bg-ink-100/50 p-3 ring-1 ring-ink-200"
+      className="space-y-3 rounded-3xl bg-canvas p-4 ring-1 ring-ink-300/50"
       data-testid="slot-picker"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
