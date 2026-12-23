@@ -62,7 +62,20 @@ describe('shelf prices follow the tier calendar', () => {
     const card = r.items.find((i) => i.slug === 'book-mathematics-1')!;
     expect(card.offer?.pricePaise).toBe(15_200);
     const r2 = await listProducts(db, { categorySlug: 'stationery', pageSize: 60 }, { now: JAN });
-    expect(r2.items.every((i) => i.offer === null)).toBe(true);
+    // The textbook early bird stays out of stationery. Stationery can still carry a booklist's
+    // own early-bird offer (D-128), which applies like any offer.
+    const textbookSale = sid('offer:early-bird-2027');
+    expect(r2.items.some((i) => i.offer?.campaignId === textbookSale)).toBe(false);
+    const booklistOffers = new Set(
+      (
+        (await db.execute(
+          sql`select offer_campaign_id as id from booklists where offer_campaign_id is not null`,
+        )) as unknown as { id: string }[]
+      ).map((b) => b.id),
+    );
+    expect(r2.items.every((i) => i.offer === null || booklistOffers.has(i.offer.campaignId))).toBe(
+      true,
+    );
   });
 
   it('kit quote applies the kit-category offer after deselection', async () => {

@@ -130,8 +130,9 @@ describe('reports', () => {
     const day = await salesReport(admin, range, 'day');
     expect(num(day, 'group', today, 'orders') - num(before.day, 'group', today, 'orders')).toBe(1);
     expect(num(day, 'group', today, 'units') - num(before.day, 'group', today, 'units')).toBe(3);
+    // Net sales are after offers and coupon (D-094); crayons can carry a booklist early bird.
     expect(num(day, 'group', today, 'netSales') - num(before.day, 'group', today, 'netSales')).toBe(
-      order.subtotalPaise,
+      order.subtotalPaise - order.offerDiscountPaise - order.couponDiscountPaise,
     );
     expect(day.totals.orderValue! - before.day.totals.orderValue!).toBe(order.totalPaise);
 
