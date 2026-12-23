@@ -3964,6 +3964,88 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/me/shipments/{shipmentId}/queue-token': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My queue token today for a ready pickup, if I took one (D-164) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          shipmentId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              token: components['schemas']['QueueToken'] | null;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /** Take a queue token at the store for a ready pickup */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          shipmentId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              token: components['schemas']['QueueToken'];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/me/shipments/{shipmentId}/slots': {
     parameters: {
       query?: never;
@@ -5654,6 +5736,15 @@ export type components = {
         time: string;
         remaining: number;
       }[];
+    };
+    QueueToken: {
+      id: string;
+      tokenNo: number;
+      /** @enum {string} */
+      status: 'waiting' | 'called' | 'served' | 'skipped';
+      counter: string | null;
+      ahead: number;
+      nowServing: number | null;
     };
     PaymentOptions: {
       cod: {

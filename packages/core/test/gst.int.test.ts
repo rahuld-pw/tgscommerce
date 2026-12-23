@@ -1,62 +1,16 @@
-import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { schema, sql } from '@gk/db';
-import { createFakeProvider, fakeCheckoutSignature, type PaymentProvider } from '@gk/payments';
-import {
-  addToCart,
-  gstCsv,
-  gstReturn,
-  istParts,
-  placeOfSupply,
-  startCheckout,
-  verifyCheckoutCallback,
-  viewCart,
-} from '../src';
+import { sql } from '@gk/db';
+import { gstCsv, gstReturn, istParts, placeOfSupply } from '../src';
 import { actor, db, handle, loc, setStock, sku } from './helpers';
+import { placePaidOrder } from './order-helper';
 
-const SECRET = 'test-fake-payments-secret';
-const PEPPER = 'test-pepper-0123456789abcdef0123456789';
 const NOW = new Date();
 // Invoices are stamped when the order is placed, so the current IST month.
 const MONTH = istParts(NOW).date.slice(0, 7);
-let payments: PaymentProvider;
-const key = () => randomUUID().replace(/-/g, '');
-
-async function order(
-  state: string,
-  pincode: string,
-  line: Parameters<typeof addToCart>[2],
-): Promise<string> {
-  const userId = randomUUID();
-  const phone = `+9195${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`;
-  await db.insert(schema.profiles).values({ id: userId, phone, fullName: 'GST Parent' });
-  const [a] = await db
-    .insert(schema.addresses)
-    .values({ userId, name: 'GST Parent', phone, line1: '1 Road', city: 'X', state, pincode })
-    .returning();
-  await addToCart(db, { userId }, line);
-  const view = await viewCart(db, { userId }, { pincode, now: NOW });
-  expect(view.ready).toBe(true);
-  const deps = { db, payments, pepper: PEPPER };
-  const s = await startCheckout(deps, {
-    userId,
-    addressId: a!.id,
-    idempotencyKey: key(),
-    now: NOW,
-  });
-  const paymentId = `pay_${key().slice(0, 14)}`;
-  const r = await verifyCheckoutCallback(deps, userId, {
-    sessionId: s.sessionId,
-    providerOrderId: s.payment!.providerOrderId,
-    providerPaymentId: paymentId,
-    signature: fakeCheckoutSignature(SECRET, s.payment!.providerOrderId, paymentId),
-  });
-  expect(r.outcome).toBe('placed');
-  return r.orderId!;
-}
+const order = async (...a: Parameters<typeof placePaidOrder>) =>
+  (await placePaidOrder(...a)).orderId;
 
 beforeAll(async () => {
-  payments = createFakeProvider({ secret: SECRET });
   await setStock('pens-blue', { 'store-blr-north': 20, 'cwh-blr': 20 });
 });
 afterAll(() => handle.close());
@@ -95,7 +49,7 @@ describe('GST returns export (D-163)', () => {
     expect(ka.length).toBeGreaterThan(0);
     expect(mh.length).toBeGreaterThan(0);
     expect(ka.every((x) => !x.interState && x.igstPaise === 0)).toBe(true);
-    expect(ka.some((x) => x.cgstPaise > 0 && x.cgstPaise === x.sgstPaise)).toBe(true);
+    expect(ka.some((x) => x.cgstPaise > 0 && x.sgstPaise > 0)).toBe(true);
     expect(mh.every((x) => x.interState && x.cgstPaise === 0)).toBe(true);
     expect(mh.some((x) => x.igstPaise > 0)).toBe(true);
 

@@ -9,6 +9,7 @@ import {
   getMyOrder,
   listChildren,
   type OrderDetail,
+  myQueueToken,
   pickupSlots,
 } from '@gk/core';
 import { Badge } from '@gk/ui';
@@ -31,6 +32,7 @@ import { ReorderCard } from '@/components/account/reorder-card';
 import { OrderActions } from '@/components/fulfilment/order-actions';
 import { PushToggle } from '@/components/pwa/push-toggle';
 import { SlotPicker } from '@/components/growth/slot-picker';
+import { QueueCard } from '@/components/queue/queue-card';
 import { dateTime } from '@/lib/inventory-format';
 import { requireUser } from '@/server/auth';
 import { db } from '@/server/db';
@@ -91,6 +93,17 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
       order.shipmentDetails
         .filter((s) => s.mode === 'pickup')
         .map(async (s) => [s.id, await pickupSlots(db(), user.userId, s.id)] as const),
+    ),
+  );
+  // Queue tokens at the pickup desk (D-164), for pickups that are ready now.
+  const tokens = new Map(
+    await Promise.all(
+      order.shipmentDetails
+        .filter((s) => s.mode === 'pickup' && s.status === 'ready_for_pickup')
+        .map(
+          async (s) =>
+            [s.id, await myQueueToken(db(), { userId: user.userId, shipmentId: s.id })] as const,
+        ),
     ),
   );
   const kids = await listChildren(db(), user.userId);
@@ -252,6 +265,13 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
                 )}
                 {slots.get(s.id)?.enabled && (
                   <SlotPicker plan={slots.get(s.id)!} shipmentId={s.id} orderNo={order.orderNo} />
+                )}
+                {tokens.has(s.id) && (
+                  <QueueCard
+                    token={tokens.get(s.id) ?? null}
+                    orderNo={order.orderNo}
+                    shipmentId={s.id}
+                  />
                 )}
 
                 {s.deliveryOtp && (

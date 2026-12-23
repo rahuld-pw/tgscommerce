@@ -808,6 +808,22 @@ const paths: Record<string, Record<string, Op>> = {
       status: 201,
     },
   },
+  '/me/shipments/{shipmentId}/queue-token': {
+    get: {
+      summary: 'My queue token today for a ready pickup, if I took one (D-164)',
+      tags: ['orders'],
+      auth: true,
+      path: ['shipmentId'],
+      response: z.object({ token: v.queueTokenSchema.nullable() }),
+    },
+    post: {
+      summary: 'Take a queue token at the store for a ready pickup',
+      tags: ['orders'],
+      auth: true,
+      path: ['shipmentId'],
+      response: z.object({ token: v.queueTokenSchema }),
+    },
+  },
   '/me/shipments/{shipmentId}/slots': {
     get: {
       summary: 'Pickup times for one of my pickup shipments (D-129)',

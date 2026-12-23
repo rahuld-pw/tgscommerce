@@ -184,6 +184,18 @@ export const slotPlanSchema = z
   })
   .meta({ id: 'SlotPlan' });
 
+/** Pickup desk queue token (D-164). */
+export const queueTokenSchema = z
+  .object({
+    id: z.string(),
+    tokenNo: z.number().int(),
+    status: z.enum(['waiting', 'called', 'served', 'skipped']),
+    counter: z.string().nullable(),
+    ahead: z.number().int(),
+    nowServing: z.number().int().nullable(),
+  })
+  .meta({ id: 'QueueToken' });
+
 export const slotBookInputSchema = z.object({ startsAt: z.iso.datetime({ offset: true }) });
 
 export const paymentOptionsSchema = z

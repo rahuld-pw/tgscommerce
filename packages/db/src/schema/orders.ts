@@ -679,3 +679,34 @@ export const tillCloses = pgTable(
     check('till_closes_counted', sql`${t.countedCashPaise} >= 0 and ${t.countedUpiPaise} >= 0`),
   ],
 );
+
+/** Pickup desk queue tokens (D-164): one running number per store per IST day. */
+export const queueTokens = pgTable(
+  'queue_tokens',
+  {
+    id: id(),
+    locationId: uuid('location_id')
+      .notNull()
+      .references(() => locations.id),
+    businessDate: date('business_date').notNull(),
+    tokenNo: integer('token_no').notNull(),
+    /** The ready pickup it is for (customer tokens, or a desk token given an order number). */
+    shipmentId: uuid('shipment_id').references(() => shipments.id, { onDelete: 'set null' }),
+    userId: uuid('user_id').references(() => profiles.id, { onDelete: 'set null' }),
+    name: text('name'),
+    source: text('source').notNull(),
+    status: text('status').notNull().default('waiting'),
+    counter: text('counter'),
+    calledAt: tstz('called_at'),
+    doneAt: tstz('done_at'),
+    createdBy: uuid('created_by').references(() => profiles.id, { onDelete: 'set null' }),
+    ...timestamps(),
+  },
+  (t) => [
+    uniqueIndex('queue_tokens_no_uq').on(t.locationId, t.businessDate, t.tokenNo),
+    index('queue_tokens_shipment_idx').on(t.shipmentId),
+    index('queue_tokens_user_idx').on(t.userId),
+    check('queue_tokens_status', sql`${t.status} in ('waiting', 'called', 'served', 'skipped')`),
+    check('queue_tokens_source', sql`${t.source} in ('customer', 'desk')`),
+  ],
+);

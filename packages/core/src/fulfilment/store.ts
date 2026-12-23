@@ -1,3 +1,4 @@
+import { serveTokenForShipment } from './queue';
 import { rateLimit, schema, sql } from '@gk/db';
 import { hashCode } from '../checkout/codes';
 import { DomainError, forbidden, invalid, notFound } from '../errors';
@@ -336,6 +337,7 @@ export async function confirmPickupHandover(
         update ${schema.paymentLinks} set status = 'cancelled', updated_at = now()
          where shipment_id = ${locked.shipment.id} and status = 'open'`);
       await consumeCode(fx, row);
+      await serveTokenForShipment(fx.tx, locked.shipment.id, fx.now);
       await transition(fx, locked, {
         to: 'delivered',
         reason: 'picked up',

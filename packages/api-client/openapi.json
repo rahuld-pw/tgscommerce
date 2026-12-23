@@ -3703,6 +3703,87 @@
         }
       }
     },
+    "/me/shipments/{shipmentId}/queue-token": {
+      "get": {
+        "summary": "My queue token today for a ready pickup, if I took one (D-164)",
+        "tags": ["orders"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "shipmentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": {
+                      "nullable": true,
+                      "allOf": [{ "$ref": "#/components/schemas/QueueToken" }]
+                    }
+                  },
+                  "required": ["token"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Take a queue token at the store for a ready pickup",
+        "tags": ["orders"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "shipmentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": { "$ref": "#/components/schemas/QueueToken" }
+                  },
+                  "required": ["token"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me/shipments/{shipmentId}/slots": {
       "get": {
         "summary": "Pickup times for one of my pickup shipments (D-129)",
@@ -7082,6 +7163,29 @@
           }
         },
         "required": ["enabled", "bookedAt", "slots"],
+        "additionalProperties": false
+      },
+      "QueueToken": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "tokenNo": { "type": "integer" },
+          "status": {
+            "type": "string",
+            "enum": ["waiting", "called", "served", "skipped"]
+          },
+          "counter": { "nullable": true, "type": "string" },
+          "ahead": { "type": "integer" },
+          "nowServing": { "nullable": true, "type": "integer" }
+        },
+        "required": [
+          "id",
+          "tokenNo",
+          "status",
+          "counter",
+          "ahead",
+          "nowServing"
+        ],
         "additionalProperties": false
       },
       "PaymentOptions": {

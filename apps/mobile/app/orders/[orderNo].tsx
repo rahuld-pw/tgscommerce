@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Alert, Linking, Pressable, Text, View } from 'react-native';
 import { addressText } from '../../components/address-form';
 import { Qr } from '../../components/qr';
+import { QueueCard } from '../../components/queue-card';
 import { SlotPicker } from '../../components/slot-picker';
 import {
   Badge,
@@ -101,6 +102,7 @@ function ShipmentCard({ s, names }: { s: Shipment; names: Map<string, string> })
       {s.mode === 'pickup' && SLOT_STATUSES.includes(s.status) ? (
         <SlotPicker shipmentId={s.id} />
       ) : null}
+      {s.mode === 'pickup' && ready ? <QueueCard shipmentId={s.id} /> : null}
       {s.mode === 'pickup' && s.pickupCode && ready ? (
         <View className="items-center gap-2 rounded-md bg-brand-50 p-3">
           <Text className="text-sm text-ink-700">{t.orders.pickupCode}</Text>

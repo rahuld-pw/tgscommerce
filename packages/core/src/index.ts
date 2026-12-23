@@ -54,6 +54,7 @@ export * from './fulfilment/queries';
 export * from './fulfilment/payment-links';
 export * from './fulfilment/backorders';
 export * from './fulfilment/till';
+export * from './fulfilment/queue';
 export * from './reports';
 export * from './reports/audit';
 export * from './reports/dashboard';
