@@ -6,13 +6,16 @@ import { Card, CardTitle } from '@gk/ui';
 import { gradeLabel } from '@gk/validators';
 import { removeChildAction, saveChildAction } from '@/app/actions/growth';
 import { InlineForm } from '@/components/account/inline-form';
+import { EmptyState, PageHead } from '@/components/account/page-head';
+import { PlusIcon, SchoolIcon } from '@/components/icons';
 import { t } from '@/lib/i18n';
 import { requireUser } from '@/server/auth';
 import { db } from '@/server/db';
 
 const C = t.growth.children;
 const GRADES = Array.from({ length: 15 }, (_, i) => i - 2);
-const input = 'h-10 w-full rounded-xl border border-ink-300 px-3 text-sm';
+const input =
+  'h-11 w-full rounded-2xl border border-ink-300 bg-white px-3 text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none';
 
 export const metadata: Metadata = { title: C.title, robots: { index: false } };
 
@@ -81,24 +84,17 @@ export default async function ChildrenPage() {
     publishedBooklists(db()),
   ]);
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <section className="min-w-0 space-y-3">
-        <div>
-          <h1 className="text-2xl font-semibold">{C.title}</h1>
-          <p className="mt-1 text-sm text-ink-500">{C.intro}</p>
-        </div>
-        {kids.length === 0 && (
-          <Card>
-            <p className="text-sm text-ink-500">{C.empty}</p>
-          </Card>
-        )}
+        <PageHead title={C.title} intro={C.intro} />
+        {kids.length === 0 && <EmptyState icon={SchoolIcon} text={C.empty} />}
         {kids.map((k) => {
           const list = lists.find((b) => b.schoolId === k.schoolId && b.grade === k.grade);
           return (
-            <Card key={k.id} className="space-y-3" data-testid="child-card">
+            <Card key={k.id} className="space-y-3 rounded-3xl" data-testid="child-card">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-3">
-                  <span className="inline-flex size-11 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-indigo-600 font-display text-lg font-bold text-white">
+                  <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-accent-600 font-display text-lg font-bold text-white">
                     {k.name.slice(0, 1).toUpperCase()}
                   </span>
                   <span>
@@ -136,8 +132,11 @@ export default async function ChildrenPage() {
           );
         })}
       </section>
-      <Card className="h-fit">
-        <CardTitle className="mb-3">{C.add}</CardTitle>
+      <Card className="h-fit rounded-3xl xl:sticky xl:top-24">
+        <CardTitle className="mb-3 flex items-center gap-2">
+          <PlusIcon className="size-5 text-brand-600" />
+          {C.add}
+        </CardTitle>
         <InlineForm action={saveChildAction} submitLabel={C.save} testId="add-child">
           <ChildFields schools={schools} />
         </InlineForm>

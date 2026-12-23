@@ -31,8 +31,8 @@ export default async function RewardsPage() {
   const share = format(R.shareText, { shop: brand.name, link });
   const s = r.settings;
   return (
-    <div className="grid gap-5 lg:grid-cols-2" data-testid="rewards">
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 p-6 text-white shadow-lg lg:col-span-2">
+    <div className="grid gap-5 xl:grid-cols-2" data-testid="rewards">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 p-6 text-white shadow-lg xl:col-span-2">
         <div
           className="absolute -right-10 -top-10 size-48 rounded-full bg-white/15 blur-xl"
           aria-hidden
@@ -112,7 +112,7 @@ export default async function RewardsPage() {
           {format(R.joined, { n: r.referrals.joined, rewarded: r.referrals.rewarded })}
         </p>
       </Card>
-      <Card className="lg:col-span-2">
+      <Card className="xl:col-span-2">
         <CardTitle className="mb-3">{R.history}</CardTitle>
         {r.history.length === 0 ? (
           <p className="text-sm text-ink-500">{R.empty}</p>

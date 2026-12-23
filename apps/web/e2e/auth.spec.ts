@@ -25,7 +25,7 @@ test('customer logs in with phone OTP and logs out', async ({ page }) => {
   await page.getByLabel('Enter the 6-digit OTP').fill('123456');
   await page.getByRole('button', { name: 'Verify and continue' }).click();
   await expect(page).toHaveURL(/\/account$/);
-  await expect(page.getByText(`+91${phone}`)).toBeVisible();
+  await expect(page.getByTestId('account-details').getByText(`+91${phone}`)).toBeVisible();
   await logout(page);
   await expect(page.getByRole('banner').getByRole('link', { name: 'Log in' })).toBeVisible();
 });

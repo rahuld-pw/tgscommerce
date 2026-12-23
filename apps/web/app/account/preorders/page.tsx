@@ -6,6 +6,8 @@ import { Badge, Card } from '@gk/ui';
 import { gradeLabel } from '@gk/validators';
 import { addBooklistAction, cancelPreorderAction } from '@/app/actions/growth';
 import { InlineForm } from '@/components/account/inline-form';
+import { EmptyState, PageHead } from '@/components/account/page-head';
+import { BookIcon } from '@/components/icons';
 import { t } from '@/lib/i18n';
 import { requireUser } from '@/server/auth';
 import { db } from '@/server/db';
@@ -24,15 +26,17 @@ export default async function PreordersPage() {
   const user = await requireUser('/account/preorders');
   const rows = await myPreorders(db(), user.userId);
   return (
-    <div className="space-y-3">
-      <h1 className="text-2xl font-semibold">{P.title}</h1>
+    <div className="space-y-4">
+      <PageHead title={P.title} />
       {rows.length === 0 && (
-        <Card>
-          <p className="text-sm text-ink-500">{P.empty}</p>
-        </Card>
+        <EmptyState
+          icon={BookIcon}
+          text={P.empty}
+          cta={{ href: '/booklists', label: t.growth.nav.booklists }}
+        />
       )}
       {rows.map((p) => (
-        <Card key={p.id} className="space-y-3" data-testid="preorder">
+        <Card key={p.id} className="space-y-3 rounded-3xl" data-testid="preorder">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <Link
@@ -50,7 +54,7 @@ export default async function PreordersPage() {
           </div>
           <ul className="flex flex-wrap gap-1.5 text-xs">
             {p.items.map((i) => (
-              <li key={i.skuId} className="rounded-full bg-ink-100 px-2.5 py-1">
+              <li key={i.skuId} className="rounded-full bg-canvas px-3 py-1 ring-1 ring-ink-300/60">
                 {i.title} × {i.quantity}
               </li>
             ))}

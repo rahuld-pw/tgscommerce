@@ -22,7 +22,7 @@ test('customers sign up with an emailed code and a student', async ({ page }) =>
   await page.getByLabel('Enter the 6-digit OTP').fill(CODE);
   await page.getByRole('button', { name: 'Verify and create account' }).click();
   await expect(page).toHaveURL(/\/account$/);
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByTestId('account-details').getByText(email)).toBeVisible();
 });
 
 test('admins add a staff account and give it a store role', async ({ browser, page }) => {
