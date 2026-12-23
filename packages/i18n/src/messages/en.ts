@@ -2171,6 +2171,9 @@ export const en = {
       method: 'Paid by',
       methods: { cash: 'Cash', upi: 'UPI' },
       upiRef: 'UPI reference (last digits)',
+      upiScan: 'Ask the parent to scan with any UPI app',
+      upiCheck: 'Check the payment arrived on the shop’s UPI app before handing over.',
+      upiMissing: 'Save the shop UPI id in Admin → Shop settings to show a payment QR here.',
       nameOnItem: 'Name for labels: {name}',
     },
     settings: {
@@ -2184,6 +2187,10 @@ export const en = {
       payAtStoreHint:
         'Staff collect the money at handover and record cash or the UPI reference. Unpaid pickups expire like any other.',
       pickupExpiry: 'Days to collect a pickup',
+      upiVpa: 'Shop UPI id for the pickup desk QR',
+      upiVpaHint: 'For example gurukulam@okhdfcbank. Leave empty to hide the QR.',
+      upiPayee: 'Payee name shown in UPI apps',
+      upiVpaBad: 'That is not a UPI id. It looks like name@bank, for example gurukulam@okhdfcbank.',
       loyalty: 'Rewards and referrals',
       loyaltyEnabled: 'Rewards on',
       earnPct: 'Points earned, % of order value',

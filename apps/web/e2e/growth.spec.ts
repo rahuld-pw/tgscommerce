@@ -36,6 +36,7 @@ test.describe('admin-only shop settings', () => {
       sql`update settings set value = 'true'::jsonb where key = 'pay_at_store_enabled'`,
     );
     await h.db.execute(sql`delete from settings where key = 'site_brand'`);
+    await h.db.execute(sql`delete from settings where key in ('upi_vpa', 'upi_payee_name')`);
     await h.close();
   });
 
@@ -47,6 +48,21 @@ test.describe('admin-only shop settings', () => {
     await expect(page.getByText('Settings saved').first()).toBeVisible();
     await page.reload();
     await expect(page.locator('input[name="payAtStoreEnabled"]')).not.toBeChecked();
+  });
+
+  test('admins save the shop UPI id for the pickup desk QR', async ({ page }) => {
+    await staffLogin(page, 'admin@gurukulam.test', '/admin/settings');
+    const vpa = page.locator('input[name="upiVpa"]');
+    const save = () => vpa.locator('xpath=ancestor::form').getByRole('button').last().click();
+    await vpa.fill('not a upi id');
+    await save();
+    await expect(page.getByText('That is not a UPI id').first()).toBeVisible();
+    await vpa.fill('gurukulam.e2e@okicici');
+    await page.locator('input[name="upiPayeeName"]').fill('Gurukulam Store');
+    await save();
+    await expect(page.getByText('Settings saved').first()).toBeVisible();
+    await page.reload();
+    await expect(page.locator('input[name="upiVpa"]')).toHaveValue('gurukulam.e2e@okicici');
   });
 
   test('SEO: robots, sitemap, structured data and the indexing switch', async ({

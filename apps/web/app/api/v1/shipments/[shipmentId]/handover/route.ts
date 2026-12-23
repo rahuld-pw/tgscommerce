@@ -19,6 +19,9 @@ export async function POST(
       shipmentId,
       code: body.code,
       ip: actor.ip ?? null,
+      payment: body.payment
+        ? { method: body.payment.method, reference: body.payment.reference ?? null }
+        : undefined,
     });
     if (!r.ok) return { ...missBody(r, 'pickup code'), match: null };
     return {

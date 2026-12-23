@@ -233,3 +233,4 @@ Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 5
 
 - D-153: `ShippingFee.freeAbovePaise` / `QuoteShipment.freeAbovePaise` → `freeDeliveryHint(quote)` → `CartView.freeDelivery` → `FreeDeliveryBar` (cart page, drawer) and the app cart.
 - D-154: `reorderToCart` / `childBooklists` (`packages/core/src/growth/reorder.ts`); `reorderAction`, `ReorderCard`, `ChildReorder`; REST `/orders/{orderNo}/reorder`, `/me/children/lists`.
+- D-155: UPI desk QR: `upiPayUri` / `isUpiVpa` (`@gk/payments`), `pickupUpiUri` (core shop settings, keys `upi_vpa`, `upi_payee_name`); web `PickupDesk` (`upi-qr`), app pickup screen (`PickupMatch.upiUri`, handover `payment`).

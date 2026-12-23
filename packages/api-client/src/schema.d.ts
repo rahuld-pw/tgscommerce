@@ -2866,6 +2866,11 @@ export type paths = {
         content: {
           'application/json': {
             code: string;
+            payment?: {
+              /** @enum {string} */
+              method: 'cash' | 'upi';
+              reference?: string | null;
+            };
           };
         };
       };
@@ -5278,6 +5283,7 @@ export type components = {
         personalisation: string | null;
       }[];
       collectPaise: number;
+      upiUri: string | null;
     };
     CodeCheck: {
       ok: boolean;

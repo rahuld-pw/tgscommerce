@@ -2660,7 +2660,19 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "code": { "type": "string", "pattern": "^\\d{6}$" }
+                  "code": { "type": "string", "pattern": "^\\d{6}$" },
+                  "payment": {
+                    "type": "object",
+                    "properties": {
+                      "method": { "type": "string", "enum": ["cash", "upi"] },
+                      "reference": {
+                        "nullable": true,
+                        "type": "string",
+                        "maxLength": 40
+                      }
+                    },
+                    "required": ["method"]
+                  }
                 },
                 "required": ["code"]
               }
@@ -6380,7 +6392,8 @@
               "additionalProperties": false
             }
           },
-          "collectPaise": { "type": "integer" }
+          "collectPaise": { "type": "integer" },
+          "upiUri": { "nullable": true, "type": "string" }
         },
         "required": [
           "shipmentId",
@@ -6388,7 +6401,8 @@
           "orderNo",
           "customerName",
           "items",
-          "collectPaise"
+          "collectPaise",
+          "upiUri"
         ],
         "additionalProperties": false
       },

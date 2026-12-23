@@ -11,7 +11,9 @@ import {
   saveBooklist,
   saveRefillReminder,
   saveShopSettings,
+  DomainError,
 } from '@gk/core';
+import { isUpiVpa } from '@gk/payments';
 import { bool, type FormState, int, paise, percentBp, runAdmin, str } from '@/server/admin-action';
 import { format, t } from '@/lib/i18n';
 
@@ -88,6 +90,9 @@ export async function saveShopSettingsAction(
 ): Promise<FormState> {
   return runAdmin(
     async (ctx) => {
+      const upiVpa = str(fd, 'upiVpa') ?? '';
+      if (section === 'payments' && upiVpa && !isUpiVpa(upiVpa))
+        throw new DomainError('invalid', t.growth.settings.upiVpaBad, 422);
       if (section === 'payments')
         await saveShopSettings(ctx, {
           codEnabled: bool(fd, 'codEnabled'),
@@ -95,6 +100,8 @@ export async function saveShopSettingsAction(
           payAtStoreEnabled: bool(fd, 'payAtStoreEnabled'),
           payAtStoreMaxPaise: paise(fd, 'payAtStoreMax'),
           pickupExpiryDays: int(fd, 'pickupExpiryDays'),
+          upiVpa,
+          upiPayeeName: str(fd, 'upiPayeeName') ?? '',
         });
       else
         await saveShopSettings(ctx, {

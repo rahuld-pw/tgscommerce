@@ -2,10 +2,13 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { CodeKeypad } from '../../../components/keypad';
 import { Scanner } from '../../../components/scanner';
+import { Qr } from '../../../components/qr';
+import { formatInr } from '@gk/api-client';
 import {
   Body,
   Button,
   Card,
+  Chips,
   ErrorBox,
   Field,
   H2,
@@ -18,6 +21,8 @@ import { format, t } from '../../../lib/i18n';
 import { istDateTime, parsePickupScan } from '../../../lib/logic';
 
 /** Pickup desk: type the code (or scan the QR), check the match, hand over. */
+const S = t.growth.store;
+
 export default function Pickup() {
   const { loc } = useLocalSearchParams<{ loc: string }>();
   const [code, setCode] = useState('');
@@ -27,12 +32,17 @@ export default function Pickup() {
   const [result, setResult] = useState<Schemas['CodeCheck'] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  // Pay at store (D-134, D-155): how the amount due was collected.
+  const [payMethod, setPayMethod] = useState<'cash' | 'upi'>('cash');
+  const [payRef, setPayRef] = useState('');
 
   const reset = () => {
     setCode('');
     setRef('');
     setResult(null);
     setError(null);
+    setPayMethod('cash');
+    setPayRef('');
   };
 
   const verify = async (c = code, r = ref) => {
@@ -61,7 +71,13 @@ export default function Pickup() {
       const res = await call(
         api.POST('/shipments/{shipmentId}/handover', {
           params: { path: { shipmentId: m.shipmentId } },
-          body: { code },
+          body: {
+            code,
+            payment:
+              m.collectPaise > 0
+                ? { method: payMethod, reference: payRef.trim() || null }
+                : undefined,
+          },
         }),
       );
       if (res.ok) {
@@ -93,6 +109,30 @@ export default function Pickup() {
               {i.name} × {i.quantity}
             </Body>
           ))}
+          {match.collectPaise > 0 ? (
+            <Card testID="collect-payment">
+              <H2>{format(S.collect, { amount: formatInr(match.collectPaise) })}</H2>
+              <Chips
+                options={(['cash', 'upi'] as const).map((m) => ({ value: m, label: S.methods[m] }))}
+                value={payMethod}
+                onChange={setPayMethod}
+              />
+              {payMethod === 'upi' ? (
+                <>
+                  {match.upiUri ? (
+                    <>
+                      <Muted>{S.upiScan}</Muted>
+                      <Qr value={match.upiUri} size={220} />
+                      <Muted>{S.upiCheck}</Muted>
+                    </>
+                  ) : (
+                    <Muted>{S.upiMissing}</Muted>
+                  )}
+                  <Field label={S.upiRef} value={payRef} onChangeText={setPayRef} />
+                </>
+              ) : null}
+            </Card>
+          ) : null}
           <Button title={t.fulfilment.handover} busy={busy} onPress={() => void handover(match)} />
           <Button title={t.mobile.store.verifyNext} variant="ghost" onPress={reset} />
         </Card>

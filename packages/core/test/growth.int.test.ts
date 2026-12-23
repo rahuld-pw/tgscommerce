@@ -26,6 +26,7 @@ import {
   pointsBalance,
   quoteCart,
   recordReferral,
+  pickupUpiUri,
   redeemPoints,
   reorderToCart,
   releasePreorders,
@@ -271,6 +272,20 @@ describe('pay at store, pickup slots, points', () => {
     });
     // Rs 150 less the 10% early bird of the test list above, two of them.
     expect(v.ok && v.collectPaise).toBe(27000);
+    // UPI QR at the desk (D-155): only once the shop has a UPI id, for exactly what is due.
+    const upi = {
+      amountPaise: 27000,
+      shipmentNo: ship!.shipmentNo,
+      orderNo: s.orderNo!,
+      fallbackName: 'Shop',
+    };
+    await setting('upi_vpa', '');
+    expect(await pickupUpiUri(db, upi)).toBeNull();
+    await setting('upi_vpa', 'gk.test@okicici');
+    const uri = await pickupUpiUri(db, upi);
+    expect(uri).toMatch(/^upi:\/\/pay\?pa=gk\.test%40okicici&pn=Shop&am=270\.00&cu=INR/);
+    expect(await pickupUpiUri(db, { ...upi, amountPaise: 0 })).toBeNull();
+    await setting('upi_vpa', '');
     await expect(confirmPickupHandover(deps, st, { shipmentId: ship!.id, code })).rejects.toThrow(
       /collect the payment/,
     );

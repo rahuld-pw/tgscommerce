@@ -41,6 +41,8 @@ export default async function ShopSettingsPage() {
               inputMode="decimal"
               hint={S.payAtStoreHint}
             />
+            <Field name="upiVpa" label={S.upiVpa} defaultValue={s.upiVpa} hint={S.upiVpaHint} />
+            <Field name="upiPayeeName" label={S.upiPayee} defaultValue={s.upiPayeeName} />
             <Field
               name="pickupExpiryDays"
               label={S.pickupExpiry}

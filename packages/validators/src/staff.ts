@@ -168,6 +168,8 @@ export const pickupMatchSchema = z
     ),
     /** Pay at store (D-134): amount to collect before handover; 0 when nothing is due. */
     collectPaise: int,
+    /** `upi://pay` link for that amount when the shop has a UPI id (D-155); show it as a QR. */
+    upiUri: z.string().nullable(),
   })
   .meta({ id: 'PickupMatch' });
 
@@ -253,6 +255,13 @@ export const handoverRequestSchema = z.object({
     .string()
     .trim()
     .regex(/^\d{6}$/),
+  /** Pay at store (D-134): how the amount due was collected. */
+  payment: z
+    .object({
+      method: z.enum(['cash', 'upi']),
+      reference: z.string().trim().max(40).nullable().optional(),
+    })
+    .optional(),
 });
 
 export const staffQueueQuerySchema = z.object({

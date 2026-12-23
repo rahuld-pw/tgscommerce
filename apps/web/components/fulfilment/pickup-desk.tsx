@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { Button, Input, Label } from '@gk/ui';
 import { handoverAction, verifyPickupAction } from '@/app/actions/fulfilment';
 import { AdminForm } from '@/components/admin/admin-form';
@@ -16,6 +16,7 @@ const S = t.growth.store;
 export function PickupDesk({ locationId, defaultRef }: { locationId: string; defaultRef: string }) {
   const [state, action, pending] = useActionState(verifyPickupAction, null);
   const match = state?.ok ? state.match : undefined;
+  const [method, setMethod] = useState<'cash' | 'upi'>('cash');
   return (
     <div className="space-y-4">
       <form action={action} className="space-y-3" data-testid="pickup-verify">
@@ -88,13 +89,40 @@ export function PickupDesk({ locationId, defaultRef }: { locationId: string; def
                         name="paymentMethod"
                         value={m}
                         required
-                        defaultChecked={m === 'cash'}
+                        checked={method === m}
+                        onChange={() => setMethod(m)}
                         className="accent-brand-700"
                       />
                       {S.methods[m]}
                     </label>
                   ))}
                 </div>
+                {method === 'upi' &&
+                  (match.upiQr ? (
+                    <div
+                      className="flex flex-wrap items-center gap-4 rounded-xl bg-white p-3 ring-1 ring-ink-300/60"
+                      data-testid="upi-qr"
+                    >
+                      <div
+                        role="img"
+                        aria-label={S.upiScan}
+                        className="size-[200px] shrink-0"
+                        // Server-built SVG from the qrcode package (no user text inside).
+                        dangerouslySetInnerHTML={{ __html: match.upiQr }}
+                      />
+                      <div className="min-w-0 flex-1 space-y-1 text-sm">
+                        <p className="font-semibold text-ink-900">{S.upiScan}</p>
+                        <p className="font-display text-2xl font-extrabold">
+                          {formatInr(match.collectPaise)}
+                        </p>
+                        <p className="text-ink-500">{S.upiCheck}</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-ink-500" data-testid="upi-missing">
+                      {S.upiMissing}
+                    </p>
+                  ))}
                 <div className="space-y-1">
                   <Label htmlFor="pay-ref">{S.upiRef}</Label>
                   <Input id="pay-ref" name="paymentRef" autoComplete="off" maxLength={40} />

@@ -13,6 +13,7 @@ export {
   fakeWebhookSecret,
 } from './fake';
 export { parseRazorpayEvent } from './razorpay-events';
+export { isUpiVpa, upiPayUri, type UpiPayInput } from './upi';
 
 export interface PaymentsEnv {
   PAYMENTS_PROVIDER?: string;

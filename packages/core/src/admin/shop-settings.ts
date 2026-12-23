@@ -1,4 +1,5 @@
-import { schema, sql } from '@gk/db';
+import { type Executor, schema, sql } from '@gk/db';
+import { isUpiVpa, upiPayUri } from '@gk/payments';
 import { invalid } from '../errors';
 import { isBool, isNonNegativeInt, isPositiveInt, readSetting } from '../settings';
 import { type AdminContext, adminTx } from './tx';
@@ -13,6 +14,9 @@ export interface ShopSettings {
   payAtStoreEnabled: boolean;
   payAtStoreMaxPaise: number;
   pickupExpiryDays: number;
+  /** Shop UPI id for the pickup-desk QR (D-155); '' = no QR. */
+  upiVpa: string;
+  upiPayeeName: string;
   loyaltyEnabled: boolean;
   loyaltyEarnBp: number;
   loyaltyPointPaise: number;
@@ -21,6 +25,10 @@ export interface ShopSettings {
   referralRefereePoints: number;
 }
 
+export const isUpiVpaOrBlank = (v: unknown): v is string => v === '' || isUpiVpa(v);
+const isPayeeName = (v: unknown): v is string =>
+  typeof v === 'string' && v.length <= 50 && !/[\u0000-\u001f]/.test(v);
+
 /** Field → settings key, default and check. */
 const FIELDS = {
   codEnabled: ['cod_enabled', false, isBool],
@@ -28,6 +36,8 @@ const FIELDS = {
   payAtStoreEnabled: ['pay_at_store_enabled', false, isBool],
   payAtStoreMaxPaise: ['pay_at_store_max_paise', 500_000, isNonNegativeInt],
   pickupExpiryDays: ['pickup_expiry_days', 7, isPositiveInt],
+  upiVpa: ['upi_vpa', '', isUpiVpaOrBlank],
+  upiPayeeName: ['upi_payee_name', '', isPayeeName],
   loyaltyEnabled: ['loyalty_enabled', true, isBool],
   loyaltyEarnBp: ['loyalty_earn_bp', 100, isNonNegativeInt],
   loyaltyPointPaise: ['loyalty_point_paise', 100, isPositiveInt],
@@ -36,7 +46,7 @@ const FIELDS = {
   referralRefereePoints: ['referral_referee_points', 50, isNonNegativeInt],
 } as const satisfies Record<
   keyof ShopSettings,
-  readonly [string, boolean | number, (v: unknown) => boolean]
+  readonly [string, boolean | number | string, (v: unknown) => boolean]
 >;
 
 const KEYS = Object.keys(FIELDS) as (keyof ShopSettings)[];
@@ -100,5 +110,28 @@ export async function saveShopSettings(
         before,
         after,
       });
+  });
+}
+
+/**
+ * The `upi://pay` link for money due at the pickup desk (D-155), or null when the shop has no
+ * UPI id saved or nothing is due. The amount comes from the server's match, never the client.
+ */
+export async function pickupUpiUri(
+  db: Executor,
+  input: { amountPaise: number; shipmentNo: string; orderNo: string; fallbackName: string },
+): Promise<string | null> {
+  if (input.amountPaise <= 0) return null;
+  const [vpa, name] = await Promise.all([
+    readSetting(db, 'upi_vpa', '', isUpiVpaOrBlank),
+    readSetting(db, 'upi_payee_name', '', isPayeeName),
+  ]);
+  if (!vpa) return null;
+  return upiPayUri({
+    vpa,
+    payeeName: name || input.fallbackName,
+    amountPaise: input.amountPaise,
+    note: `Order ${input.orderNo}`,
+    reference: input.shipmentNo,
   });
 }

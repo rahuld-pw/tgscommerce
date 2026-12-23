@@ -2,6 +2,7 @@
 
 import { isAdmin } from '@gk/auth/roles';
 import {
+  pickupUpiUri,
   adminDeliveryFallback,
   assertVerified,
   assignAgent,
@@ -39,7 +40,9 @@ import {
 } from '@gk/core';
 import { fakeScanBody, fakeShippingToken } from '@gk/shipping';
 import { returnReasonSchema, shipmentStatusSchema } from '@gk/validators';
+import QRCode from 'qrcode';
 import { env } from '@/server/env';
+import { siteBrand } from '@/server/brand';
 import { type FormState, int, nullable, str } from '@/server/admin-action';
 import { runFx, saveProofPhotos } from '@/server/fulfilment';
 
@@ -95,11 +98,15 @@ export const dispatchAction: Action = async (_p, fd) =>
   });
 
 export type VerifyState =
-  (NonNullable<FormState> & { match?: PickupMatch & { code: string } }) | null;
+  | (NonNullable<FormState> & {
+      match?: PickupMatch & { code: string; upiQr: string | null; upiReady: boolean };
+    })
+  | null;
 
 /** Pickup desk step 1: check the code (nothing changes on a match). */
 export async function verifyPickupAction(_p: VerifyState, fd: FormData): Promise<VerifyState> {
   let match: (PickupMatch & { code: string }) | undefined;
+  let upiUri: string | null = null;
   // A scanned QR carries "GKPICKUP:<shipmentNo>:<code>".
   const raw = req(fd, 'code');
   const qr = /^GKPICKUP:([A-Z0-9/-]+):(\d{6})$/i.exec(raw);
@@ -114,9 +121,25 @@ export async function verifyPickupAction(_p: VerifyState, fd: FormData): Promise
     });
     assertVerified(r, 'pickup code');
     match = { ...r, code: code.replace(/\D/g, '') };
+    // Pay at store (D-155): a UPI QR for exactly what is due, built on the server.
+    upiUri = await pickupUpiUri(deps.db, {
+      amountPaise: r.collectPaise,
+      shipmentNo: r.shipmentNo,
+      orderNo: r.orderNo,
+      fallbackName: (await siteBrand()).name,
+    });
     return `Code matches ${r.shipmentNo}`;
   });
-  return state ? { ...state, match } : null;
+  if (!state) return null;
+  const m = match as (PickupMatch & { code: string }) | undefined;
+  return {
+    ...state,
+    match: m && {
+      ...m,
+      upiReady: !!upiUri,
+      upiQr: upiUri ? await QRCode.toString(upiUri, { type: 'svg', margin: 1, width: 200 }) : null,
+    },
+  };
 }
 
 /** Pickup desk step 2: the code travels with the form and is checked again. */

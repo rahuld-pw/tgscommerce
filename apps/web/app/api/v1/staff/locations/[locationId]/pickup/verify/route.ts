@@ -1,4 +1,5 @@
-import { verifyPickup } from '@gk/core';
+import { pickupUpiUri, verifyPickup } from '@gk/core';
+import { siteBrand } from '@/server/brand';
 import { pickupVerifyRequestSchema } from '@gk/validators';
 import { parseJson } from '@/server/api';
 import { badId, fxRoute, missBody, notFoundResponse } from '@/server/api-fx';
@@ -30,6 +31,18 @@ export async function POST(
     });
     if (!r.ok) return { ...missBody(r, 'pickup code'), match: null };
     const { ok: _ok, ...match } = r;
-    return { ok: true, match, message: null, attemptsLeft: null, lockedUntil: null };
+    const upiUri = await pickupUpiUri(deps.db, {
+      amountPaise: r.collectPaise,
+      shipmentNo: r.shipmentNo,
+      orderNo: r.orderNo,
+      fallbackName: (await siteBrand()).name,
+    });
+    return {
+      ok: true,
+      match: { ...match, upiUri },
+      message: null,
+      attemptsLeft: null,
+      lockedUntil: null,
+    };
   });
 }
