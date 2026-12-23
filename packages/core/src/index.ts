@@ -57,6 +57,7 @@ export * from './fulfilment/till';
 export * from './reports';
 export * from './reports/audit';
 export * from './reports/dashboard';
+export * from './reports/gst';
 export * from './integrations';
 export * from './marketing';
 export * from './account/signup';
