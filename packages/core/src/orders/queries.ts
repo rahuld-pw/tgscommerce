@@ -4,6 +4,7 @@ import { decryptCode } from '../checkout/codes';
 import type { AddressSnapshot } from '../checkout/order';
 import type { Actor } from '../admin/tx';
 import { notFound } from '../errors';
+import { shipmentDue } from '../fulfilment/store';
 import { assertAtLocation } from '../inventory/ledger';
 import { uuidArray } from '../sql';
 import { istParts } from '../time';
@@ -97,6 +98,8 @@ export interface ShipmentView {
   /** The pickup code itself, for the customer only, while the parcel awaits collection. */
   pickupCode: string | null;
   pickupHint: string | null;
+  /** Pay at store: what this part still owes (D-134, D-156); 0 otherwise. */
+  duePaise: number;
   invoiceNo: string | null;
   items: { orderItemId: string; quantity: number }[];
   events: { status: ShipmentStatus; at: string; note: string | null }[];
@@ -168,7 +171,7 @@ export async function getMyOrder(
 ): Promise<OrderDetail> {
   // Settings are not shopper-readable under RLS: read the return window on the owner connection.
   const days = await returnWindowDays(db);
-  return withUserContext(db, { userId }, async (tx) => {
+  const detail = await withUserContext(db, { userId }, async (tx) => {
     const [o] = await tx
       .select()
       .from(schema.orders)
@@ -176,6 +179,15 @@ export async function getMyOrder(
     if (!o) throw notFound('order');
     return orderDetail(tx, o, pepper, { revealCodes: true, returnDays: days, now: new Date() });
   });
+  // Owner connection: a paid payment link is not visible to shoppers under RLS (D-156).
+  if (detail.paymentMode === 'pay_at_store')
+    for (const sh of detail.shipmentDetails) {
+      const [due] = (await db.execute(
+        sql`select ${shipmentDue(sql`${sh.id}::uuid`)} as n`,
+      )) as unknown as { n: number }[];
+      sh.duePaise = Number(due?.n ?? 0);
+    }
+  return detail;
 }
 
 async function orderDetail(
@@ -296,6 +308,7 @@ async function orderDetail(
       shipmentNo: s.shipmentNo,
       mode: s.mode,
       status: s.status,
+      duePaise: 0,
       location: {
         name: loc.name,
         schoolName: schools.find((x) => x.locationId === s.locationId)?.name ?? null,

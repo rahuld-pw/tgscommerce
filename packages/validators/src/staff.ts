@@ -70,6 +70,8 @@ export const agentDropSchema = fulfilmentRowSchema
 
 export const shipmentDetailSchema = fulfilmentRowSchema
   .extend({
+    /** Pay at store: what this shipment still owes (D-134, D-156); 0 otherwise. */
+    duePaise: int,
     address: address.nullable(),
     items: z.array(
       z.object({
@@ -379,3 +381,13 @@ export const preferencesPatchSchema = z
     marketing: z.boolean().optional(),
   })
   .strict();
+
+/** Payment link for a pay-at-store pickup (D-156). */
+export const paymentLinkRequestSchema = z.object({ send: z.boolean().optional() });
+export const paymentLinkSchema = z
+  .object({
+    url: z.string(),
+    amountPaise: int,
+    expiresAt: z.string(),
+  })
+  .meta({ id: 'PaymentLink' });

@@ -719,7 +719,23 @@ export async function handlePaymentWebhook(
   let status: 'processed' | 'ignored' = 'ignored';
   try {
     const actor: LedgerActor = { actorType: 'provider_webhook' };
+    const links = await import('../fulfilment/payment-links');
     if (
+      (event.type === 'payment.captured' || event.type === 'order.paid') &&
+      event.providerOrderId &&
+      event.providerPaymentId &&
+      (await links.isPaymentLinkOrder(deps.db, event.providerOrderId))
+    ) {
+      // A payment link (D-156), not a checkout session.
+      await links.completeLinkPayment(deps, {
+        providerOrderId: event.providerOrderId,
+        providerPaymentId: event.providerPaymentId,
+        amountPaise: event.amountPaise,
+        method: event.method,
+        raw: event.raw,
+      });
+      status = 'processed';
+    } else if (
       (event.type === 'payment.captured' ||
         event.type === 'payment.authorized' ||
         event.type === 'order.paid') &&

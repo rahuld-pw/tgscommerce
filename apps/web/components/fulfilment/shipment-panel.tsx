@@ -20,7 +20,10 @@ import { format, t } from '@/lib/i18n';
 import { dateTime } from '@/lib/inventory-format';
 import { proofUrl } from '@/lib/proof-url';
 import { CourierCard } from './courier-card';
+import { PaymentLinkCard } from './payment-link-card';
 import { ReturnCard } from './return-card';
+
+const CLOSED = new Set(['delivered', 'cancelled', 'expired', 'rto_delivered']);
 
 const Hidden = ({ v }: { v: ShipmentDetailView }) => (
   <>
@@ -186,6 +189,9 @@ export function ShipmentPanel({
         )}
       </div>
 
+      {staff && v.paymentMode === 'pay_at_store' && v.duePaise > 0 && !CLOSED.has(v.status) && (
+        <PaymentLinkCard shipmentId={v.id} orderNo={v.orderNo} duePaise={v.duePaise} />
+      )}
       {v.mode === 'courier' &&
         (v.courier || v.status === 'ready_to_ship' || v.status === 'awb_assigned') && (
           <CourierCard v={v} options={courier} admin={admin} simulate={simulateScans} />

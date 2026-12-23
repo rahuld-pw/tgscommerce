@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '@gk/ui';
 import { verifyPaymentAction } from '@/app/actions/cart';
+import { verifyLinkPaymentAction } from '@/app/actions/payment-links';
 import { t } from '@/lib/i18n';
 
 type RazorpayResponse = {
@@ -30,7 +31,9 @@ function loadScript(): Promise<RazorpayCtor> {
 
 /** Opens Razorpay Standard Checkout for a server-created order; the server verifies the result. */
 export function RazorpayButton(props: {
-  sessionId: string;
+  /** A checkout session, or a payment link token (D-156): exactly one of the two. */
+  sessionId?: string;
+  linkToken?: string;
   keyId: string;
   providerOrderId: string;
   amountPaise: number;
@@ -55,12 +58,14 @@ export function RazorpayButton(props: {
         name: props.shopName,
         prefill: props.prefill,
         handler: async (r: RazorpayResponse) => {
-          const res = await verifyPaymentAction({
-            sessionId: props.sessionId,
+          const signed = {
             providerOrderId: r.razorpay_order_id,
             providerPaymentId: r.razorpay_payment_id,
             signature: r.razorpay_signature,
-          });
+          };
+          const res = props.linkToken
+            ? await verifyLinkPaymentAction({ token: props.linkToken, ...signed })
+            : await verifyPaymentAction({ sessionId: props.sessionId ?? '', ...signed });
           if (res.ok) router.push(res.url as never);
           else {
             setError(res.message);

@@ -37,7 +37,15 @@ export async function createRefund(
 ): Promise<string | null> {
   if (r.amountPaise <= 0) return null;
   const createdBy = fx.actor.kind === 'user' ? fx.actor.user.userId : null;
-  if (r.order.paymentMode === 'cod' || r.order.paymentMode === 'pay_at_store') {
+  // Paid online through a payment link (D-156): refund that payment through the provider.
+  const paidOnline =
+    r.order.paymentMode === 'pay_at_store' &&
+    (
+      (await fx.tx.execute(sql`
+        select 1 from ${schema.payments} where order_id = ${r.order.id}
+           and provider <> 'store' and status in ('captured', 'partially_refunded') limit 1`)) as unknown as unknown[]
+    ).length > 0;
+  if (!paidOnline && (r.order.paymentMode === 'cod' || r.order.paymentMode === 'pay_at_store')) {
     // Cash / UPI taken by us: pay back by hand, and only if it was collected.
     const collected =
       opts.codCollected ||
@@ -68,6 +76,7 @@ export async function createRefund(
   const [pay] = (await fx.tx.execute(sql`
     select id, amount_paise from ${schema.payments}
      where order_id = ${r.order.id} and status in ('captured', 'authorized', 'partially_refunded')
+       and provider <> 'store'
      order by created_at limit 1 for update`)) as unknown as { id: string; amount_paise: number }[];
   if (!pay) return null;
   const [{ used }] = (await fx.tx.execute(sql`

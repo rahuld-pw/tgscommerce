@@ -611,6 +611,17 @@ const paths: Record<string, Record<string, Op>> = {
       response: v.codeCheckSchema,
     },
   },
+  '/shipments/{shipmentId}/payment-link': {
+    post: {
+      summary:
+        'Payment link for a pay-at-store pickup (staff, admin or the customer); send=true also messages the customer',
+      tags: ['staff'],
+      auth: true,
+      path: ['shipmentId'],
+      body: v.paymentLinkRequestSchema,
+      response: v.paymentLinkSchema,
+    },
+  },
   '/shipments/{shipmentId}/open-box': {
     post: {
       summary: 'Open-box checklist at the door (agent); each rejected item needs a photo',

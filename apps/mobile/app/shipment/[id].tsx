@@ -1,6 +1,6 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, Share, View } from 'react-native';
 import { addressText } from '../../components/address-form';
 import {
   Badge,
@@ -25,6 +25,8 @@ type Detail = Schemas['ShipmentDetail'];
 type Action = 'start_packing' | 'mark_packed' | 'assign_agent' | 'dispatch' | 'handed_to_courier';
 
 /** Store-mode shipment panel: the next moves this user may make, plus the order facts. */
+const CLOSED = new Set(['delivered', 'cancelled', 'expired', 'rto_delivered']);
+
 export default function ShipmentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const r = useLoad(
@@ -35,6 +37,25 @@ export default function ShipmentScreen() {
   );
   const [busy, setBusy] = useState<Action | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Payment link for a pay-at-store pickup (D-156), shared from the phone (WhatsApp etc.).
+  const shareLink = async () => {
+    if (!r.data) return;
+    setError(null);
+    try {
+      const link = await call(
+        api.POST('/shipments/{shipmentId}/payment-link', {
+          params: { path: { shipmentId: id } },
+          body: {},
+        }),
+      );
+      await Share.share({
+        message: format(t.paymentLinks.shareText, { orderNo: r.data.orderNo, url: link.url }),
+      });
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
 
   const act = async (action: Action, agentId?: string | null) => {
     if (!r.data) return;
@@ -143,6 +164,15 @@ export default function ShipmentScreen() {
           onPress={() => void act(b.action)}
         />
       ))}
+      {staff && s.paymentMode === 'pay_at_store' && s.duePaise > 0 && !CLOSED.has(s.status) ? (
+        <Button
+          title={t.paymentLinks.share}
+          icon="share-social-outline"
+          variant="secondary"
+          disabled={!!busy}
+          onPress={() => void shareLink()}
+        />
+      ) : null}
       {s.as.includes('agent') && s.status === 'out_for_delivery' ? (
         <Button title={t.agent.start} onPress={() => router.push(`/agent/${s.id}`)} />
       ) : null}

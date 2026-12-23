@@ -669,6 +669,8 @@ export const orderDetailSchema = orderSummarySchema
         pickupWindow: z.object({ readyDate: z.string(), collectBy: z.string() }).nullable(),
         pickupCode: z.string().nullable(),
         pickupHint: z.string().nullable(),
+        /** Pay at store: what this part still owes (D-156); 0 otherwise. */
+        duePaise: z.number().int(),
         invoiceNo: z.string().nullable(),
         items: z.array(z.object({ orderItemId: z.string(), quantity: int })),
         events: z.array(

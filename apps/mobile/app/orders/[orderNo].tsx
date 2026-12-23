@@ -40,6 +40,42 @@ const SLOT_STATUSES: readonly string[] = [
 ];
 type Reason = keyof typeof t.orders.returnReasons;
 
+/** Pay a pay-at-store pickup online now (D-156): the server makes the link and the amount. */
+function PayOnline({ s }: { s: Shipment }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const open = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await call(
+        api.POST('/shipments/{shipmentId}/payment-link', {
+          params: { path: { shipmentId: s.id } },
+          body: {},
+        }),
+      );
+      await Linking.openURL(r.url);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <View className="gap-2">
+      <Button
+        title={format(t.paymentLinks.pay, { amount: formatInr(s.duePaise) })}
+        icon="card-outline"
+        busy={busy}
+        onPress={() => void open()}
+        testID="pay-online"
+      />
+      <Muted>{t.paymentLinks.payOnlineHint}</Muted>
+      {error ? <ErrorBox message={error} /> : null}
+    </View>
+  );
+}
+
 function ShipmentCard({ s, names }: { s: Shipment; names: Map<string, string> }) {
   const ready = s.status === 'ready_for_pickup';
   return (
@@ -61,6 +97,7 @@ function ShipmentCard({ s, names }: { s: Shipment; names: Map<string, string> })
           {names.get(i.orderItemId) ?? ''} × {i.quantity}
         </Body>
       ))}
+      {s.duePaise > 0 ? <PayOnline s={s} /> : null}
       {s.mode === 'pickup' && SLOT_STATUSES.includes(s.status) ? (
         <SlotPicker shipmentId={s.id} />
       ) : null}

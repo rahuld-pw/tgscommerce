@@ -51,6 +51,7 @@ export * from './fulfilment/cancel';
 export * from './fulfilment/courier';
 export * from './fulfilment/reallocate';
 export * from './fulfilment/queries';
+export * from './fulfilment/payment-links';
 export * from './reports';
 export * from './reports/audit';
 export * from './reports/dashboard';

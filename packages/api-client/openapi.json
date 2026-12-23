@@ -2699,6 +2699,50 @@
         }
       }
     },
+    "/shipments/{shipmentId}/payment-link": {
+      "post": {
+        "summary": "Payment link for a pay-at-store pickup (staff, admin or the customer); send=true also messages the customer",
+        "tags": ["staff"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "shipmentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "send": { "type": "boolean" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PaymentLink" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/shipments/{shipmentId}/open-box": {
       "post": {
         "summary": "Open-box checklist at the door (agent); each rejected item needs a photo",
@@ -5460,6 +5504,7 @@
                 },
                 "pickupCode": { "nullable": true, "type": "string" },
                 "pickupHint": { "nullable": true, "type": "string" },
+                "duePaise": { "type": "integer" },
                 "invoiceNo": { "nullable": true, "type": "string" },
                 "items": {
                   "type": "array",
@@ -5547,6 +5592,7 @@
                 "pickupWindow",
                 "pickupCode",
                 "pickupHint",
+                "duePaise",
                 "invoiceNo",
                 "items",
                 "events",
@@ -6033,6 +6079,7 @@
             "enum": ["prepaid", "cod", "pay_at_store"]
           },
           "version": { "type": "integer" },
+          "duePaise": { "type": "integer" },
           "address": {
             "nullable": true,
             "type": "object",
@@ -6355,6 +6402,7 @@
           "openBox",
           "paymentMode",
           "version",
+          "duePaise",
           "address",
           "items",
           "events",
@@ -6589,6 +6637,16 @@
           "marketing",
           "hasEmail"
         ],
+        "additionalProperties": false
+      },
+      "PaymentLink": {
+        "type": "object",
+        "properties": {
+          "url": { "type": "string" },
+          "amountPaise": { "type": "integer" },
+          "expiresAt": { "type": "string" }
+        },
+        "required": ["url", "amountPaise", "expiresAt"],
         "additionalProperties": false
       },
       "BooklistSummary": {

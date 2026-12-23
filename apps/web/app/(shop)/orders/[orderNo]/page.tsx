@@ -26,6 +26,7 @@ import { ShipmentProgress, stepsFor } from '@/components/orders/shipment-progres
 import { formatInr, shortDate } from '@/lib/catalog-format';
 import { format, t } from '@/lib/i18n';
 import { etaRange, pickupQrPayload, placedText } from '@/lib/order-format';
+import { payOnlineAction } from '@/app/actions/payment-links';
 import { ReorderCard } from '@/components/account/reorder-card';
 import { OrderActions } from '@/components/fulfilment/order-actions';
 import { PushToggle } from '@/components/pwa/push-toggle';
@@ -208,6 +209,26 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
                     qrLabel={t.orders.pickupCode}
                     qrTestId="pickup-qr"
                   />
+                )}
+                {s.duePaise > 0 && (
+                  <form
+                    action={payOnlineAction.bind(null, s.id)}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-accent-50 to-white px-4 py-3 text-sm ring-1 ring-accent-100"
+                    data-testid="pay-online"
+                  >
+                    <span>
+                      <span className="block font-semibold text-ink-900">
+                        {format(t.paymentLinks.pay, { amount: formatInr(s.duePaise) })}
+                      </span>
+                      <span className="text-ink-500">{t.paymentLinks.payOnlineHint}</span>
+                    </span>
+                    <button
+                      type="submit"
+                      className="h-10 rounded-full bg-ink-900 px-5 font-semibold text-white hover:bg-ink-700"
+                    >
+                      {t.paymentLinks.payOnline}
+                    </button>
+                  </form>
                 )}
                 {!s.pickupCode && s.pickupHint && s.mode === 'pickup' && (
                   <p className="text-sm text-ink-500">

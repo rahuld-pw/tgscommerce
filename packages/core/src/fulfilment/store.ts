@@ -235,11 +235,17 @@ async function pickupMatch(
   };
 }
 
-/** SQL: what a pay-at-store shipment still owes (its lines + shipping share), else 0. */
-function shipmentDue(shipmentId: ReturnType<typeof sql>) {
-  return sql`(select case when o2.payment_mode = 'pay_at_store' and not exists (
+/**
+ * SQL: what a pay-at-store shipment still owes (its lines + shipping share), else 0. Paid at the
+ * desk (a `store` payment) or online through a payment link (D-156) both settle it.
+ */
+export function shipmentDue(shipmentId: ReturnType<typeof sql>) {
+  return sql`(select case when o2.payment_mode = 'pay_at_store'
+      and s2.status not in ('cancelled', 'expired', 'rto_delivered') and not exists (
         select 1 from ${schema.payments} pm where pm.order_id = o2.id and pm.provider = 'store'
            and pm.provider_order_id = s2.shipment_no and pm.status = 'captured')
+      and not exists (
+        select 1 from ${schema.paymentLinks} pl where pl.shipment_id = s2.id and pl.status = 'paid')
       then (select coalesce(sum(x.v), 0) from (
               select distinct oi2.id, oi2.line_total_paise + oi2.shipping_alloc_paise as v
                 from ${schema.shipmentItems} si2 join ${schema.orderItems} oi2 on oi2.id = si2.order_item_id
@@ -325,6 +331,10 @@ export async function confirmPickupHandover(
           },
         });
       }
+      // Whatever was due is settled now: a payment link still open must not take money too.
+      await fx.tx.execute(sql`
+        update ${schema.paymentLinks} set status = 'cancelled', updated_at = now()
+         where shipment_id = ${locked.shipment.id} and status = 'open'`);
       await consumeCode(fx, row);
       await transition(fx, locked, {
         to: 'delivered',

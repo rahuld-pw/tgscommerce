@@ -1,6 +1,6 @@
 import { type Database, schema, sql } from '@gk/db';
 import { rupees } from '@gk/documents';
-import { NOTIFICATION_BRAND } from '@gk/i18n';
+import { defaultTemplateRows, NOTIFICATION_BRAND } from '@gk/i18n';
 import { logger } from '@gk/logger';
 import {
   type Channel,
@@ -11,6 +11,7 @@ import {
   renderEmailHtml,
   templateVars,
 } from '@gk/notifications';
+import { paymentLinkPath, paymentLinkTokenForNotice } from '../fulfilment/payment-links';
 import { decryptCode } from '../checkout/codes';
 import { textArray, uuidArray } from '../sql';
 
@@ -36,6 +37,26 @@ export interface SendSummary {
   retrying: number;
   failed: number;
   skipped: number;
+}
+
+let templatesEnsured: Promise<void> | null = null;
+
+/**
+ * Add any built-in template this database lacks (once per process). The seed never runs in
+ * production, so a message type added after go-live would otherwise be skipped there. Existing
+ * rows, edited or switched off by an admin, are never touched.
+ */
+export function ensureDefaultTemplates(db: Database): Promise<void> {
+  templatesEnsured ??= db
+    .insert(schema.notificationTemplates)
+    .values(defaultTemplateRows())
+    .onConflictDoNothing()
+    .then(() => undefined)
+    .catch((e: unknown) => {
+      templatesEnsured = null;
+      throw e;
+    });
+  return templatesEnsured;
 }
 
 interface OutboxRow {
@@ -97,6 +118,7 @@ export async function sendOutbox(db: Database, opts: SendOptions): Promise<SendS
   };
   if (!rows.length) return summary;
 
+  await ensureDefaultTemplates(db);
   const templates = (await db.execute(sql`
     select key, channel::text as channel, locale, subject, body, provider_template_id
       from ${schema.notificationTemplates} where active`)) as unknown as Template[];
@@ -260,6 +282,12 @@ async function loadVars(
   // A site path in the payload (pre-orders, reminders) wins over the order page.
   const path = typeof p.path === 'string' && /^\/(?!\/)/.test(p.path) ? p.path : null;
   vars.link = path ? `${base}${path}` : orderNo ? `${base}/orders/${orderNo}` : base;
+  // Payment link (D-156): the token is decrypted here, never stored in the payload.
+  if (typeof p.paymentLinkId === 'string') {
+    const token = await paymentLinkTokenForNotice(db, ctx.pepper, p.paymentLinkId);
+    if (!token) return { skip: 'payment link closed' };
+    vars.link = `${base}${paymentLinkPath(token)}`;
+  }
   vars.name = ctx.profile?.full_name?.trim().split(/\s+/)[0] || 'there';
   const paise =
     typeof p.amountPaise === 'number'

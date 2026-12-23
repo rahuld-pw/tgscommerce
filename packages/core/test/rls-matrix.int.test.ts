@@ -90,6 +90,7 @@ const CLASSES = {
     'coupons',
     'invoice_sequences',
     'notification_templates',
+    'payment_links',
     'refill_reminders',
     'settings',
     'sku_location_costs',

@@ -2901,6 +2901,59 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/shipments/{shipmentId}/payment-link': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Payment link for a pay-at-store pickup (staff, admin or the customer); send=true also messages the customer */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          shipmentId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            send?: boolean;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PaymentLink'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/shipments/{shipmentId}/open-box': {
     parameters: {
       query?: never;
@@ -4851,6 +4904,7 @@ export type components = {
         } | null;
         pickupCode: string | null;
         pickupHint: string | null;
+        duePaise: number;
         invoiceNo: string | null;
         items: {
           orderItemId: string;
@@ -5112,6 +5166,7 @@ export type components = {
       /** @enum {string} */
       paymentMode: 'prepaid' | 'cod' | 'pay_at_store';
       version: number;
+      duePaise: number;
       address: {
         name: string;
         phone: string;
@@ -5372,6 +5427,11 @@ export type components = {
       push: boolean;
       marketing: boolean;
       hasEmail: boolean;
+    };
+    PaymentLink: {
+      url: string;
+      amountPaise: number;
+      expiresAt: string;
     };
     BooklistSummary: {
       id: string;

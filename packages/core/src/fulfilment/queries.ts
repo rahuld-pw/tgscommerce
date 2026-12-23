@@ -8,6 +8,7 @@ import { textArray, uuidArray } from '../sql';
 import { rolesFor } from './context';
 import { type FulfilmentMode, nextStatuses, type ShipmentStatus, TRANSITIONS } from './machine';
 import { OTP_MAX_SENDS } from './delivery';
+import { shipmentDue } from './store';
 
 /**
  * Read models for the store panel, the agent screen and admin order pages. Reads run under the
@@ -228,6 +229,8 @@ export interface ShipmentDetailView extends FulfilmentRow {
   }[];
   /** Next statuses this viewer may move the shipment to. */
   next: ShipmentStatus[];
+  /** Pay at store: what this shipment still owes (D-134, D-156); 0 otherwise. */
+  duePaise: number;
   /** Roles the viewer holds for this shipment. */
   as: string[];
   codeHint: string | null;
@@ -386,6 +389,7 @@ export async function shipmentDetail(
     );
     return {
       ...row,
+      duePaise: 0,
       address: (orderRow!.address as AddressSnapshot | null) ?? null,
       items: items.map((i) => ({
         id: i.id as string,
@@ -464,6 +468,13 @@ export async function shipmentDetail(
   }
   const [named] = await withAgentNames(db, [view]);
   view.agentName = named!.agentName;
+  // Owner connection: payment links are not visible to staff under RLS (D-156).
+  if (view.paymentMode === 'pay_at_store') {
+    const [due] = (await db.execute(
+      sql`select ${shipmentDue(sql`${view.id}::uuid`)} as n`,
+    )) as unknown as { n: number }[];
+    view.duePaise = Number(due?.n ?? 0);
+  }
   return view;
 }
 

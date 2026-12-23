@@ -376,6 +376,40 @@ export const payments = pgTable(
   ],
 );
 
+/**
+ * Payment links (D-156): pay a pay-at-store shipment online before collecting it, from a link
+ * anyone holding it can open. The token is stored hashed (lookup) and AES-encrypted (to show or
+ * send it again); notifications carry only the link id.
+ */
+export const paymentLinks = pgTable(
+  'payment_links',
+  {
+    id: id(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    shipmentId: uuid('shipment_id')
+      .notNull()
+      .references(() => shipments.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull().unique(),
+    tokenCipher: text('token_cipher').notNull(),
+    amountPaise: integer('amount_paise').notNull(),
+    status: text('status').notNull().default('open'),
+    provider: text('provider'),
+    providerOrderId: text('provider_order_id').unique(),
+    paymentId: uuid('payment_id').references(() => payments.id),
+    expiresAt: tstz('expires_at').notNull(),
+    paidAt: tstz('paid_at'),
+    createdBy: uuid('created_by'),
+    ...timestamps(),
+  },
+  (t) => [
+    index('payment_links_shipment_idx').on(t.shipmentId, t.status),
+    check('payment_links_status', sql`${t.status} in ('open', 'paid', 'cancelled')`),
+    check('payment_links_amount', sql`${t.amountPaise} > 0`),
+  ],
+);
+
 export const returns = pgTable(
   'returns',
   {

@@ -115,6 +115,17 @@ export const NOTIFICATION_TEMPLATES: DefaultTemplate[] = [
     sms: 'Gurukulam Store: good news, {{title}} is in stock. Add your pre-order to the cart in one tap: {{link}}',
   },
   {
+    key: 'payment.link',
+    subject: 'Pay online for order {{orderNo}}',
+    sms: 'Gurukulam Store: pay Rs {{amount}} online for order {{orderNo}} and skip the queue at {{storeName}}: {{link}}',
+    body: 'Hi {{name}}, you can pay Rs {{amount}} for order {{orderNo}} online now, so collecting it at {{storeName}} is quicker. Pay here: {{link}}',
+  },
+  {
+    key: 'payment.received',
+    subject: 'Payment received for order {{orderNo}}',
+    sms: 'Gurukulam Store: we received Rs {{amount}} for order {{orderNo}}. Nothing more to pay when you collect it. {{link}}',
+  },
+  {
     key: 'loyalty.earned',
     subject: 'You earned {{points}} points',
     sms: 'Gurukulam Store: you earned {{points}} reward points on order {{orderNo}}. Use them on your next order: {{link}}',
@@ -134,3 +145,52 @@ export const NOTIFICATION_TEMPLATES: DefaultTemplate[] = [
 
 /** Subject line used by the email wrapper when a template has none. */
 export const NOTIFICATION_BRAND = 'Gurukulam Store';
+
+export interface DefaultTemplateRow {
+  key: string;
+  channel: 'sms' | 'whatsapp' | 'email' | 'push';
+  locale: 'en';
+  marketing: boolean;
+  active: boolean;
+  subject: string | null;
+  body: string;
+  providerTemplateId: string | null;
+}
+
+/**
+ * One row per template and channel, as the seed stores them and as the sender adds them when a
+ * deployment lacks one (a new message type after go-live). DLT ids are placeholders (D-091).
+ */
+export function defaultTemplateRows(): DefaultTemplateRow[] {
+  const rows: DefaultTemplateRow[] = [];
+  for (const t of NOTIFICATION_TEMPLATES) {
+    const slug = t.key.replace(/\./g, '_');
+    const long = t.body ?? t.sms;
+    const common = {
+      key: t.key,
+      locale: 'en' as const,
+      marketing: !!t.marketing,
+      active: !t.marketing,
+    };
+    rows.push(
+      { ...common, channel: 'sms', subject: null, body: t.sms, providerTemplateId: `DLT-${slug}` },
+      {
+        ...common,
+        channel: 'whatsapp',
+        subject: null,
+        body: long,
+        providerTemplateId: `gk_${slug}`,
+      },
+      { ...common, channel: 'email', subject: t.subject, body: long, providerTemplateId: null },
+    );
+    if (t.push !== false)
+      rows.push({
+        ...common,
+        channel: 'push',
+        subject: t.subject,
+        body: long,
+        providerTemplateId: null,
+      });
+  }
+  return rows;
+}
