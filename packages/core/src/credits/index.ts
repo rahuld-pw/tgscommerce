@@ -87,45 +87,73 @@ export async function issueCredit(
   if (input.kind !== 'gift_card' && input.kind !== 'credit_note') throw invalid('unknown kind');
   if (input.expiresAt && input.expiresAt.getTime() <= Date.now())
     throw invalid('the expiry date must be in the future');
-  const code = newCode();
   return adminTx(ctx, 'credits.manage', async (tx, audit) => {
-    const [row] = await tx
-      .insert(schema.storeCredits)
-      .values({
-        kind: input.kind,
-        codeHash: hashCode(pepper, PURPOSE, code),
-        codeCipher: encryptCode(pepper, code),
-        last4: code.slice(-4),
-        userId: input.userId ?? null,
-        schoolId: input.schoolId ?? null,
-        initialPaise: input.amountPaise,
-        balancePaise: input.amountPaise,
-        expiresAt: input.expiresAt ?? null,
-        note: input.note?.trim() || null,
-        issuedBy: ctx.actor.userId,
-      })
-      .returning({ id: schema.storeCredits.id });
-    await move(tx, row!, {
-      kind: 'issue',
-      amountPaise: input.amountPaise,
-      createdBy: ctx.actor.userId,
-      note: input.note?.trim() || null,
-    });
+    const out = await insertCredit(tx, pepper, input, ctx.actor.userId);
     await audit({
       action: 'credit.issue',
       entityType: 'store_credit',
-      entityId: row!.id,
+      entityId: out.id,
       after: {
         kind: input.kind,
         amountPaise: input.amountPaise,
-        last4: code.slice(-4),
+        last4: out.code.slice(-4),
         userId: input.userId ?? null,
         schoolId: input.schoolId ?? null,
         expiresAt: input.expiresAt?.toISOString() ?? null,
       },
     });
-    return { id: row!.id, code };
+    return out;
   });
+}
+
+/**
+ * Create a card or note inside the caller's transaction, with its `issue` ledger row. The
+ * caller checks permissions and writes the audit row (size exchanges use it, D-167).
+ */
+export async function insertCredit(
+  tx: Executor,
+  pepper: string,
+  input: IssueCreditInput,
+  issuedBy: string | null,
+): Promise<{ id: string; code: string }> {
+  const code = newCode();
+  const [row] = await tx
+    .insert(schema.storeCredits)
+    .values({
+      kind: input.kind,
+      codeHash: hashCode(pepper, PURPOSE, code),
+      codeCipher: encryptCode(pepper, code),
+      last4: code.slice(-4),
+      userId: input.userId ?? null,
+      schoolId: input.schoolId ?? null,
+      initialPaise: input.amountPaise,
+      balancePaise: input.amountPaise,
+      expiresAt: input.expiresAt ?? null,
+      note: input.note?.trim() || null,
+      issuedBy,
+    })
+    .returning({ id: schema.storeCredits.id });
+  await move(tx, row!, {
+    kind: 'issue',
+    amountPaise: input.amountPaise,
+    createdBy: issuedBy,
+    note: input.note?.trim() || null,
+  });
+  return { id: row!.id, code };
+}
+
+/** The plain code of a credit (shown to its owner, e.g. on an exchange). */
+export async function revealCreditCode(
+  db: Executor,
+  pepper: string,
+  creditId: string,
+): Promise<string | null> {
+  const [c] = await db
+    .select({ cipher: schema.storeCredits.codeCipher })
+    .from(schema.storeCredits)
+    .where(sql`${schema.storeCredits.id} = ${creditId}`);
+  const code = c?.cipher ? decryptCode(pepper, c.cipher) : null;
+  return code ? formatCreditCode(code) : null;
 }
 
 /** Stop a card or note from being spent; what is left is written off in the ledger. */

@@ -721,6 +721,32 @@ const paths: Record<string, Record<string, Op>> = {
       response: v.booklistCartResultSchema,
     },
   },
+  '/orders/{orderNo}/exchanges': {
+    get: {
+      summary: 'Uniform sizes I can still exchange on this order, and my exchanges (D-167)',
+      tags: ['orders'],
+      auth: true,
+      path: ['orderNo'],
+      response: z.object({ plan: v.exchangePlanSchema }),
+    },
+    post: {
+      summary: 'Ask to exchange an item for another size; it is held at the chosen store',
+      tags: ['orders'],
+      auth: true,
+      path: ['orderNo'],
+      body: v.exchangeRequestSchema,
+      response: v.exchangeRequestResultSchema,
+    },
+  },
+  '/me/exchanges/{exchangeId}/cancel': {
+    post: {
+      summary: 'Cancel an open size exchange (the held size is released)',
+      tags: ['orders'],
+      auth: true,
+      path: ['exchangeId'],
+      response: z.object({ ok: z.literal(true) }),
+    },
+  },
   '/me/children/lists': {
     get: {
       summary: 'Each child’s booklist for this class and the next one (D-154)',

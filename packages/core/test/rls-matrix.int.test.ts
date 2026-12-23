@@ -69,6 +69,7 @@ const CLASSES = {
     'return_items',
     'invoices',
     'queue_tokens',
+    'size_exchanges',
     'delivery_proofs',
     'verification_codes',
   ],
@@ -378,6 +379,7 @@ describe('RLS reads', () => {
         'stock_counts',
         'till_closes',
         'queue_tokens',
+        'size_exchanges',
       ])
         out[t] = await count(
           tx,

@@ -713,3 +713,71 @@ export const queueTokens = pgTable(
     check('queue_tokens_source', sql`${t.source} in ('customer', 'desk')`),
   ],
 );
+
+/**
+ * Uniform size exchanges (D-167): the same product in another size, swapped at a store
+ * without a refund or a new order. `requested` holds the new size at the store; `completed`
+ * takes the old one back and hands the new one over. A dearer size is paid at the desk (cash
+ * or UPI); a cheaper one leaves a credit note for the difference.
+ */
+export const sizeExchanges = pgTable(
+  'size_exchanges',
+  {
+    id: id(),
+    exchangeNo: text('exchange_no').notNull().unique(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id),
+    orderItemId: uuid('order_item_id')
+      .notNull()
+      .references(() => orderItems.id),
+    userId: uuid('user_id').references(() => profiles.id, { onDelete: 'set null' }),
+    locationId: uuid('location_id')
+      .notNull()
+      .references(() => locations.id),
+    fromSkuId: uuid('from_sku_id')
+      .notNull()
+      .references(() => skus.id),
+    toSkuId: uuid('to_sku_id')
+      .notNull()
+      .references(() => skus.id),
+    quantity: integer('quantity').notNull(),
+    /** (new price − old price) × quantity at shelf prices: > 0 collected, < 0 credited. */
+    differencePaise: integer('difference_paise').notNull().default(0),
+    /** GST snapshot for the difference (the dearer side's SKU). */
+    hsnCode: text('hsn_code'),
+    gstRateBp: integer('gst_rate_bp').notNull().default(0),
+    status: text('status').notNull().default('requested'),
+    source: text('source').notNull(),
+    reason: text('reason'),
+    holdUntil: tstz('hold_until'),
+    condition: text('condition'),
+    collectMethod: text('collect_method'),
+    collectReference: text('collect_reference'),
+    creditId: uuid('credit_id').references(() => storeCredits.id),
+    requestedBy: uuid('requested_by').references(() => profiles.id, { onDelete: 'set null' }),
+    completedBy: uuid('completed_by').references(() => profiles.id, { onDelete: 'set null' }),
+    completedAt: tstz('completed_at'),
+    ...timestamps(),
+  },
+  (t) => [
+    index('size_exchanges_order_idx').on(t.orderId),
+    index('size_exchanges_item_idx').on(t.orderItemId),
+    index('size_exchanges_location_idx').on(t.locationId, t.status),
+    index('size_exchanges_user_idx').on(t.userId),
+    check('size_exchanges_qty', sql`${t.quantity} > 0`),
+    check(
+      'size_exchanges_status',
+      sql`${t.status} in ('requested', 'completed', 'cancelled', 'expired')`,
+    ),
+    check('size_exchanges_source', sql`${t.source} in ('customer', 'desk')`),
+    check(
+      'size_exchanges_condition',
+      sql`${t.condition} is null or ${t.condition} in ('resellable', 'damaged')`,
+    ),
+    check(
+      'size_exchanges_method',
+      sql`${t.collectMethod} is null or ${t.collectMethod} in ('cash', 'upi')`,
+    ),
+  ],
+);

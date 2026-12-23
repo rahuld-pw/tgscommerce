@@ -4,6 +4,7 @@ import type { AdminContext } from '../admin/tx';
 import { assertCan } from '../authz';
 import { invalid } from '../errors';
 import { istMidnight } from '../time';
+import { gstBreakup } from '@gk/pricing';
 
 /**
  * GST returns export (DECISIONS D-163): GSTR-1 tables for one month and one seller GSTIN, from the
@@ -377,6 +378,38 @@ export async function gstReturn(
     }
     toB2cs(pos, Number(r.rate_bp), t, -1);
     toHsn(r.hsn, r.name, Number(r.rate_bp), Number(r.units), Number(r.refund), t, -1);
+  }
+  // ---- size exchanges completed this month at this GSTIN's stores (D-167): a dearer size is
+  // an extra supply, a cheaper one (credit note) a reduction; both over the counter, so the
+  // place of supply is the store's state. Quantity 0: no goods left on balance.
+  const exch = (await db.execute(sql`
+    select x.difference_paise::int as diff, x.gst_rate_bp::int as rate_bp, x.hsn_code as hsn,
+           oi.product_name as name, l.state
+      from ${schema.sizeExchanges} x
+      join ${schema.locations} l on l.id = x.location_id
+      join ${schema.orderItems} oi on oi.id = x.order_item_id
+     where x.status = 'completed' and x.difference_paise <> 0 and l.gstin = ${gstin}
+       and x.completed_at >= ${from} and x.completed_at < ${to}`)) as unknown as {
+    diff: number;
+    rate_bp: number;
+    hsn: string | null;
+    name: string;
+    state: string;
+  }[];
+  for (const x of exch) {
+    const pos = placeOfSupply(x.state) ?? sellerPos ?? '97-Other Territory';
+    const amount = Math.abs(Number(x.diff));
+    const sign = Number(x.diff) > 0 ? 1 : -1;
+    const t: GstTax = gstBreakup(amount, Number(x.rate_bp), pos === sellerPos);
+    if (sign > 0) {
+      add(gross, t);
+      gross.valuePaise += amount;
+    } else {
+      add(returns, t);
+      returns.valuePaise += amount;
+    }
+    toB2cs(pos, Number(x.rate_bp), t, sign);
+    toHsn(x.hsn ?? '', x.name, Number(x.rate_bp), 0, amount, t, sign);
   }
   for (const s of unknownStates)
     warnings.push(`Unknown place of supply on invoice ${s}: counted as the seller's state.`);

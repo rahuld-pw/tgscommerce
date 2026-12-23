@@ -39,7 +39,7 @@ export default async function StoreTillPage({
           <Stat
             label={T.deskCash}
             value={formatInr(e.cashPaise)}
-            sub={format(T.payments, { n: e.deskPayments })}
+            sub={format(T.payments, { n: e.deskPayments + e.exchangeCollections })}
           />
           <Stat label={T.deskUpi} value={formatInr(e.upiPaise)} />
           <Stat

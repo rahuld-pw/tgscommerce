@@ -45,6 +45,7 @@ export * from './notifications';
 export * from './fulfilment/verify';
 export * from './fulfilment/refunds';
 export * from './fulfilment/returns';
+export * from './fulfilment/exchanges';
 export * from './fulfilment/store';
 export * from './fulfilment/delivery';
 export * from './fulfilment/cancel';

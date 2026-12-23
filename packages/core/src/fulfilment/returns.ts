@@ -264,12 +264,24 @@ export async function returnableItems(
     select ri.order_item_id, sum(ri.quantity)::int as q, bool_or(ri.shipment_item_id is not null) as per_item
       from ${schema.returnItems} ri join ${schema.returns} r on r.id = ri.return_id
      where r.order_id = ${order.id} and r.status <> 'rejected'
-     group by ri.order_item_id`)) as unknown as {
+     group by ri.order_item_id
+     union all
+    -- Units swapped for another size can't be returned as well (D-167).
+    select order_item_id, sum(quantity)::int, false from ${schema.sizeExchanges}
+     where order_id = ${order.id} and status in ('requested', 'completed')
+     group by order_item_id`)) as unknown as {
     order_item_id: string;
     q: number;
     per_item: boolean;
   }[];
-  const takenOf = new Map(taken.map((t) => [t.order_item_id, t]));
+  const takenOf = new Map<string, { q: number; per_item: boolean }>();
+  for (const t of taken) {
+    const cur = takenOf.get(t.order_item_id);
+    takenOf.set(t.order_item_id, {
+      q: Number(cur?.q ?? 0) + Number(t.q),
+      per_item: !!cur?.per_item || !!t.per_item,
+    });
+  }
   for (const r of rows) {
     const until = new Date(new Date(r.delivered_at).getTime() + days * 86_400_000);
     const reasons = POLICY_REASONS[r.policy] ?? POLICY_REASONS.damaged_or_wrong!;

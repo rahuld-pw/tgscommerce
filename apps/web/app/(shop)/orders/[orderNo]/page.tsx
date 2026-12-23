@@ -6,6 +6,7 @@ import QRCode from 'qrcode';
 import {
   deliveryQrPayload,
   DomainError,
+  exchangeOptions,
   getMyOrder,
   listChildren,
   type OrderDetail,
@@ -34,6 +35,7 @@ import { OrderActions } from '@/components/fulfilment/order-actions';
 import { PushToggle } from '@/components/pwa/push-toggle';
 import { SlotPicker } from '@/components/growth/slot-picker';
 import { QueueCard } from '@/components/queue/queue-card';
+import { ExchangeCard } from '@/components/fulfilment/exchange-card';
 import { dateTime } from '@/lib/inventory-format';
 import { requireUser } from '@/server/auth';
 import { db } from '@/server/db';
@@ -115,6 +117,10 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
         ),
     ),
   );
+  // Uniform size exchanges (D-167).
+  const exchanges = await exchangeOptions(db(), user.userId, order.orderNo, {
+    pepper: env().CODE_PEPPER,
+  });
   const kids = await listChildren(db(), user.userId);
   // Opened from the mobile app through a handoff (D-085): offer the way back.
   const fromApp = (await cookies()).get('gk_app')?.value === '1';
@@ -424,6 +430,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
             );
           })}
 
+          <ExchangeCard plan={exchanges} orderNo={order.orderNo} />
           <OrderActions order={order} />
         </div>
 

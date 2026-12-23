@@ -4,6 +4,7 @@ import {
   runPaymentCheck,
   runCartReminders,
   expirePickups,
+  expireExchanges,
   expireReservations,
   pollCourierTracking,
   purgeExpiredData,
@@ -93,8 +94,11 @@ export const jobs: JobDefinition[] = [
       'Reminds customers a day before a pickup window closes; cancels and refunds uncollected pickups (D-074).',
     async run({ fulfilment, now, log }) {
       const res = await expirePickups(fulfilment(), { now });
-      if (res.expired || res.reminded) log.info(res, 'pickups processed');
-      return res;
+      // Size exchanges not completed in time free the held size too (D-167).
+      const exchanges = await expireExchanges(fulfilment().db, now);
+      if (res.expired || res.reminded || exchanges)
+        log.info({ ...res, exchanges }, 'pickups processed');
+      return { ...res, exchanges };
     },
   },
   {

@@ -3267,6 +3267,125 @@
         }
       }
     },
+    "/orders/{orderNo}/exchanges": {
+      "get": {
+        "summary": "Uniform sizes I can still exchange on this order, and my exchanges (D-167)",
+        "tags": ["orders"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "orderNo",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "plan": { "$ref": "#/components/schemas/ExchangePlan" }
+                  },
+                  "required": ["plan"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Ask to exchange an item for another size; it is held at the chosen store",
+        "tags": ["orders"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "orderNo",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ExchangeRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExchangeRequestResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/exchanges/{exchangeId}/cancel": {
+      "post": {
+        "summary": "Cancel an open size exchange (the held size is released)",
+        "tags": ["orders"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "exchangeId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "ok": { "type": "boolean", "enum": [true] } },
+                  "required": ["ok"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me/children/lists": {
       "get": {
         "summary": "Each child’s booklist for this class and the next one (D-154)",
@@ -7294,6 +7413,166 @@
           "ahead",
           "nowServing"
         ],
+        "additionalProperties": false
+      },
+      "ExchangeSize": {
+        "type": "object",
+        "properties": {
+          "skuId": { "type": "string" },
+          "label": { "type": "string" },
+          "pricePaise": { "type": "integer" },
+          "diffPerUnitPaise": { "type": "integer" },
+          "free": {
+            "type": "object",
+            "additionalProperties": { "type": "integer" }
+          }
+        },
+        "required": [
+          "skuId",
+          "label",
+          "pricePaise",
+          "diffPerUnitPaise",
+          "free"
+        ],
+        "additionalProperties": false
+      },
+      "SizeExchange": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "exchangeNo": { "type": "string" },
+          "orderNo": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["requested", "completed", "cancelled", "expired"]
+          },
+          "source": { "type": "string", "enum": ["customer", "desk"] },
+          "orderItemId": { "type": "string" },
+          "productName": { "type": "string" },
+          "fromLabel": { "type": "string" },
+          "toLabel": { "type": "string" },
+          "quantity": { "type": "integer" },
+          "differencePaise": { "type": "integer" },
+          "storeId": { "type": "string" },
+          "storeName": { "type": "string" },
+          "holdUntil": { "nullable": true, "type": "string" },
+          "completedAt": { "nullable": true, "type": "string" },
+          "condition": {
+            "nullable": true,
+            "type": "string",
+            "enum": ["resellable", "damaged"]
+          },
+          "collectMethod": { "nullable": true, "type": "string" },
+          "customerName": { "nullable": true, "type": "string" },
+          "creditCode": { "nullable": true, "type": "string" }
+        },
+        "required": [
+          "id",
+          "exchangeNo",
+          "orderNo",
+          "status",
+          "source",
+          "orderItemId",
+          "productName",
+          "fromLabel",
+          "toLabel",
+          "quantity",
+          "differencePaise",
+          "storeId",
+          "storeName",
+          "holdUntil",
+          "completedAt",
+          "condition",
+          "collectMethod",
+          "customerName",
+          "creditCode"
+        ],
+        "additionalProperties": false
+      },
+      "ExchangePlan": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "orderItemId": { "type": "string" },
+                "productName": { "type": "string" },
+                "fromSkuId": { "type": "string" },
+                "fromLabel": { "type": "string" },
+                "maxQty": { "type": "integer" },
+                "until": { "type": "string" },
+                "sizes": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/ExchangeSize" }
+                }
+              },
+              "required": [
+                "orderItemId",
+                "productName",
+                "fromSkuId",
+                "fromLabel",
+                "maxQty",
+                "until",
+                "sizes"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "stores": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "name": { "type": "string" },
+                "address": { "type": "string" }
+              },
+              "required": ["id", "name", "address"],
+              "additionalProperties": false
+            }
+          },
+          "exchanges": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/SizeExchange" }
+          }
+        },
+        "required": ["items", "stores", "exchanges"],
+        "additionalProperties": false
+      },
+      "ExchangeRequest": {
+        "type": "object",
+        "properties": {
+          "orderItemId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "toSkuId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "quantity": { "type": "integer", "minimum": 1, "maximum": 20 },
+          "locationId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "reason": { "nullable": true, "type": "string", "maxLength": 200 }
+        },
+        "required": ["orderItemId", "toSkuId", "quantity", "locationId"],
+        "additionalProperties": false
+      },
+      "ExchangeRequestResult": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "exchangeNo": { "type": "string" },
+          "holdUntil": { "type": "string" }
+        },
+        "required": ["id", "exchangeNo", "holdUntil"],
         "additionalProperties": false
       },
       "PaymentOptions": {

@@ -27,7 +27,7 @@ export function AdminForm({
   submitValue,
 }: {
   action: Action;
-  children: ReactNode;
+  children?: ReactNode;
   submitLabel?: string;
   className?: string;
   variant?: 'primary' | 'secondary' | 'danger';

@@ -5,6 +5,7 @@ import { Alert, Linking, Pressable, Text, View } from 'react-native';
 import { addressText } from '../../components/address-form';
 import { Qr } from '../../components/qr';
 import { QueueCard } from '../../components/queue-card';
+import { ExchangeCard } from '../../components/exchange-card';
 import { SlotPicker } from '../../components/slot-picker';
 import {
   Badge,
@@ -377,6 +378,7 @@ export default function OrderScreen() {
         ) : null}
         <Row label={t.cart.total} value={formatInr(o.totalPaise)} />
       </Card>
+      <ExchangeCard orderNo={o.orderNo} />
       {o.returns.length ? (
         <Card>
           <H2>{t.orders.returns}</H2>

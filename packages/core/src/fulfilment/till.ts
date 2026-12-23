@@ -1,4 +1,5 @@
 import { type Executor, schema, sql, writeAudit } from '@gk/db';
+import { exchangeTakings } from './exchanges';
 import type { AdminContext } from '../admin/tx';
 import { assertCan } from '../authz';
 import { DomainError, invalid, notFound } from '../errors';
@@ -20,6 +21,8 @@ export interface TillExpected {
   codPaise: number;
   deskPayments: number;
   codDeliveries: number;
+  /** Size-exchange differences collected at the desk (included in cash/UPI, D-167). */
+  exchangeCollections: number;
 }
 
 export interface TillClose {
@@ -84,12 +87,14 @@ export async function tillExpected(
     )
     select coalesce((select sum(v) from kept), 0)::int as paise,
            (select count(*) from done)::int as n`)) as unknown as { paise: number; n: number }[];
+  const ex = await exchangeTakings(db, locationId, from, to);
   return {
-    cashPaise: Number(desk?.cash ?? 0),
-    upiPaise: Number(desk?.upi ?? 0),
+    cashPaise: Number(desk?.cash ?? 0) + ex.cash,
+    upiPaise: Number(desk?.upi ?? 0) + ex.upi,
     codPaise: Number(cod?.paise ?? 0),
     deskPayments: Number(desk?.n ?? 0),
     codDeliveries: Number(cod?.n ?? 0),
+    exchangeCollections: ex.n,
   };
 }
 

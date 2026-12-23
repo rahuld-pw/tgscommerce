@@ -196,6 +196,69 @@ export const queueTokenSchema = z
   })
   .meta({ id: 'QueueToken' });
 
+/** Uniform size exchanges (D-167). */
+export const exchangeSizeSchema = z
+  .object({
+    skuId: z.string(),
+    label: z.string(),
+    pricePaise: z.number().int(),
+    diffPerUnitPaise: z.number().int(),
+    free: z.record(z.string(), z.number().int()),
+  })
+  .meta({ id: 'ExchangeSize' });
+export const exchangeViewSchema = z
+  .object({
+    id: z.string(),
+    exchangeNo: z.string(),
+    orderNo: z.string(),
+    status: z.enum(['requested', 'completed', 'cancelled', 'expired']),
+    source: z.enum(['customer', 'desk']),
+    orderItemId: z.string(),
+    productName: z.string(),
+    fromLabel: z.string(),
+    toLabel: z.string(),
+    quantity: z.number().int(),
+    differencePaise: z.number().int(),
+    storeId: z.string(),
+    storeName: z.string(),
+    holdUntil: z.string().nullable(),
+    completedAt: z.string().nullable(),
+    condition: z.enum(['resellable', 'damaged']).nullable(),
+    collectMethod: z.string().nullable(),
+    customerName: z.string().nullable(),
+    creditCode: z.string().nullable(),
+  })
+  .meta({ id: 'SizeExchange' });
+export const exchangePlanSchema = z
+  .object({
+    items: z.array(
+      z.object({
+        orderItemId: z.string(),
+        productName: z.string(),
+        fromSkuId: z.string(),
+        fromLabel: z.string(),
+        maxQty: z.number().int(),
+        until: z.string(),
+        sizes: z.array(exchangeSizeSchema),
+      }),
+    ),
+    stores: z.array(z.object({ id: z.string(), name: z.string(), address: z.string() })),
+    exchanges: z.array(exchangeViewSchema),
+  })
+  .meta({ id: 'ExchangePlan' });
+export const exchangeRequestSchema = z
+  .object({
+    orderItemId: z.uuid(),
+    toSkuId: z.uuid(),
+    quantity: z.coerce.number().int().min(1).max(20),
+    locationId: z.uuid(),
+    reason: z.string().trim().max(200).nullish(),
+  })
+  .meta({ id: 'ExchangeRequest' });
+export const exchangeRequestResultSchema = z
+  .object({ id: z.string(), exchangeNo: z.string(), holdUntil: z.string() })
+  .meta({ id: 'ExchangeRequestResult' });
+
 export const slotBookInputSchema = z.object({ startsAt: z.iso.datetime({ offset: true }) });
 
 export const paymentOptionsSchema = z

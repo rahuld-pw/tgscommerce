@@ -3492,6 +3492,140 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/orders/{orderNo}/exchanges': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Uniform sizes I can still exchange on this order, and my exchanges (D-167) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          orderNo: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              plan: components['schemas']['ExchangePlan'];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /** Ask to exchange an item for another size; it is held at the chosen store */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          orderNo: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ExchangeRequest'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ExchangeRequestResult'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/exchanges/{exchangeId}/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel an open size exchange (the held size is released) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          exchangeId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              ok: true;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/me/children/lists': {
     parameters: {
       query?: never;
@@ -5840,6 +5974,71 @@ export type components = {
       counter: string | null;
       ahead: number;
       nowServing: number | null;
+    };
+    ExchangeSize: {
+      skuId: string;
+      label: string;
+      pricePaise: number;
+      diffPerUnitPaise: number;
+      free: {
+        [key: string]: number;
+      };
+    };
+    SizeExchange: {
+      id: string;
+      exchangeNo: string;
+      orderNo: string;
+      /** @enum {string} */
+      status: 'requested' | 'completed' | 'cancelled' | 'expired';
+      /** @enum {string} */
+      source: 'customer' | 'desk';
+      orderItemId: string;
+      productName: string;
+      fromLabel: string;
+      toLabel: string;
+      quantity: number;
+      differencePaise: number;
+      storeId: string;
+      storeName: string;
+      holdUntil: string | null;
+      completedAt: string | null;
+      /** @enum {string|null} */
+      condition: 'resellable' | 'damaged' | null;
+      collectMethod: string | null;
+      customerName: string | null;
+      creditCode: string | null;
+    };
+    ExchangePlan: {
+      items: {
+        orderItemId: string;
+        productName: string;
+        fromSkuId: string;
+        fromLabel: string;
+        maxQty: number;
+        until: string;
+        sizes: components['schemas']['ExchangeSize'][];
+      }[];
+      stores: {
+        id: string;
+        name: string;
+        address: string;
+      }[];
+      exchanges: components['schemas']['SizeExchange'][];
+    };
+    ExchangeRequest: {
+      /** Format: uuid */
+      orderItemId: string;
+      /** Format: uuid */
+      toSkuId: string;
+      quantity: number;
+      /** Format: uuid */
+      locationId: string;
+      reason?: string | null;
+    };
+    ExchangeRequestResult: {
+      id: string;
+      exchangeNo: string;
+      holdUntil: string;
     };
     PaymentOptions: {
       cod: {

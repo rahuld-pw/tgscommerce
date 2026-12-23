@@ -22,6 +22,7 @@ export type LedgerRef =
   | 'count'
   | 'kit_assembly'
   | 'return'
+  | 'exchange'
   | 'adjustment';
 
 /** One stock change at one (sku, location). Deltas default to 0. */
