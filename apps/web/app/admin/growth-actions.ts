@@ -124,6 +124,8 @@ export async function saveShopSettingsAction(
           payAtStoreEnabled: bool(fd, 'payAtStoreEnabled'),
           payAtStoreMaxPaise: paise(fd, 'payAtStoreMax'),
           pickupExpiryDays: int(fd, 'pickupExpiryDays'),
+          preorderHoldDays: int(fd, 'preorderHoldDays'),
+          sizeStepMonths: int(fd, 'sizeStepMonths'),
           upiVpa,
           upiPayeeName: str(fd, 'upiPayeeName') ?? '',
         });

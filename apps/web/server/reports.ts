@@ -17,6 +17,8 @@ import {
   type SalesGroup,
   salesReport,
   stockValuation,
+  storePerformance,
+  agentPerformance,
 } from '@gk/core';
 
 export const REPORT_KINDS = [
@@ -32,6 +34,8 @@ export const REPORT_KINDS = [
   'noshow',
   'stockouts',
   'ownbrand',
+  'storeperf',
+  'agentperf',
 ] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
 
@@ -116,11 +120,22 @@ export function loadReport(ctx: AdminContext, p: ReportParams): Promise<Report> 
       return stockOuts(ctx, range);
     case 'ownbrand':
       return ownBrandMargin(ctx, range);
+    case 'storeperf':
+      return storePerformance(ctx, range, { locationId: p.locationId });
+    case 'agentperf':
+      return agentPerformance(ctx, range, { locationId: p.locationId });
   }
 }
 
 /** Reports with a location filter. */
-export const WITH_LOCATION: ReportKind[] = ['sales', 'stock', 'dead', 'forecast'];
+export const WITH_LOCATION: ReportKind[] = [
+  'sales',
+  'stock',
+  'dead',
+  'forecast',
+  'storeperf',
+  'agentperf',
+];
 
 /** Reports that ignore the date range. */
 export const UNDATED: ReportKind[] = ['stock', 'dead'];

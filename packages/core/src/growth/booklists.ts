@@ -1,3 +1,5 @@
+import { releasePack } from './pack-ahead';
+import { stockChanged } from '../inventory/ledger';
 import { type Database, type Executor, schema, sql, type Tx } from '@gk/db';
 import Papa from 'papaparse';
 import { resolveAvailability } from '../availability';
@@ -561,11 +563,28 @@ export async function addBooklistToCart(
       }[]
     ).map((r) => r.id),
   );
+  // Ordering a packed pre-order (D-170): free its bag, then pick it up at that store.
+  let packStore: string | null = null;
+  if (input.preorderId && input.userId) {
+    const freed = await db.transaction(async (tx) => {
+      const [own] = (await tx.execute(sql`
+        select id from ${schema.preorders}
+         where id = ${input.preorderId} and user_id = ${input.userId}
+           and status in ('open', 'notified') for update`)) as unknown as { id: string }[];
+      return own
+        ? releasePack(tx, own.id, 'ordered', { actorType: 'user', actorId: input.userId })
+        : null;
+    });
+    if (freed) {
+      packStore = freed.locationId;
+      stockChanged(freed.skuIds);
+    }
+  }
   const avail = await resolveAvailability(
     db,
     lines.map((l) => ({ skuId: l.skuId, quantity: l.quantity })),
     input.pincode,
-    { now: input.now },
+    { now: input.now, fresh: !!packStore },
   );
   const byId = new Map(avail.items.map((a) => [a.skuId, a]));
   const missing: string[] = [];
@@ -576,8 +595,12 @@ export async function addBooklistToCart(
       missing.push(l.skuId);
       continue;
     }
-    const pickup = a.pickupLocations.find((p) => p.available >= l.quantity);
-    const usePickup = !!pickup && (input.prefer === 'pickup' || a.deliveryOptions.length === 0);
+    const fromPack = packStore
+      ? a.pickupLocations.find((p) => p.locationId === packStore && p.available >= l.quantity)
+      : undefined;
+    const pickup = fromPack ?? a.pickupLocations.find((p) => p.available >= l.quantity);
+    const usePickup =
+      !!pickup && (!!fromPack || input.prefer === 'pickup' || a.deliveryOptions.length === 0);
     await addToCart(db, owner, {
       skuId: l.skuId,
       quantity: l.quantity,
@@ -675,11 +698,16 @@ export async function createPreorder(
 }
 
 export async function cancelPreorder(db: Database, userId: string, id: string): Promise<void> {
-  const rows = (await db.execute(sql`
-    update ${schema.preorders} set status = 'cancelled', updated_at = now()
-     where id = ${id} and user_id = ${userId} and status in ('open', 'notified')
-     returning id`)) as unknown as unknown[];
-  if (!rows.length) throw notFound('pre-order');
+  const freed = await db.transaction(async (tx) => {
+    const rows = (await tx.execute(sql`
+      update ${schema.preorders} set status = 'cancelled', updated_at = now()
+       where id = ${id} and user_id = ${userId} and status in ('open', 'notified')
+       returning id`)) as unknown as unknown[];
+    if (!rows.length) throw notFound('pre-order');
+    // A packed bag goes back on the shelf (D-170).
+    return releasePack(tx, id, 'cancelled', { actorType: 'user', actorId: userId });
+  });
+  if (freed) stockChanged(freed.skuIds);
 }
 
 export async function myPreorders(db: Executor, userId: string): Promise<PreorderView[]> {

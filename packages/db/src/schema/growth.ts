@@ -5,6 +5,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   smallint,
@@ -15,7 +16,7 @@ import {
 import { createdAt, id, pincodeType, timestamps, tstz } from './_helpers';
 import { categories, skus } from './catalog';
 import { profiles, studentProfiles } from './identity';
-import { schools } from './locations';
+import { locations, schools } from './locations';
 import { coupons, offerCampaigns } from './pricing';
 import { orders, refunds } from './orders';
 
@@ -241,6 +242,46 @@ export const stockAlerts = pgTable(
     check(
       'stock_alerts_status',
       sql`${t.status} in ('waiting', 'notified', 'cancelled', 'expired')`,
+    ),
+  ],
+);
+
+/**
+ * Pack ahead (D-170): a store packs a pre-order's bag before the season and sets its stock
+ * aside (ledger `reservation`, ref `preorder`). The hold ends when the family orders it, the
+ * pre-order is cancelled, staff unpack it or it expires.
+ */
+export const preorderPacks = pgTable(
+  'preorder_packs',
+  {
+    id: id(),
+    packNo: text('pack_no').notNull().unique(),
+    preorderId: uuid('preorder_id')
+      .notNull()
+      .references(() => preorders.id, { onDelete: 'cascade' }),
+    locationId: uuid('location_id')
+      .notNull()
+      .references(() => locations.id),
+    /** packed (stock held) → released. */
+    status: text('status').notNull().default('packed'),
+    /** What is held: [{ skuId, quantity }]. */
+    items: jsonb('items').$type<{ skuId: string; quantity: number }[]>().notNull(),
+    packedBy: uuid('packed_by').references(() => profiles.id, { onDelete: 'set null' }),
+    packedAt: tstz('packed_at').notNull().defaultNow(),
+    releasedAt: tstz('released_at'),
+    /** unpacked | cancelled | ordered | expired */
+    releaseReason: text('release_reason'),
+    ...timestamps(),
+  },
+  (t) => [
+    uniqueIndex('preorder_packs_live_uq')
+      .on(t.preorderId)
+      .where(sql`${t.status} = 'packed'`),
+    index('preorder_packs_location_idx').on(t.locationId, t.status),
+    check('preorder_packs_status', sql`${t.status} in ('packed', 'released')`),
+    check(
+      'preorder_packs_reason',
+      sql`${t.releaseReason} is null or ${t.releaseReason} in ('unpacked', 'cancelled', 'ordered', 'expired')`,
     ),
   ],
 );

@@ -14,6 +14,9 @@ export interface ShopSettings {
   payAtStoreEnabled: boolean;
   payAtStoreMaxPaise: number;
   pickupExpiryDays: number;
+  /** Pack ahead (D-170): days a packed bag waits after the family is told. */
+  preorderHoldDays: number;
+  sizeStepMonths: number;
   /** Shop UPI id for the pickup-desk QR (D-155); '' = no QR. */
   upiVpa: string;
   upiPayeeName: string;
@@ -36,6 +39,8 @@ const FIELDS = {
   payAtStoreEnabled: ['pay_at_store_enabled', false, isBool],
   payAtStoreMaxPaise: ['pay_at_store_max_paise', 500_000, isNonNegativeInt],
   pickupExpiryDays: ['pickup_expiry_days', 7, isPositiveInt],
+  preorderHoldDays: ['preorder_hold_days', 14, isPositiveInt],
+  sizeStepMonths: ['size_step_months', 9, isPositiveInt],
   upiVpa: ['upi_vpa', '', isUpiVpaOrBlank],
   upiPayeeName: ['upi_payee_name', '', isPayeeName],
   loyaltyEnabled: ['loyalty_enabled', true, isBool],
@@ -65,6 +70,8 @@ const LIMITS: Partial<Record<keyof ShopSettings, number>> = {
   codMaxOrderPaise: 10_000_000,
   payAtStoreMaxPaise: 10_000_000,
   pickupExpiryDays: 30,
+  preorderHoldDays: 60,
+  sizeStepMonths: 24,
   loyaltyEarnBp: 2_000,
   loyaltyPointPaise: 10_000,
   loyaltyMinRedeem: 100_000,

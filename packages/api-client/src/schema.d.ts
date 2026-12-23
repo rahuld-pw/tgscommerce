@@ -741,6 +741,55 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/products/{slug}/size-guide': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Sizes suggested from your past orders (one size up after about 9 months) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          slug: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              suggestions: components['schemas']['SizeSuggestion'][];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/kits/{slug}': {
     parameters: {
       query?: never;
@@ -6219,6 +6268,15 @@ export type components = {
       id: string;
       exchangeNo: string;
       holdUntil: string;
+    };
+    SizeSuggestion: {
+      skuId: string;
+      size: string;
+      fromSize: string;
+      fromProduct: string;
+      sameProduct: boolean;
+      boughtOn: string;
+      stepUp: boolean;
     };
     BooklistShare: {
       code: string;

@@ -9,7 +9,7 @@ import { addDaysIst, istMidnight, istParts } from '../time';
  * Admin reports (SPEC §10, PLAN §F Phase 9). Every report is read-only, admin-only
  * (`reports.read`) and works on IST calendar dates. Definitions are in DECISIONS D-094.
  */
-export type ColumnKind = 'text' | 'int' | 'paise' | 'pct' | 'hours' | 'date';
+export type ColumnKind = 'text' | 'int' | 'paise' | 'pct' | 'hours' | 'minutes' | 'date';
 export interface ReportColumn {
   key: string;
   kind: ColumnKind;
@@ -47,6 +47,11 @@ export function rangeBounds(r: DateRange): { start: string; end: string; days: n
 export function defaultRange(now = new Date()): DateRange {
   const today = istParts(now).date;
   return { from: addDaysIst(today, -29), to: today };
+}
+
+/** Rows → a typed report with totals (shared by the report modules). */
+export function buildReport(columns: ReportColumn[], raw: Record<string, unknown>[]): Report {
+  return build(columns, raw);
 }
 
 function build(columns: ReportColumn[], raw: Record<string, unknown>[]): Report {

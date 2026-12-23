@@ -9,3 +9,5 @@ export * from './reorder';
 export * from './cart-reminders';
 export * from './stock-alerts';
 export * from './booklist-share';
+export * from './pack-ahead';
+export * from './size-guide';

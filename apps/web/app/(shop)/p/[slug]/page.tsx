@@ -9,6 +9,7 @@ import {
   getProductDetail,
   type ProductDetail,
   resolveAvailability,
+  sizeSuggestions,
   watchingSkus,
 } from '@gk/core';
 import { currentUser } from '@/server/auth';
@@ -80,6 +81,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
       : [],
     next: `/p/${slug}`,
   };
+  const sizeHints = user ? await sizeSuggestions(db(), user.userId, product.id) : [];
   const bySku = Object.fromEntries((availability?.items ?? []).map((i) => [i.skuId, i]));
   const s = storage();
   const available = availability
@@ -187,6 +189,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
             pincode={loc?.pincode ?? null}
             initialSkuId={product.skus.find((x) => x.skuCode === skuCode)?.id}
             alerts={alerts}
+            sizeHints={sizeHints}
           />
           <ul className="grid grid-cols-2 gap-2 border-t border-ink-300/50 pt-4 text-xs text-ink-700">
             {[

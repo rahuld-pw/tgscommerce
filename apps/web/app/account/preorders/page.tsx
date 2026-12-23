@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { Route } from 'next';
-import { myPreorders } from '@gk/core';
+import { myPreorders, packedPreorders } from '@gk/core';
 import { Badge, Card } from '@gk/ui';
 import { gradeLabel } from '@gk/validators';
 import { addBooklistAction, cancelPreorderAction } from '@/app/actions/growth';
 import { InlineForm } from '@/components/account/inline-form';
 import { EmptyState, PageHead } from '@/components/account/page-head';
 import { BookIcon } from '@/components/icons';
-import { t } from '@/lib/i18n';
+import { format, t } from '@/lib/i18n';
 import { requireUser } from '@/server/auth';
 import { db } from '@/server/db';
 
@@ -25,6 +25,10 @@ export const metadata: Metadata = { title: P.title, robots: { index: false } };
 export default async function PreordersPage() {
   const user = await requireUser('/account/preorders');
   const rows = await myPreorders(db(), user.userId);
+  const packs = await packedPreorders(
+    db(),
+    rows.map((r) => r.id),
+  );
   return (
     <div className="space-y-4">
       <PageHead title={P.title} />
@@ -59,6 +63,14 @@ export default async function PreordersPage() {
               </li>
             ))}
           </ul>
+          {packs.get(p.id) && (
+            <p className="text-sm font-medium text-emerald-700" data-testid="preorder-packed">
+              {format(t.packAhead.shopperPacked, {
+                packNo: packs.get(p.id)!.packNo,
+                store: packs.get(p.id)!.storeName,
+              })}
+            </p>
+          )}
           {(p.status === 'open' || p.status === 'notified') && (
             <div className="flex flex-wrap gap-3">
               {p.status === 'notified' && (

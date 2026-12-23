@@ -2,7 +2,7 @@ import type { Report, ReportColumn, ReportValue } from '@gk/core';
 import { formatInr } from '@/lib/catalog-format';
 import { t } from '@/lib/i18n';
 
-const NUMERIC = new Set(['int', 'paise', 'pct', 'hours']);
+const NUMERIC = new Set(['int', 'paise', 'pct', 'hours', 'minutes']);
 const label = (key: string) => (t.reports.columns as Record<string, string>)[key] ?? key;
 
 function cell(c: ReportColumn, v: ReportValue): string {
@@ -16,6 +16,8 @@ function cell(c: ReportColumn, v: ReportValue): string {
       return `${Number(v).toFixed(1)}%`;
     case 'hours':
       return `${Number(v).toFixed(1)} h`;
+    case 'minutes':
+      return `${Number(v).toFixed(1)} min`;
     default:
       return String(v);
   }

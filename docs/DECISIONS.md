@@ -284,3 +284,23 @@ Format: each entry says what was decided, why, and whether it is **Confirmed** (
   - **Opening:** the link redirects to the list page with a banner and one button that adds every required item (pickup first where the shopper shops that way) and opens the cart. Without a pincode the banner asks for one first. Items not in stock nearby are left out, as with the normal "add the list" button.
   - **Counting:** `booklists.share_opens` counts opens, not link previews (WhatsApp, Facebook, Telegram and other bots fetch the page to draw the preview). It shows next to each list on the admin booklists page and the school partner panel, which both have share and copy buttons for every published list.
   - **No new table:** two columns on `booklists`, which already has RLS; a share code is not a price, stock or status change, so it is not audited.
+
+## D-170 Pack ahead for pre-orders
+
+- **What:** the school's own store (`schools.location_id`) packs each family's pre-order bag before the rush. `/store/[loc]/pack-ahead` shows, per class list, a pick list (to pack, packed, free on the shelf, short) and one row per bag with "Pack bag" / "Unpack" and a print view.
+- **Stock:** packing reserves every item at that store in one ledger transaction (`reservation` moves, ref `preorder`); all or nothing, so a bag is never half packed. A packed bag is a `preorder_packs` row (`PK-XXXXXX`, items as packed).
+- **Release:** unpacking, cancelling the pre-order, turning it into an order (the cart line is then pickup at the pack store and checkout reserves again), or the hold running out (`preorder_hold_days`, default 14, after the family was told; run in the `pickup-expiry` job) releases the reservation. Every pack and release is audited.
+- **Families** see "Your bag PK-… is packed" on their pre-orders page; nothing is charged until they order.
+- **RLS:** staff of the store and admins read; writes only through the server.
+
+## D-171 Store and agent performance
+
+- **Reports** `storeperf` and `agentperf` on `/admin/reports` (+ CSV), for shipments created in the range (IST days). Times are medians so a single stuck order does not hide the norm.
+- **Store:** shipments, hours from confirmed to ready (last `confirmed` event, else created, to the first ready event), pickups ready and collected, no-shows (expired) and their share, queue tokens and median wait to being called, returns, completed size exchanges, till days closed, days not balanced, and cash plus UPI short.
+- **Agent** (own delivery with an agent): drops, delivered, delivered on the first attempt and its share, failed attempts, refused at the door, still out, hours from out for delivery to delivered, and cash on delivery collected (kept items, as the till counts it).
+- **Who:** admins (`reports.read`) see all stores; a store manager sees their own store at `/store/[loc]/performance` (staff are refused). No new table.
+
+## D-172 Size guide from past orders
+
+- **Rule:** for a product sold in sizes (`size` option), use the family's orders in the last 36 months: this product first, else other products in the same category. A size bought `size_step_months` (default 9) or more months ago suggests the next active size up (at the largest size it stays); a recent one suggests the same size. One suggestion per size bought (siblings), at most three. A completed exchange counts as the size kept.
+- **Where:** product page hint, and the first suggestion is preselected (an explicit `?sku=` wins); REST `GET /products/{slug}/size-guide`; the app product screen. Signed-in shoppers only; nothing is stored.

@@ -40,6 +40,7 @@ export type _DriftChecks = [
   Assert<Same<core.ExchangePlan, z.infer<typeof v.exchangePlanSchema>>>,
   Assert<Same<core.StockAlertView, z.infer<typeof v.stockAlertSchema>>>,
   Assert<Same<core.BooklistShare, z.infer<typeof v.booklistShareSchema>>>,
+  Assert<Same<core.SizeSuggestion, z.infer<typeof v.sizeSuggestionSchema>>>,
   Assert<
     Same<core.LoyaltySummary & { referralUrl: string }, z.infer<typeof v.loyaltySummarySchema>>
   >,

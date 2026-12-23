@@ -259,6 +259,19 @@ export const exchangeRequestResultSchema = z
   .object({ id: z.string(), exchangeNo: z.string(), holdUntil: z.string() })
   .meta({ id: 'ExchangeRequestResult' });
 
+/** Size guide from past orders (D-172). */
+export const sizeSuggestionSchema = z
+  .object({
+    skuId: z.string(),
+    size: z.string(),
+    fromSize: z.string(),
+    fromProduct: z.string(),
+    sameProduct: z.boolean(),
+    boughtOn: z.string(),
+    stepUp: z.boolean(),
+  })
+  .meta({ id: 'SizeSuggestion' });
+
 /** Share a class list on WhatsApp (D-169). */
 export const booklistShareSchema = z
   .object({ code: z.string(), url: z.string(), text: z.string() })

@@ -231,6 +231,15 @@ const paths: Record<string, Record<string, Op>> = {
       response: v.productRecommendationsResponseSchema,
     },
   },
+  '/products/{slug}/size-guide': {
+    get: {
+      summary: 'Sizes suggested from your past orders (one size up after about 9 months)',
+      tags: ['catalog'],
+      auth: true,
+      path: ['slug'],
+      response: z.object({ suggestions: z.array(v.sizeSuggestionSchema) }),
+    },
+  },
   '/kits/{slug}': {
     get: {
       summary: 'Kit detail with components',

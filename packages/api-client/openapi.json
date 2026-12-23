@@ -711,6 +711,49 @@
         }
       }
     },
+    "/products/{slug}/size-guide": {
+      "get": {
+        "summary": "Sizes suggested from your past orders (one size up after about 9 months)",
+        "tags": ["catalog"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "suggestions": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/SizeSuggestion" }
+                    }
+                  },
+                  "required": ["suggestions"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/kits/{slug}": {
       "get": {
         "summary": "Kit detail with components",
@@ -7717,6 +7760,28 @@
           "holdUntil": { "type": "string" }
         },
         "required": ["id", "exchangeNo", "holdUntil"],
+        "additionalProperties": false
+      },
+      "SizeSuggestion": {
+        "type": "object",
+        "properties": {
+          "skuId": { "type": "string" },
+          "size": { "type": "string" },
+          "fromSize": { "type": "string" },
+          "fromProduct": { "type": "string" },
+          "sameProduct": { "type": "boolean" },
+          "boughtOn": { "type": "string" },
+          "stepUp": { "type": "boolean" }
+        },
+        "required": [
+          "skuId",
+          "size",
+          "fromSize",
+          "fromProduct",
+          "sameProduct",
+          "boughtOn",
+          "stepUp"
+        ],
         "additionalProperties": false
       },
       "BooklistShare": {

@@ -1,8 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import type { ItemAvailability, SkuView } from '@gk/core';
-import { t } from '@/lib/i18n';
+import type { ItemAvailability, SizeSuggestion, SkuView } from '@gk/core';
+import { format, t } from '@/lib/i18n';
 import { AddToCart } from '@/components/cart/add-to-cart';
 import { FulfilmentOptions } from './fulfilment-options';
 import { Price } from './price';
@@ -17,6 +17,8 @@ type Props = {
   preferPickup?: boolean;
   /** Back-in-stock alerts (D-168), on the product page. */
   alerts?: StockAlertProps;
+  /** Size guide from past orders (D-172). */
+  sizeHints?: SizeSuggestion[];
 };
 
 const label = (axis: string) => axis.charAt(0).toUpperCase() + axis.slice(1);
@@ -30,9 +32,11 @@ export function VariantPicker({
   initialSkuId,
   preferPickup,
   alerts,
+  sizeHints = [],
 }: Props) {
   const initial =
     skus.find((s) => s.id === initialSkuId) ??
+    skus.find((s) => s.id === sizeHints[0]?.skuId) ??
     skus.find((s) => availability[s.id]?.serviceable) ??
     skus[0]!;
   const [selected, setSelected] = useState<Record<string, string>>(initial.options);
@@ -60,6 +64,46 @@ export function VariantPicker({
         <Price pricePaise={sku.pricePaise} mrpPaise={sku.mrpPaise} offer={sku.offer} size="lg" />
       ) : null}
       <p className="text-xs text-ink-500">{t.catalog.inclGst}</p>
+      {sizeHints.length > 0 && (
+        <section
+          className="space-y-2 rounded-xl bg-brand-50 p-3 text-sm ring-1 ring-brand-100"
+          data-testid="size-guide"
+        >
+          <h2 className="font-semibold text-brand-700">{t.sizeGuide.title}</h2>
+          <ul className="space-y-2">
+            {sizeHints.map((h) => {
+              const target = skus.find((s) => s.id === h.skuId);
+              const on = sku?.id === h.skuId;
+              return (
+                <li key={h.skuId} className="flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    {format(h.stepUp ? t.sizeGuide.stepUp : t.sizeGuide.same, {
+                      from: h.fromSize,
+                      product: h.fromProduct,
+                      month: new Date(h.boughtOn).toLocaleDateString('en-IN', {
+                        month: 'short',
+                        year: 'numeric',
+                      }),
+                      size: h.size,
+                    })}
+                  </span>
+                  {target && (
+                    <button
+                      type="button"
+                      disabled={on}
+                      onClick={() => setSelected(target.options)}
+                      className="rounded-full border border-brand-600 px-3 py-1 text-xs font-semibold text-brand-700 disabled:border-transparent disabled:bg-brand-600 disabled:text-white"
+                    >
+                      {on ? t.sizeGuide.chosen : format(t.sizeGuide.choose, { size: h.size })}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <p className="text-xs text-ink-500">{t.sizeGuide.note}</p>
+        </section>
+      )}
       {axes.map(([axis, values]) => (
         <fieldset key={axis}>
           <legend className="mb-2 text-sm font-medium">

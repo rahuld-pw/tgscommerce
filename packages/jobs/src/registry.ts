@@ -6,6 +6,7 @@ import {
   runStockAlerts,
   expirePickups,
   expireExchanges,
+  expirePacks,
   expireReservations,
   pollCourierTracking,
   purgeExpiredData,
@@ -97,9 +98,11 @@ export const jobs: JobDefinition[] = [
       const res = await expirePickups(fulfilment(), { now });
       // Size exchanges not completed in time free the held size too (D-167).
       const exchanges = await expireExchanges(fulfilment().db, now);
-      if (res.expired || res.reminded || exchanges)
-        log.info({ ...res, exchanges }, 'pickups processed');
-      return { ...res, exchanges };
+      // Packed pre-order bags past their hold go back on the shelf (D-170).
+      const packs = await expirePacks(fulfilment().db, now);
+      if (res.expired || res.reminded || exchanges || packs)
+        log.info({ ...res, exchanges, packs }, 'pickups processed');
+      return { ...res, exchanges, packs };
     },
   },
   {

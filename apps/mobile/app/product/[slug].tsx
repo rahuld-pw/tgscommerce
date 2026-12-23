@@ -5,6 +5,7 @@ import { Image, ScrollView, Text, View, useWindowDimensions } from 'react-native
 import { FulfilmentPicker, defaultChoice, type Choice } from '../../components/fulfilment-picker';
 import { LocationChip } from '../../components/location-chip';
 import { Recommendations } from '../../components/recommendations';
+import { SizeGuide } from '../../components/size-guide';
 import { StockAlert } from '../../components/stock-alert';
 import {
   Body,
@@ -127,6 +128,14 @@ export default function Product() {
         label={sku.offer?.label}
       />
       <Muted>{t.catalog.inclGst}</Muted>
+      {product.optionAxes.size ? (
+        <SizeGuide
+          slug={product.slug}
+          skus={product.skus}
+          chosenSkuId={sku.id}
+          onChoose={(o) => setOpts(o)}
+        />
+      ) : null}
       {Object.entries(product.optionAxes).map(([axis, values]) => (
         <View key={axis} className="gap-1">
           <Text className="text-sm font-medium capitalize text-ink-700">{axis}</Text>

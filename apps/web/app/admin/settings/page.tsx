@@ -61,6 +61,20 @@ export default async function ShopSettingsPage() {
               defaultValue={s.pickupExpiryDays}
               inputMode="numeric"
             />
+            <Field
+              name="preorderHoldDays"
+              label={S.preorderHold}
+              defaultValue={s.preorderHoldDays}
+              inputMode="numeric"
+              hint={S.preorderHoldHint}
+            />
+            <Field
+              name="sizeStepMonths"
+              label={S.sizeStep}
+              defaultValue={s.sizeStepMonths}
+              inputMode="numeric"
+              hint={S.sizeStepHint}
+            />
           </AdminForm>
         </Card>
         <Card>

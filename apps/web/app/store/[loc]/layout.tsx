@@ -36,6 +36,7 @@ export default async function LocationLayout({
         { href: `${base}/exchanges`, label: t.exchanges.nav, icon: 'transfer' },
         { href: `${base}/returns`, label: t.fulfilment.returns, icon: 'return' },
         { href: `${base}/till`, label: t.till.nav, icon: 'wallet' },
+        { href: `${base}/performance`, label: t.performance.nav, icon: 'chart' },
       ],
     },
     {
@@ -43,6 +44,7 @@ export default async function LocationLayout({
       links: [
         { href: base, label: t.inventory.stock, icon: 'warehouse' },
         { href: `${base}/reorder`, label: t.inventory.reorder, icon: 'alert' },
+        { href: `${base}/pack-ahead`, label: t.packAhead.nav, icon: 'kit' },
         { href: `${base}/transfers`, label: t.inventory.transfers, icon: 'transfer' },
         { href: `${base}/counts`, label: t.inventory.counts, icon: 'list' },
         { href: `${base}/receive`, label: t.inventory.receive, icon: 'upload' },

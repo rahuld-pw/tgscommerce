@@ -468,3 +468,19 @@ button[data-gk-pending]::before,
     animation-duration: 2.5s;
   }
 }
+
+/* Printing a panel page (D-170): only its [data-print-area] is printed. */
+@media print {
+  body:has([data-print-area]) * {
+    visibility: hidden;
+  }
+  [data-print-area],
+  [data-print-area] * {
+    visibility: visible;
+  }
+  [data-print-area] {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+  }
+}
