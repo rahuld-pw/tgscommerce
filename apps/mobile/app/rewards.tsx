@@ -117,7 +117,7 @@ export default function Rewards() {
             <Button
               title={t.mobile.growth.shareOther}
               variant="secondary"
-              onPress={() => void Share.share({ message: shareText })}
+              onPress={() => Share.share({ message: shareText })}
             />
             <Muted>
               {format(s.joined, { n: rw.referrals.joined, rewarded: rw.referrals.rewarded })}

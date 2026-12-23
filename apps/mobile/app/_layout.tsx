@@ -4,6 +4,7 @@ import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ActivityBar } from '../components/activity-bar';
 import { colors } from '@gk/ui-tokens';
 import { t } from '../lib/i18n';
 import { LocationProvider } from '../lib/location';
@@ -61,6 +62,7 @@ export default function RootLayout() {
             />
             <Stack.Screen name="store/[loc]" options={{ headerShown: false }} />
           </Stack>
+          <ActivityBar />
         </LocationProvider>
       </SessionProvider>
     </SafeAreaProvider>

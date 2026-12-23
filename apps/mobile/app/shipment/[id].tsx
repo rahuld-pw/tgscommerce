@@ -122,7 +122,7 @@ export default function ShipmentScreen() {
           <Button
             title={`${t.agent.call} ${s.customerPhone}`}
             variant="ghost"
-            onPress={() => void Linking.openURL(`tel:${s.customerPhone}`)}
+            onPress={() => Linking.openURL(`tel:${s.customerPhone}`)}
           />
         ) : null}
         {s.address ? <Row label={t.fulfilment.address} value={addressText(s.address)} /> : null}
@@ -161,7 +161,7 @@ export default function ShipmentScreen() {
           title={b.title}
           busy={busy === b.action}
           disabled={!!busy}
-          onPress={() => void act(b.action)}
+          onPress={() => act(b.action)}
         />
       ))}
       {staff && s.paymentMode === 'pay_at_store' && s.duePaise > 0 && !CLOSED.has(s.status) ? (
@@ -170,7 +170,7 @@ export default function ShipmentScreen() {
           icon="share-social-outline"
           variant="secondary"
           disabled={!!busy}
-          onPress={() => void shareLink()}
+          onPress={() => shareLink()}
         />
       ) : null}
       {s.as.includes('agent') && s.status === 'out_for_delivery' ? (

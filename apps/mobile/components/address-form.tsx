@@ -86,7 +86,7 @@ export function AddressForm({
         <Text className="text-sm text-ink-700">Default address</Text>
         <Switch value={isDefault} onValueChange={setIsDefault} />
       </View>
-      <Button title={t.checkout.saveAddress} busy={busy} onPress={() => void save()} />
+      <Button title={t.checkout.saveAddress} busy={busy} onPress={() => save()} />
     </View>
   );
 }

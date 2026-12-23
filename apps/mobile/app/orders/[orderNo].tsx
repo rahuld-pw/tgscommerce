@@ -67,7 +67,7 @@ function PayOnline({ s }: { s: Shipment }) {
         title={format(t.paymentLinks.pay, { amount: formatInr(s.duePaise) })}
         icon="card-outline"
         busy={busy}
-        onPress={() => void open()}
+        onPress={() => open()}
         testID="pay-online"
       />
       <Muted>{t.paymentLinks.payOnlineHint}</Muted>
@@ -168,7 +168,7 @@ function ShipmentCard({ s, names }: { s: Shipment; names: Map<string, string> })
             <Button
               title={t.orders.courierTrack}
               variant="ghost"
-              onPress={() => void Linking.openURL(s.courier!.trackingUrl!)}
+              onPress={() => Linking.openURL(s.courier!.trackingUrl!)}
             />
           ) : null}
         </View>
@@ -257,7 +257,7 @@ function ReturnForm({ order, onDone }: { order: Order; onDone: () => void }) {
         title={t.orders.returnSubmit}
         busy={busy}
         disabled={!lines.length}
-        onPress={() => void submit()}
+        onPress={() => submit()}
       />
     </Card>
   );
@@ -412,7 +412,7 @@ export default function OrderScreen() {
         title={t.growth.reorder.button}
         icon="refresh-outline"
         variant="secondary"
-        onPress={() => void reorder()}
+        onPress={() => reorder()}
       />
       {o.canCancel ? <Button title={t.orders.cancel} variant="danger" onPress={cancel} /> : null}
       <Button

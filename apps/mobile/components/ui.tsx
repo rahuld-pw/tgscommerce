@@ -150,7 +150,8 @@ export function Button({
   icon,
 }: {
   title: string;
-  onPress: () => void;
+  /** May return a promise: the button then shows a spinner and ignores taps until it settles. */
+  onPress: () => void | Promise<unknown>;
   variant?: Variant;
   disabled?: boolean;
   busy?: boolean;
@@ -158,22 +159,37 @@ export function Button({
   icon?: IconName;
 }) {
   const v = variants[variant];
+  const [running, setRunning] = useState(false);
+  const locked = useRef(false);
+  const isBusy = busy || running;
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityState={{ disabled: disabled || busy }}
-      disabled={disabled || busy}
+      accessibilityState={{ disabled: disabled || isBusy, busy: isBusy }}
+      disabled={disabled || isBusy}
       onPress={() => {
+        // One tap at a time: a second tap while the first is still working does nothing.
+        if (locked.current || busy) return;
         tap();
-        onPress();
+        const r = onPress();
+        if (r && typeof (r as Promise<unknown>).then === 'function') {
+          locked.current = true;
+          setRunning(true);
+          void (r as Promise<unknown>)
+            .catch(() => undefined)
+            .finally(() => {
+              locked.current = false;
+              setRunning(false);
+            });
+        }
       }}
       style={variant === 'primary' && !disabled ? shadow : undefined}
       className={`min-h-12 flex-row items-center justify-center gap-2 rounded-xl px-4 ${v.box} ${
         disabled ? 'opacity-50' : ''
       }`}
     >
-      {busy ? (
+      {isBusy ? (
         <ActivityIndicator color={v.icon} />
       ) : icon ? (
         <Icon name={icon} size={18} color={v.icon} />

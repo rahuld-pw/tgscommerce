@@ -283,7 +283,7 @@ export default function BooklistScreen() {
             title={s.addSelected}
             busy={busy === 'cart'}
             disabled={!pincode || picks.length === 0}
-            onPress={() => void addToCart()}
+            onPress={() => addToCart()}
           />
           {notice && busy === null ? (
             <Button title={t.cart.title} variant="secondary" onPress={() => router.push('/cart')} />
@@ -298,7 +298,7 @@ export default function BooklistScreen() {
                 variant="secondary"
                 busy={busy === 'preorder'}
                 disabled={picks.length === 0}
-                onPress={() => void preorder()}
+                onPress={() => preorder()}
               />
             </Card>
           ) : null}

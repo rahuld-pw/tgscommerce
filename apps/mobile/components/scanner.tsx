@@ -37,7 +37,7 @@ export function Scanner({
         ) : (
           <View className="flex-1 items-center justify-center gap-4 p-6">
             <Text className="text-center text-white">{t.mobile.scanner.permission}</Text>
-            <Button title={t.mobile.scanner.allow} onPress={() => void requestPerm()} />
+            <Button title={t.mobile.scanner.allow} onPress={() => requestPerm()} />
           </View>
         )}
         <View className="gap-2 p-4">

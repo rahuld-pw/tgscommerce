@@ -5,6 +5,7 @@ import { PwaRegister } from '@/components/pwa/pwa-register';
 import { SiteFooter } from '@/components/site-footer';
 import { ShopTabs, SiteHeader } from '@/components/site-header';
 import { PopupHost } from '@/components/marketing/popup-host';
+import { ActivityTracker } from '@/components/activity/activity-tracker';
 import { t } from '@/lib/i18n';
 import { faviconUrl, savedBrand, siteBrand } from '@/server/brand';
 import { env } from '@/server/env';
@@ -100,6 +101,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <SiteFooter />
         <ShopTabs />
         <PopupHost />
+        <ActivityTracker />
         <PwaRegister enabled={process.env.NODE_ENV === 'production'} />
       </body>
     </html>

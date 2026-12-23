@@ -1,3 +1,4 @@
+import { track } from './activity';
 import { createApiClient, type Schemas } from '@gk/api-client';
 import { API_URL } from './config';
 import { mem, setCartToken } from './store';
@@ -44,7 +45,7 @@ function toError(status: number, error: unknown): ApiError {
 export async function call<T>(p: Promise<Result<T>>): Promise<T> {
   let r: Result<T>;
   try {
-    r = await p;
+    r = await track(p);
   } catch {
     throw new ApiError(0, 'offline', 'No connection. Check your internet.');
   }
@@ -59,11 +60,13 @@ export async function call<T>(p: Promise<Result<T>>): Promise<T> {
 export async function postForm<T>(path: string, form: FormData): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, {
-      method: 'POST',
-      body: form,
-      headers: mem.token ? { Authorization: `Bearer ${mem.token}` } : {},
-    });
+    res = await track(
+      fetch(`${API_URL}${path}`, {
+        method: 'POST',
+        body: form,
+        headers: mem.token ? { Authorization: `Bearer ${mem.token}` } : {},
+      }),
+    );
   } catch {
     throw new ApiError(0, 'offline', 'No connection. Check your internet.');
   }

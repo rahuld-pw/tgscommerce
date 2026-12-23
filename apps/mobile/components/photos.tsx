@@ -54,7 +54,7 @@ export function PhotoPicker({
         ))}
       </View>
       {photos.length < max ? (
-        <Button title={t.mobile.photos.take} variant="secondary" onPress={() => void take()} />
+        <Button title={t.mobile.photos.take} variant="secondary" onPress={() => take()} />
       ) : null}
     </View>
   );

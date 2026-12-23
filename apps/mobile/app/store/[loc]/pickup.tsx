@@ -133,7 +133,7 @@ export default function Pickup() {
               ) : null}
             </Card>
           ) : null}
-          <Button title={t.fulfilment.handover} busy={busy} onPress={() => void handover(match)} />
+          <Button title={t.fulfilment.handover} busy={busy} onPress={() => handover(match)} />
           <Button title={t.mobile.store.verifyNext} variant="ghost" onPress={reset} />
         </Card>
       ) : (
@@ -165,7 +165,7 @@ export default function Pickup() {
             title={t.fulfilment.verify}
             busy={busy}
             disabled={code.length !== 6}
-            onPress={() => void verify()}
+            onPress={() => verify()}
           />
         </>
       )}

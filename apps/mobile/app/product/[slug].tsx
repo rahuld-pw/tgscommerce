@@ -159,7 +159,7 @@ export default function Product() {
         icon="bag-add"
         busy={busy}
         disabled={!choice}
-        onPress={() => void add()}
+        onPress={() => add()}
       />
       {msg?.ok ? (
         <Button

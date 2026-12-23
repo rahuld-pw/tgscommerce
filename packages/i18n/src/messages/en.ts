@@ -1151,6 +1151,7 @@ export const en = {
     back: 'All drops',
   },
   mobile: {
+    working: 'Working…',
     tabs: {
       shop: 'Shop',
       categories: 'Categories',
@@ -2358,5 +2359,6 @@ export const en = {
     error: 'Something went wrong',
     retry: 'Retry',
     skipToContent: 'Skip to content',
+    working: 'Working…',
   },
 } as const;

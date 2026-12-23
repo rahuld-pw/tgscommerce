@@ -157,11 +157,11 @@ export default function Checkout() {
       {session && !session.orderNo ? (
         <Card>
           <Notice message={t.mobile.checkout.waiting} />
-          <Button title={t.mobile.checkout.openAgain} onPress={() => void pay(session.sessionId)} />
+          <Button title={t.mobile.checkout.openAgain} onPress={() => pay(session.sessionId)} />
           <Button
             title={t.mobile.checkout.checkStatus}
             variant="secondary"
-            onPress={() => void settle(session.sessionId).catch((e) => setError(errorText(e)))}
+            onPress={() => settle(session.sessionId).catch((e) => setError(errorText(e)))}
           />
         </Card>
       ) : null}
@@ -240,7 +240,7 @@ export default function Checkout() {
                   <Button
                     title={t.checkout.credit.check}
                     variant="secondary"
-                    onPress={() => void checkCredit()}
+                    onPress={() => checkCredit()}
                   />
                 ) : null}
               </View>
@@ -268,7 +268,7 @@ export default function Checkout() {
                     )
                   : t.checkout.title
               }
-              onPress={() => void place()}
+              onPress={() => place()}
             />
             <Button title={t.checkout.review} variant="ghost" onPress={() => router.back()} />
           </View>

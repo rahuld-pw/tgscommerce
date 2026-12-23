@@ -103,7 +103,7 @@ export default function LocationScreen() {
         title={busy === 'gps' ? t.location.locating : t.location.useCurrent}
         busy={busy === 'gps'}
         variant="secondary"
-        onPress={() => void run('gps', loc.useCurrent)}
+        onPress={() => run('gps', loc.useCurrent)}
       />
       <Field
         label={t.location.pincodeLabel}
@@ -116,7 +116,7 @@ export default function LocationScreen() {
         title={t.location.apply}
         busy={busy === 'pin'}
         disabled={pincode.length !== 6}
-        onPress={() => void run('pin', () => loc.setPincode(pincode))}
+        onPress={() => run('pin', () => loc.setPincode(pincode))}
       />
       <ModeChoice />
       {loc.pincode ? (

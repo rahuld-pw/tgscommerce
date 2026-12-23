@@ -105,7 +105,7 @@ export default function Signup() {
             title={t.auth.verifySignup}
             busy={busy}
             disabled={code.length !== 6}
-            onPress={() => void verify()}
+            onPress={() => verify()}
           />
           <Button
             title={t.auth.useAnotherAddress}
@@ -184,7 +184,7 @@ export default function Signup() {
               {end}
             </Text>
           </Pressable>
-          <Button title={t.auth.sendSignupCode} busy={busy} onPress={() => void send()} />
+          <Button title={t.auth.sendSignupCode} busy={busy} onPress={() => send()} />
         </View>
       )}
       <Button

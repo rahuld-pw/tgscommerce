@@ -108,7 +108,7 @@ export default function CountScreen() {
             title={t.mobile.store.saveCounts}
             busy={busy}
             disabled={!dirty}
-            onPress={() => void save()}
+            onPress={() => save()}
           />
           <Button
             title={t.mobile.store.submitCount}

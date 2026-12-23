@@ -97,7 +97,7 @@ function ChildForm({
         title={s.save}
         busy={busy}
         disabled={!name.trim()}
-        onPress={() => void save()}
+        onPress={() => save()}
       />
       {onCancel ? (
         <Button title={t.mobile.common.cancel} variant="ghost" onPress={onCancel} />
@@ -200,7 +200,7 @@ export default function Children() {
                   />
                 </View>
                 <View className="flex-1">
-                  <Button title={s.remove} variant="ghost" onPress={() => void remove(c)} />
+                  <Button title={s.remove} variant="ghost" onPress={() => remove(c)} />
                 </View>
               </View>
             </>

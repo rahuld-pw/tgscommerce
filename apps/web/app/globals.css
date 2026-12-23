@@ -395,3 +395,76 @@ body:has(.panel-content) [data-category-bar] {
 .panel-content table:not(.sr-only) tbody td:first-child > a:first-child {
   white-space: nowrap;
 }
+
+/*
+ * Activity bar and click guard (components/activity/activity-tracker.tsx): a thin bar at the
+ * top while server work runs; a spinner on the button whose work is still running.
+ */
+.gk-activity {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 100;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.gk-activity.is-on {
+  opacity: 1;
+}
+.gk-activity-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-brand-500),
+    var(--color-accent-500, var(--color-brand-700))
+  );
+  animation: gk-activity 1.1s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes gk-activity {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(260%);
+  }
+}
+[data-gk-pending] {
+  cursor: progress;
+}
+button[data-gk-pending],
+[role='button'][data-gk-pending] {
+  pointer-events: none;
+  opacity: 0.85;
+}
+button[data-gk-pending]::before,
+[role='button'][data-gk-pending]::before {
+  content: '';
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  margin-inline-end: 0.4em;
+  vertical-align: -0.15em;
+  border-radius: 9999px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: gk-spin 0.7s linear infinite;
+}
+@keyframes gk-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gk-activity-bar,
+  button[data-gk-pending]::before,
+  [role='button'][data-gk-pending]::before {
+    animation-duration: 2.5s;
+  }
+}

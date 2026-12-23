@@ -157,7 +157,7 @@ function Line({ l, onChange }: { l: Cart['lines'][number]; onChange: (c: Cart) =
           title={t.cart.remove}
           icon="trash-outline"
           variant="ghost"
-          onPress={() => void remove()}
+          onPress={() => remove()}
         />
       </View>
       {error ? <Text className="text-sm text-danger">{error}</Text> : null}
@@ -351,7 +351,7 @@ export default function CartScreen() {
                   <Button
                     title={t.cart.removeCoupon}
                     variant="ghost"
-                    onPress={() => void setOptions({ couponCode: null })}
+                    onPress={() => setOptions({ couponCode: null })}
                   />
                 </View>
               ) : (
@@ -366,7 +366,7 @@ export default function CartScreen() {
                     title={t.cart.applyCoupon}
                     variant="secondary"
                     disabled={!coupon.trim()}
-                    onPress={() => void setOptions({ couponCode: coupon.trim() })}
+                    onPress={() => setOptions({ couponCode: coupon.trim() })}
                   />
                 </>
               )}

@@ -125,14 +125,14 @@ export default function Preorders() {
           {p.items.length > 6 ? <Muted>+{p.items.length - 6}</Muted> : null}
           <Muted>{istDate(p.createdAt)}</Muted>
           {p.status === 'notified' ? (
-            <Button title={s.addToCart} busy={busy === p.id} onPress={() => void toCart(p)} />
+            <Button title={s.addToCart} busy={busy === p.id} onPress={() => toCart(p)} />
           ) : null}
           {p.status === 'open' || p.status === 'notified' ? (
             <Button
               title={s.cancel}
               variant="ghost"
               disabled={busy === p.id}
-              onPress={() => void cancel(p)}
+              onPress={() => cancel(p)}
             />
           ) : null}
         </Card>

@@ -118,7 +118,7 @@ function OpenBox({ s, onSaved }: { s: Detail; onSaved: (d: Detail) => void }) {
         title={t.agent.saveChecklist}
         busy={busy}
         disabled={s.items.some((i) => !state[i.id]!.ok && !state[i.id]!.photos.length)}
-        onPress={() => void save()}
+        onPress={() => save()}
       />
     </Card>
   );
@@ -263,7 +263,7 @@ export default function Drop() {
               <Button
                 title={t.agent.call}
                 variant="secondary"
-                onPress={() => void Linking.openURL(`tel:${s.customerPhone}`)}
+                onPress={() => Linking.openURL(`tel:${s.customerPhone}`)}
               />
             </View>
           ) : null}
@@ -271,7 +271,7 @@ export default function Drop() {
             <Button
               title={t.agent.navigate}
               variant="secondary"
-              onPress={() => void Linking.openURL(mapsUrl(s, drop.data?.mapUrl))}
+              onPress={() => Linking.openURL(mapsUrl(s, drop.data?.mapUrl))}
             />
           </View>
         </View>
@@ -327,7 +327,7 @@ export default function Drop() {
             title={t.agent.complete}
             busy={busy === 'deliver'}
             disabled={otp.length !== 6}
-            onPress={() => void deliver()}
+            onPress={() => deliver()}
           />
           {s.otpSendsLeft != null ? (
             <Button
@@ -375,7 +375,7 @@ export default function Drop() {
             title={t.agent.fail}
             variant="danger"
             busy={busy === 'fail'}
-            onPress={() => void fail()}
+            onPress={() => fail()}
           />
           <Button
             title={t.mobile.common.cancel}

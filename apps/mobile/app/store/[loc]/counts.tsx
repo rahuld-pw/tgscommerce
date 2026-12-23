@@ -57,7 +57,7 @@ export default function Counts() {
       <Card>
         <Field label={t.mobile.store.countNote} value={note} onChangeText={setNote} />
         {error ? <ErrorBox message={error} /> : null}
-        <Button title={t.mobile.store.startCount} busy={busy} onPress={() => void start()} />
+        <Button title={t.mobile.store.startCount} busy={busy} onPress={() => start()} />
       </Card>
       {r.loading && !r.data ? <Loading /> : null}
       {r.error ? <ErrorBox message={r.error} onRetry={r.reload} /> : null}

@@ -185,7 +185,7 @@ export default function Kit() {
         icon="bag-add"
         busy={busy}
         disabled={!choice}
-        onPress={() => void add()}
+        onPress={() => add()}
       />
       {msg?.ok ? (
         <Button title={t.cart.viewCart} variant="secondary" onPress={() => router.push('/cart')} />

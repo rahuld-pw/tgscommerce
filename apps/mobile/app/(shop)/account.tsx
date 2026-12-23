@@ -127,7 +127,7 @@ export default function Account() {
             title={t.nav.logout}
             icon="log-out-outline"
             variant="secondary"
-            onPress={() => void signOut()}
+            onPress={() => signOut()}
           />
         </>
       ) : (
