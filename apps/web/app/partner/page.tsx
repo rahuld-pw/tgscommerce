@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import { isAdmin, partnerSchoolIds } from '@gk/auth/roles';
-import { adminSchools, partnerDashboard, schoolNames } from '@gk/core';
+import { adminSchools, listShareLinks, partnerDashboard, schoolNames } from '@gk/core';
+import { ShareListsCard } from '@/components/growth/share-lists-card';
+import { siteBrand } from '@/server/brand';
+import { env } from '@/server/env';
 import { Card } from '@gk/ui';
 import { PartnerDashboardView, RangeForm } from '@/components/growth/partner-dashboard';
 import { t } from '@/lib/i18n';
@@ -29,10 +32,18 @@ export default async function PartnerPage({ searchParams }: PageProps<'/partner'
   const data = await partnerDashboard(db(), schoolId, { from: p.from, to: p.to });
   if (!data) return <Card>{t.growth.partner.noSchool}</Card>;
   const names = schools ?? (await schoolNames(db(), allowed ?? []));
+  const links = await listShareLinks(db(), {
+    schoolId,
+    appUrl: env().APP_URL,
+    shop: (await siteBrand()).name,
+  });
   return (
-    <PartnerDashboardView
-      data={data}
-      rangeForm={<RangeForm from={p.from} to={p.to} schoolId={schoolId} schools={names} />}
-    />
+    <div className="space-y-6">
+      <PartnerDashboardView
+        data={data}
+        rangeForm={<RangeForm from={p.from} to={p.to} schoolId={schoolId} schools={names} />}
+      />
+      <ShareListsCard links={links} />
+    </div>
   );
 }

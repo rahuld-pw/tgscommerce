@@ -1,6 +1,10 @@
 import Link from 'next/link';
 import type { Route } from 'next';
-import { adminBooklists, adminSchools } from '@gk/core';
+import { adminBooklists, adminSchools, listShareLinks } from '@gk/core';
+import { ShareListsCard } from '@/components/growth/share-lists-card';
+import { siteBrand } from '@/server/brand';
+import { db } from '@/server/db';
+import { env } from '@/server/env';
 import { Badge, Card, CardTitle } from '@gk/ui';
 import { gradeLabel } from '@gk/validators';
 import { saveBooklistAction } from '@/app/admin/growth-actions';
@@ -15,7 +19,16 @@ const TONE = { draft: 'neutral', published: 'success', closed: 'warning' } as co
 /** School booklists and pre-orders (D-128). */
 export default async function BooklistsAdminPage() {
   const { ctx } = await pageAdmin();
-  const [lists, schools] = await Promise.all([adminBooklists(ctx), adminSchools(ctx)]);
+  const [lists, schools, brand] = await Promise.all([
+    adminBooklists(ctx),
+    adminSchools(ctx),
+    siteBrand(),
+  ]);
+  const links = await listShareLinks(db(), {
+    schoolId: null,
+    appUrl: env().APP_URL,
+    shop: brand.name,
+  });
   const options = schools
     .filter((s) => s.active)
     .map((s) => ({ value: s.id, label: `${s.name} (${s.city})` }));
@@ -72,6 +85,7 @@ export default async function BooklistsAdminPage() {
           </AdminForm>
         </Card>
       </div>
+      <ShareListsCard links={links} />
     </div>
   );
 }

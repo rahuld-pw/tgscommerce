@@ -45,9 +45,14 @@ export const booklists = pgTable(
       onDelete: 'set null',
     }),
     notes: text('notes'),
+    /** Short code for the WhatsApp link `/l/<code>`, made on first share (D-169). */
+    shareCode: text('share_code'),
+    /** Times a shared link was opened (link previews excluded). */
+    shareOpens: integer('share_opens').notNull().default(0),
     ...timestamps(),
   },
   (t) => [
+    uniqueIndex('booklists_share_code_uq').on(t.shareCode),
     uniqueIndex('booklists_school_grade_year').on(t.schoolId, t.grade, t.academicYear),
     check('booklists_status', sql`${t.status} in ('draft', 'published', 'closed')`),
     check('booklists_grade', sql`${t.grade} between -2 and 12`),

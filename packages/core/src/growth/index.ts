@@ -8,3 +8,4 @@ export * from './insights';
 export * from './reorder';
 export * from './cart-reminders';
 export * from './stock-alerts';
+export * from './booklist-share';

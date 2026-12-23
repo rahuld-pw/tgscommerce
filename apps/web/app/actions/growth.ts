@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import {
   addBooklistToCart,
   bookDeliverySlot,
@@ -104,6 +105,38 @@ export async function addBooklistAction(
   } catch (e) {
     return fail(e);
   }
+}
+
+/**
+ * One tap from a shared class list (D-169): put every required item in the cart, then open
+ * the cart. Lines not in stock nearby are left out (the cart page says what was added).
+ */
+export async function fillSharedListAction(
+  booklistId: string,
+  _: GrowthState,
+): Promise<GrowthState> {
+  try {
+    const loc = await currentLocation();
+    if (!loc) return { ok: false, message: G.booklists.sharedPincode, at: Date.now() };
+    const owner = (await cartOwner({ create: true }))!;
+    const user = await currentUser();
+    const r = await addBooklistToCart(db(), owner, {
+      booklistId,
+      pincode: loc.pincode,
+      prefer: await shopMode(),
+      userId: user?.userId ?? null,
+    });
+    if (!r.added)
+      return {
+        ok: false,
+        message: format(G.booklists.missing, { n: r.missing.length }),
+        at: Date.now(),
+      };
+    revalidatePath('/', 'layout');
+  } catch (e) {
+    return fail(e);
+  }
+  redirect('/cart');
 }
 
 export async function preorderAction(

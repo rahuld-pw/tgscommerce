@@ -259,6 +259,11 @@ export const exchangeRequestResultSchema = z
   .object({ id: z.string(), exchangeNo: z.string(), holdUntil: z.string() })
   .meta({ id: 'ExchangeRequestResult' });
 
+/** Share a class list on WhatsApp (D-169). */
+export const booklistShareSchema = z
+  .object({ code: z.string(), url: z.string(), text: z.string() })
+  .meta({ id: 'BooklistShare' });
+
 /** "Notify me when it's back" (D-168). */
 export const stockAlertSchema = z
   .object({

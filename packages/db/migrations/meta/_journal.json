@@ -225,6 +225,13 @@
       "when": 1798037441273,
       "tag": "0031_stock_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798038467788,
+      "tag": "0032_booklist_share",
+      "breakpoints": true
     }
   ]
 }

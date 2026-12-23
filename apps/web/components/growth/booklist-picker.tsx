@@ -7,6 +7,7 @@ import { useActionState, useEffect, useMemo, useState } from 'react';
 import { Button } from '@gk/ui';
 import { addBooklistAction, type GrowthState, preorderAction } from '@/app/actions/growth';
 import { openCartDrawer } from '@/components/cart/cart-drawer';
+import { ShareButtons } from './share-buttons';
 import { formatInr } from '@/lib/catalog-format';
 import { format, t } from '@/lib/i18n';
 
@@ -37,6 +38,7 @@ export function BooklistPicker({
   hasLocation,
   children,
   shareText,
+  shareUrl,
   personalised,
 }: {
   booklistId: string;
@@ -47,6 +49,7 @@ export function BooklistPicker({
   children: { id: string; label: string }[];
   /** WhatsApp message with the list link (and the shopper's invite code when signed in). */
   shareText: string;
+  shareUrl: string;
   /** The list has items that take a name (labels, covers). */
   personalised: boolean;
 }) {
@@ -255,14 +258,7 @@ export function BooklistPicker({
               {state.message}
             </p>
           )}
-          <a
-            href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center justify-center gap-2 rounded-xl bg-[#25D366] py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-95"
-          >
-            {B.share}
-          </a>
+          <ShareButtons text={shareText} url={shareUrl} />
         </div>
       </aside>
     </div>

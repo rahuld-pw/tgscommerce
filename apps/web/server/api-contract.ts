@@ -39,6 +39,7 @@ export type _DriftChecks = [
   Assert<Same<core.MyQueueToken, z.infer<typeof v.queueTokenSchema>>>,
   Assert<Same<core.ExchangePlan, z.infer<typeof v.exchangePlanSchema>>>,
   Assert<Same<core.StockAlertView, z.infer<typeof v.stockAlertSchema>>>,
+  Assert<Same<core.BooklistShare, z.infer<typeof v.booklistShareSchema>>>,
   Assert<
     Same<core.LoyaltySummary & { referralUrl: string }, z.infer<typeof v.loyaltySummarySchema>>
   >,

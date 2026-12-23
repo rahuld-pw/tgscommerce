@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { Route } from 'next';
 import { notFound } from 'next/navigation';
-import { booklistDetail, childLabel, ensureReferralCode, listChildren } from '@gk/core';
+import { booklistDetail, booklistShare, childLabel, listChildren } from '@gk/core';
+import { SharedListBanner } from '@/components/growth/shared-list-banner';
 import { gradeLabel } from '@gk/validators';
 import { BooklistPicker } from '@/components/growth/booklist-picker';
 import { format, t } from '@/lib/i18n';
@@ -35,20 +36,21 @@ export async function generateMetadata({
   };
 }
 
-export default async function BooklistPage({ params }: PageProps<'/booklists/[id]'>) {
+export default async function BooklistPage({ params, searchParams }: PageProps<'/booklists/[id]'>) {
   const { id } = await params;
+  const shared = (await searchParams).shared === '1';
   if (!UUID.test(id)) notFound();
   const [loc, user, brand] = await Promise.all([currentLocation(), currentUser(), siteBrand()]);
   const b = await booklistDetail(db(), id, { pincode: loc?.pincode ?? null });
   if (!b) notFound();
-  const [kids, code] = user
-    ? await Promise.all([listChildren(db(), user.userId), ensureReferralCode(db(), user.userId)])
-    : [[], null];
+  const kids = user ? await listChildren(db(), user.userId) : [];
   const s = storage();
-  // Signed-in parents share their invite link; it lands friends on this list (D-131).
-  const shareUrl = code
-    ? `${env().APP_URL}/r/${code}?to=${encodeURIComponent(`/booklists/${b.id}`)}`
-    : `${env().APP_URL}/booklists/${b.id}`;
+  // A short link; signed-in parents' links carry their invite code (D-131, D-169).
+  const share = await booklistShare(db(), b.id, {
+    appUrl: env().APP_URL,
+    shop: brand.name,
+    userId: user?.userId ?? null,
+  });
   const until = b.earlyBirdUntil
     ? new Date(b.earlyBirdUntil).toLocaleDateString('en-IN', {
         timeZone: 'Asia/Kolkata',
@@ -82,6 +84,13 @@ export default async function BooklistPage({ params }: PageProps<'/booklists/[id
           </span>
         )}
       </header>
+      {shared && (
+        <SharedListBanner
+          booklistId={b.id}
+          hasLocation={!!loc}
+          requiredCount={b.lines.filter((l) => !l.optional).length}
+        />
+      )}
       <BooklistPicker
         booklistId={b.id}
         preorderOpen={b.preorderOpen}
@@ -89,12 +98,8 @@ export default async function BooklistPage({ params }: PageProps<'/booklists/[id
         hasLocation={!!loc}
         personalised={b.lines.some((l) => l.personalised)}
         children={kids.map((k) => ({ id: k.id, label: childLabel(k) }))}
-        shareText={format(B.shareText, {
-          title: b.title,
-          school: b.schoolName,
-          shop: brand.name,
-          link: shareUrl,
-        })}
+        shareText={share.text}
+        shareUrl={share.url}
         lines={b.lines.map((l) => ({
           skuId: l.skuId,
           name: l.productName,

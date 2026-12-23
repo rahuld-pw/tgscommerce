@@ -3377,6 +3377,53 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/booklists/{id}/share': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** WhatsApp link and message for a class list (with your invite code when signed in) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['BooklistShare'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/booklists/{id}/cart': {
     parameters: {
       query?: never;
@@ -6172,6 +6219,11 @@ export type components = {
       id: string;
       exchangeNo: string;
       holdUntil: string;
+    };
+    BooklistShare: {
+      code: string;
+      url: string;
+      text: string;
     };
     StockAlert: {
       id: string;

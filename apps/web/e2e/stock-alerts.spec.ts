@@ -52,14 +52,21 @@ test.describe('back-in-stock alerts', () => {
   });
 
   test('wait for a sold-out size and hear when it is back', async ({ page, request }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(150_000);
     await setBelt({});
     await customerLogin(page, freshPhone(), '/account');
     await expect(page).toHaveURL(/\/account$/);
     await choosePincode(page, '560094');
-    await page.goto('/p/uniform-belt?sku=BELT-M');
-    const alert = page.getByTestId('stock-alert');
-    await alert.getByRole('button', { name: 'Notify me when it’s back' }).click();
+    const notify = page
+      .getByTestId('stock-alert')
+      .getByRole('button', { name: 'Notify me when it’s back' });
+    // Stock is changed with SQL here, so another spec's cached availability (60 s) may still
+    // say "in stock" for a while: reload until it has expired.
+    await expect(async () => {
+      await page.goto('/p/uniform-belt?sku=BELT-M');
+      await expect(notify).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 75_000 });
+    await notify.click();
     await expect(page.getByTestId('stock-alert')).toContainText('We’ll tell you when it’s back');
     await page.reload();
     await expect(page.getByTestId('stock-alert')).toContainText('We’ll tell you when it’s back');

@@ -19,7 +19,6 @@ import {
 } from '../../components/ui';
 import { api, call, errorText, type Schemas } from '../../lib/api';
 import { refreshCartQuantities } from '../../lib/cart-quantities';
-import { API_BASE_URL } from '../../lib/config';
 import { format, t } from '../../lib/i18n';
 import { useLocation } from '../../lib/location';
 import {
@@ -29,7 +28,6 @@ import {
   pctFromBp,
   pickedTotalPaise,
 } from '../../lib/logic';
-import { useBrand } from '../../lib/brand';
 import { useSession } from '../../lib/session';
 import { useLoad } from '../../lib/use-load';
 
@@ -92,7 +90,6 @@ export default function BooklistScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { pincode, mode } = useLocation();
   const { user } = useSession();
-  const brand = useBrand();
   const r = useLoad(
     () =>
       call(
@@ -181,16 +178,15 @@ export default function BooklistScreen() {
     }
   };
 
-  const share = () => {
+  // Short link with the item list and total, from the server (D-169).
+  const share = async () => {
     if (!list) return;
-    void Share.share({
-      message: format(s.shareText, {
-        title: list.title,
-        school: list.schoolName,
-        shop: brand.shopName,
-        link: `${API_BASE_URL}/booklists/${list.id}`,
-      }),
-    });
+    try {
+      const r = await call(api.GET('/booklists/{id}/share', { params: { path: { id: list.id } } }));
+      await Share.share({ message: r.text });
+    } catch (e) {
+      setError(errorText(e));
+    }
   };
 
   return (

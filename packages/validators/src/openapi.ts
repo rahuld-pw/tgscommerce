@@ -702,6 +702,14 @@ const paths: Record<string, Record<string, Op>> = {
       response: z.object({ booklist: v.booklistDetailSchema }),
     },
   },
+  '/booklists/{id}/share': {
+    get: {
+      summary: 'WhatsApp link and message for a class list (with your invite code when signed in)',
+      tags: ['catalog'],
+      path: ['id'],
+      response: v.booklistShareSchema,
+    },
+  },
   '/booklists/{id}/cart': {
     post: {
       summary: 'Add the chosen lines of a booklist to the cart (X-Cart-Token for guests)',
