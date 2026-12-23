@@ -1,17 +1,19 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { Route } from 'next';
-import { listChildren, listSchools, publishedBooklists } from '@gk/core';
+import { childBooklists, listChildren, listMyOrders, listSchools } from '@gk/core';
 import { Card, CardTitle } from '@gk/ui';
 import { gradeLabel } from '@gk/validators';
 import { removeChildAction, saveChildAction } from '@/app/actions/growth';
 import { InlineForm } from '@/components/account/inline-form';
 import { EmptyState, PageHead } from '@/components/account/page-head';
 import { PlusIcon, SchoolIcon } from '@/components/icons';
-import { t } from '@/lib/i18n';
+import { format, t } from '@/lib/i18n';
+import { ChildReorder } from '@/components/account/child-reorder';
 import { requireUser } from '@/server/auth';
 import { db } from '@/server/db';
 
+const R = t.growth.reorder;
 const C = t.growth.children;
 const GRADES = Array.from({ length: 15 }, (_, i) => i - 2);
 const input =
@@ -78,18 +80,22 @@ function ChildFields({
 /** Family account (D-135): children with school, class and section. */
 export default async function ChildrenPage() {
   const user = await requireUser('/account/children');
-  const [kids, schools, lists] = await Promise.all([
+  const [kids, schools, lists, orders] = await Promise.all([
     listChildren(db(), user.userId),
     listSchools(db()),
-    publishedBooklists(db()),
+    childBooklists(db(), user.userId),
+    listMyOrders(db(), user.userId, { limit: 20 }),
   ]);
+  const pastOrders = orders.filter((o) => o.status !== 'cancelled');
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <section className="min-w-0 space-y-3">
         <PageHead title={C.title} intro={C.intro} />
         {kids.length === 0 && <EmptyState icon={SchoolIcon} text={C.empty} />}
         {kids.map((k) => {
-          const list = lists.find((b) => b.schoolId === k.schoolId && b.grade === k.grade);
+          const forChild = lists.find((x) => x.childId === k.id);
+          const list = forChild?.current ?? null;
+          const next = forChild?.next ?? null;
           return (
             <Card key={k.id} className="space-y-3 rounded-3xl" data-testid="child-card">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -115,6 +121,31 @@ export default async function ChildrenPage() {
                   </Link>
                 )}
               </div>
+              {next && (
+                <Link
+                  href={`/booklists/${next.id}` as Route}
+                  className="flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-accent-50 to-white px-4 py-3 text-sm ring-1 ring-accent-100 hover:ring-accent-500"
+                  data-testid="next-year-list"
+                >
+                  <span>
+                    <span className="block font-semibold text-ink-900">
+                      {format(R.nextYear, { title: next.title })}
+                    </span>
+                    <span className="text-ink-500">{R.nextYearHint}</span>
+                  </span>
+                  <span aria-hidden="true" className="text-accent-700">
+                    →
+                  </span>
+                </Link>
+              )}
+              {pastOrders.length > 0 && (
+                <details className="rounded-2xl bg-canvas px-4 py-3 text-sm ring-1 ring-ink-300/50">
+                  <summary className="cursor-pointer font-semibold text-brand-700">
+                    {R.fromOrder}
+                  </summary>
+                  <ChildReorder kidName={k.name} orders={pastOrders} />
+                </details>
+              )}
               <details>
                 <summary className="cursor-pointer text-sm text-brand-700">{t.admin.edit}</summary>
                 <div className="mt-3 space-y-3">

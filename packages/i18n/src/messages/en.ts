@@ -1971,6 +1971,21 @@ export const en = {
     },
   },
   growth: {
+    reorder: {
+      title: 'Buy it again',
+      intro: 'Add the same items to your cart at today’s prices.',
+      button: 'Add to cart again',
+      forWhom: 'Name labels for',
+      sameName: 'Same names as before',
+      added: '{n} item(s) added to your cart.',
+      missing: 'Not available now: {names}.',
+      fromOrder: 'Reuse an earlier order',
+      pickOrder: 'Order to reuse',
+      forSibling: 'For {name}',
+      nextYear: 'Next year: {title}',
+      nextYearHint: 'Moving up a class? Next session’s list is out.',
+      thisYear: 'This year’s list',
+    },
     nav: {
       booklists: 'Booklists',
       settings: 'Shop settings',

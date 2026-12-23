@@ -25,6 +25,8 @@ import { api, call, errorText, type Schemas } from '../../lib/api';
 import { format, t } from '../../lib/i18n';
 import { deliveryQrPayload, istDate, istDateTime, pickupQrPayload } from '../../lib/logic';
 import { useLoad } from '../../lib/use-load';
+import { useLocation } from '../../lib/location';
+import { refreshCartQuantities } from '../../lib/cart-quantities';
 import { openSignedIn } from '../../lib/web';
 
 type Order = Schemas['OrderDetail'];
@@ -233,6 +235,7 @@ export default function OrderScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [returning, setReturning] = useState(false);
+  const { pincode, mode } = useLocation();
 
   const cancel = () =>
     Alert.alert(t.orders.cancel, t.mobile.orders.cancelConfirm, [
@@ -254,6 +257,29 @@ export default function OrderScreen() {
             .catch((e) => setError(errorText(e))),
       },
     ]);
+
+  // Buy it again (D-154): the server re-prices and re-checks every line.
+  const reorder = async () => {
+    setError(null);
+    if (!pincode) return setError(t.growth.booklists.chooseLocation);
+    try {
+      const x = await call(
+        api.POST('/orders/{orderNo}/reorder', {
+          params: { path: { orderNo } },
+          body: { pincode, prefer: mode === 'pickup' ? 'pickup' : 'delivery' },
+        }),
+      );
+      await refreshCartQuantities();
+      const msg = format(t.growth.reorder.added, { n: x.added });
+      setNotice(
+        x.missing.length
+          ? `${msg} ${format(t.growth.reorder.missing, { names: x.missing.join(', ') })}`
+          : msg,
+      );
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
 
   if (r.loading && !r.data) return <Loading />;
   const o = r.data;
@@ -345,6 +371,12 @@ export default function OrderScreen() {
           }}
         />
       ) : null}
+      <Button
+        title={t.growth.reorder.button}
+        icon="refresh-outline"
+        variant="secondary"
+        onPress={() => void reorder()}
+      />
       {o.canCancel ? <Button title={t.orders.cancel} variant="danger" onPress={cancel} /> : null}
       <Button
         title={t.mobile.orders.openWeb}

@@ -107,6 +107,12 @@ test('delivery with a new address and ship-together', async ({ page }) => {
   await expect(page.getByTestId('order-total')).toHaveText(total);
   await expect(page.getByTestId('shipment')).toHaveCount(1);
   await expect(page.getByTestId('order-address')).toContainText('E2E Parent');
+
+  // Buy it again (D-154): the same items go back in the cart at today's prices.
+  await page.getByTestId('reorder').getByRole('button', { name: 'Add to cart again' }).click();
+  await expect(page.getByTestId('reorder').getByRole('status')).toContainText('item(s) added');
+  await page.goto('/cart');
+  await expect(page.getByTestId('cart-line')).toHaveCount(2);
 });
 
 test('REST: guest cart token, quantity patch and webhook signature check', async ({ request }) => {

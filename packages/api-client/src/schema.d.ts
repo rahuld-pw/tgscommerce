@@ -3326,6 +3326,109 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/orders/{orderNo}/reorder': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Buy it again: add a past order’s items to the cart at today’s prices */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          orderNo: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            pincode: string;
+            /** @enum {string} */
+            prefer?: 'pickup' | 'delivery';
+            childName?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['BooklistCartResult'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/children/lists': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Each child’s booklist for this class and the next one (D-154) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              lists: components['schemas']['ChildLists'][];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/booklists/{id}/preorder': {
     parameters: {
       query?: never;
@@ -5322,6 +5425,17 @@ export type components = {
       added: number;
       missing: string[];
       cartToken: string | null;
+    };
+    ChildLists: {
+      childId: string;
+      current: {
+        id: string;
+        title: string;
+      } | null;
+      next: {
+        id: string;
+        title: string;
+      } | null;
     };
     Preorder: {
       id: string;

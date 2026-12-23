@@ -228,3 +228,8 @@ Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 5
 - REST (app): `/booklists[/{id}[/cart|/preorder]]`, `/me/preorders[/{id}]`, `/me/children[/{id}]`, `/me/rewards[/redeem]`, `/me/shipments/{id}/slots`, `/checkout/payment-options`; schemas in `packages/validators/src/growth.ts`. App (D-138): `app/booklists/*`, `app/rewards.tsx`, `app/children.tsx`, `app/preorders.tsx`, `components/slot-picker.tsx`, `paymentChoices` / `defaultBooklistPicks` in `lib/logic.ts`; strings reuse `t.growth.*`.
 - App look (D-139): build screens from `components/ui.tsx` (`Card`, `Button icon=`, `GradientPanel`, `ActionTile`, `SectionHeader`, `Skeleton`, `Icon`); `lib/themes.ts` (`GRADIENTS`, `TILE_TONES`), `lib/haptics.ts` (`tap`, `success`). Home slides and promoted products come from `GET /api/v1/home` (`components/hero-slider.tsx`, `appRouteForSitePath`). Native deps `expo-linear-gradient`, `expo-haptics`, `@expo/vector-icons` need a new dev/store build.
 - Seed: booklists for Class 1 (BLR North) and Class 5 (BLR South), own-brand notebook, name labels and covering service (stocked by `GROWTH_PRODUCTS` receipts), slots at GK-BLR-N, growth settings. E2E: `e2e/growth.spec.ts`.
+
+## How things are wired (free delivery bar, buy again)
+
+- D-153: `ShippingFee.freeAbovePaise` / `QuoteShipment.freeAbovePaise` → `freeDeliveryHint(quote)` → `CartView.freeDelivery` → `FreeDeliveryBar` (cart page, drawer) and the app cart.
+- D-154: `reorderToCart` / `childBooklists` (`packages/core/src/growth/reorder.ts`); `reorderAction`, `ReorderCard`, `ChildReorder`; REST `/orders/{orderNo}/reorder`, `/me/children/lists`.

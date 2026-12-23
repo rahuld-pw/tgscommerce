@@ -27,6 +27,7 @@ import {
   quoteCart,
   recordReferral,
   redeemPoints,
+  reorderToCart,
   releasePreorders,
   removeChild,
   runRefillReminders,
@@ -206,6 +207,36 @@ describe('pay at store, pickup slots, points', () => {
     await setting('pay_at_store_enabled', true);
     const s = await start();
     expect(s.orderNo).toBeTruthy();
+
+    // Buy it again (D-154): back in a fresh cart at today's prices; a stranger can't.
+    const again = await reorderToCart(
+      db,
+      { userId: u },
+      {
+        userId: u,
+        orderNo: s.orderNo!,
+        pincode: '560094',
+        prefer: 'pickup',
+        now: WED_10AM,
+      },
+    );
+    expect(again).toEqual({ added: 1, missing: [] });
+    const view = await viewCart(db, { userId: u }, { pincode: '560094', now: WED_10AM });
+    expect(view.lines.map((l) => [l.skuId, l.quantity])).toEqual([[sku('belt-m'), 2]]);
+    await expect(
+      reorderToCart(
+        db,
+        { userId: u },
+        {
+          userId: randomUUID(),
+          orderNo: s.orderNo!,
+          pincode: '560094',
+        },
+      ),
+    ).rejects.toThrow(/not found/);
+    await db.execute(
+      sql`delete from cart_items where cart_id in (select id from carts where user_id = ${u} and status = 'active')`,
+    );
     const [ship] = await db
       .select()
       .from(schema.shipments)

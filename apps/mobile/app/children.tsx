@@ -15,7 +15,7 @@ import {
   Screen,
 } from '../components/ui';
 import { api, call, errorText, type Schemas } from '../lib/api';
-import { t } from '../lib/i18n';
+import { format, t } from '../lib/i18n';
 import { gradeLabel } from '../lib/logic';
 import { useSession } from '../lib/session';
 import { useLoad } from '../lib/use-load';
@@ -111,11 +111,12 @@ export default function Children() {
   const { user } = useSession();
   const r = useLoad(async () => {
     if (!user) return null;
-    const [kids, schools] = await Promise.all([
+    const [kids, schools, lists] = await Promise.all([
       call(api.GET('/me/children')),
       call(api.GET('/schools')),
+      call(api.GET('/me/children/lists')),
     ]);
-    return { kids: kids.children, schools: schools.schools };
+    return { kids: kids.children, schools: schools.schools, lists: lists.lists };
   }, [user?.userId]);
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -173,6 +174,17 @@ export default function Children() {
                   .filter(Boolean)
                   .join(' · ')}
               </Muted>
+              {(() => {
+                // Next session's list for the class above (D-154).
+                const next = r.data?.lists.find((l) => l.childId === c.id)?.next;
+                return next ? (
+                  <Button
+                    title={format(t.growth.reorder.nextYear, { title: next.title })}
+                    icon="arrow-up-circle-outline"
+                    onPress={() => router.push(`/booklists/${next.id}`)}
+                  />
+                ) : null;
+              })()}
               {c.schoolSlug ? (
                 <Button
                   title={s.booklist}

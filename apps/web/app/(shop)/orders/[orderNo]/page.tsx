@@ -7,6 +7,7 @@ import {
   deliveryQrPayload,
   DomainError,
   getMyOrder,
+  listChildren,
   type OrderDetail,
   pickupSlots,
 } from '@gk/core';
@@ -25,6 +26,7 @@ import { ShipmentProgress, stepsFor } from '@/components/orders/shipment-progres
 import { formatInr, shortDate } from '@/lib/catalog-format';
 import { format, t } from '@/lib/i18n';
 import { etaRange, pickupQrPayload, placedText } from '@/lib/order-format';
+import { ReorderCard } from '@/components/account/reorder-card';
 import { OrderActions } from '@/components/fulfilment/order-actions';
 import { PushToggle } from '@/components/pwa/push-toggle';
 import { SlotPicker } from '@/components/growth/slot-picker';
@@ -90,6 +92,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
         .map(async (s) => [s.id, await pickupSlots(db(), user.userId, s.id)] as const),
     ),
   );
+  const kids = await listChildren(db(), user.userId);
   // Opened from the mobile app through a handoff (D-085): offer the way back.
   const fromApp = (await cookies()).get('gk_app')?.value === '1';
 
@@ -425,6 +428,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
               </p>
             )}
           </section>
+          <ReorderCard orderNo={order.orderNo} kids={kids} />
         </aside>
       </div>
     </div>

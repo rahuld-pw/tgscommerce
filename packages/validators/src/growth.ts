@@ -77,6 +77,21 @@ export const booklistCartResultSchema = z
   })
   .meta({ id: 'BooklistCartResult' });
 
+/** Buy it again (D-154): the order's lines back in the cart; a child's name for name labels. */
+export const reorderInputSchema = z.object({
+  pincode: z.string().regex(/^[1-9][0-9]{5}$/),
+  prefer: z.enum(['pickup', 'delivery']).optional(),
+  childName: z.string().trim().max(60).nullable().optional(),
+});
+
+export const childListsSchema = z
+  .object({
+    childId: z.string(),
+    current: z.object({ id: z.string(), title: z.string() }).nullable(),
+    next: z.object({ id: z.string(), title: z.string() }).nullable(),
+  })
+  .meta({ id: 'ChildLists' });
+
 export const preorderInputSchema = z.object({
   skuIds: z.array(uuidSchema).max(200).optional(),
   studentId: uuidSchema.nullable().optional(),

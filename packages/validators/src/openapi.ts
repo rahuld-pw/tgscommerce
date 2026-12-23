@@ -690,6 +690,24 @@ const paths: Record<string, Record<string, Op>> = {
       response: v.booklistCartResultSchema,
     },
   },
+  '/orders/{orderNo}/reorder': {
+    post: {
+      summary: 'Buy it again: add a past order’s items to the cart at today’s prices',
+      tags: ['cart'],
+      auth: true,
+      path: ['orderNo'],
+      body: v.reorderInputSchema,
+      response: v.booklistCartResultSchema,
+    },
+  },
+  '/me/children/lists': {
+    get: {
+      summary: 'Each child’s booklist for this class and the next one (D-154)',
+      tags: ['account'],
+      auth: true,
+      response: z.object({ lists: z.array(v.childListsSchema) }),
+    },
+  },
   '/booklists/{id}/preorder': {
     post: {
       summary: 'Pre-order a booklist (no payment, no stock held)',

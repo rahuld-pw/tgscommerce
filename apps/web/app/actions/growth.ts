@@ -8,6 +8,7 @@ import {
   createPreorder,
   DomainError,
   redeemPoints,
+  reorderToCart,
   removeChild,
   saveChild,
   updateCartItem,
@@ -37,6 +38,38 @@ function fail(e: unknown): GrowthState {
   }
   logger.error({ err: e }, 'growth action failed');
   return { ok: false, message: t.cart.errors.generic, at: Date.now() };
+}
+
+// ---------------------------------------------------------------- buy again (D-154)
+
+/** Put a past order back in the cart; for a sibling, their name goes on name labels. */
+export async function reorderAction(
+  orderNo: string,
+  _: GrowthState,
+  fd: FormData,
+): Promise<GrowthState> {
+  try {
+    const user = await requireUser(`/orders/${orderNo}`);
+    const loc = await currentLocation();
+    if (!loc) return { ok: false, message: G.booklists.chooseLocation, at: Date.now() };
+    const owner = (await cartOwner({ create: true }))!;
+    const r = await reorderToCart(db(), owner, {
+      userId: user.userId,
+      orderNo,
+      pincode: loc.pincode,
+      prefer: await shopMode(),
+      forChildName: s(fd, 'childName') || null,
+    });
+    revalidatePath('/', 'layout');
+    const msg = format(G.reorder.added, { n: r.added });
+    return ok(
+      r.missing.length
+        ? `${msg} ${format(G.reorder.missing, { names: r.missing.join(', ') })}`
+        : msg,
+    );
+  } catch (e) {
+    return fail(e);
+  }
 }
 
 // ---------------------------------------------------------------- booklists

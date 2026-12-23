@@ -3111,6 +3111,97 @@
         }
       }
     },
+    "/orders/{orderNo}/reorder": {
+      "post": {
+        "summary": "Buy it again: add a past order’s items to the cart at today’s prices",
+        "tags": ["cart"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "orderNo",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pincode": { "type": "string", "pattern": "^[1-9][0-9]{5}$" },
+                  "prefer": {
+                    "type": "string",
+                    "enum": ["pickup", "delivery"]
+                  },
+                  "childName": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 60
+                  }
+                },
+                "required": ["pincode"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BooklistCartResult" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/children/lists": {
+      "get": {
+        "summary": "Each child’s booklist for this class and the next one (D-154)",
+        "tags": ["account"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "lists": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/ChildLists" }
+                    }
+                  },
+                  "required": ["lists"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/booklists/{id}/preorder": {
       "post": {
         "summary": "Pre-order a booklist (no payment, no stock held)",
@@ -6619,6 +6710,34 @@
           "cartToken": { "nullable": true, "type": "string" }
         },
         "required": ["added", "missing", "cartToken"],
+        "additionalProperties": false
+      },
+      "ChildLists": {
+        "type": "object",
+        "properties": {
+          "childId": { "type": "string" },
+          "current": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" }
+            },
+            "required": ["id", "title"],
+            "additionalProperties": false
+          },
+          "next": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" }
+            },
+            "required": ["id", "title"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["childId", "current", "next"],
         "additionalProperties": false
       },
       "Preorder": {
