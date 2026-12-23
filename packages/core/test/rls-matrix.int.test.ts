@@ -82,6 +82,7 @@ const CLASSES = {
     'stock_transfer_items',
     'stock_counts',
     'stock_count_items',
+    'till_closes',
   ],
   /** Central configuration and logs: admins only. */
   admin: [
@@ -374,6 +375,7 @@ describe('RLS reads', () => {
         'kit_assemblies',
         'purchase_receipts',
         'stock_counts',
+        'till_closes',
       ])
         out[t] = await count(
           tx,

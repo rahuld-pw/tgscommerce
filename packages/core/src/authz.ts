@@ -18,6 +18,7 @@ export type Permission =
   | 'credits.manage'
   | 'users.manage'
   | 'payments.check'
+  | 'tills.review'
   | 'reports.read'
   | 'audit.read'
   | 'notifications.manage'
@@ -42,6 +43,7 @@ const RULES: Record<Permission, (u: HasRoles) => boolean> = {
   'users.manage': isAdmin,
   // Reports, the audit log and the notification outbox/templates: central admins (D-095).
   'payments.check': isAdmin,
+  'tills.review': isAdmin,
   'reports.read': isAdmin,
   'audit.read': isAdmin,
   'notifications.manage': isAdmin,

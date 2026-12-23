@@ -232,3 +232,13 @@ Format: each entry says what was decided, why, and whether it is **Confirmed** (
   - **When the provider can't list:** the fake provider, or Razorpay without keys, can't list payments. The run then checks our records only and says so (`provider_checked = false`).
   - **Results:** a provider error marks the run `failed`, with the error. The admin dashboard shows a notice when the latest run needs a look.
   - **Razorpay lists:** `GET /payments` and `/refunds` with `from`/`to`, 100 per page, at most 10,000 rows a run. _Assumed enough for one day._
+- **D-162 End-of-day till close.** Each store closes its day on Store → Day close; admins see every store on Admin → Store day close.
+  - **What staff enter:** the cash taken that IST day, without the opening float, and the UPI total from the bank app.
+  - **What it's compared with:** what the system recorded:
+    - desk payments at that store (`payments.provider = 'store'`, cash or UPI, `raw.locationId`);
+    - cash on delivery the store's own agents brought back, for own-delivery COD shipments from that store delivered that day, counting kept items only (line total plus shipping share).
+      Courier cash on delivery is paid by the courier company, so it isn't in the till.
+  - **Result:** cash difference = counted cash − (desk cash + COD); UPI difference = counted UPI − desk UPI. A shortfall on either is `short`, any surplus `over`. A day that doesn't balance needs a note.
+  - **Who:** any staff member of the store closes a day once. A recount needs the store manager or an admin; it replaces the row, clears any review, and the audit log keeps every version (`till.close`, `till.recount`, `till.review`). Days up to 7 back can be closed; future days can't.
+  - **Admins:** they see short, over and missing days (past days with takings but no close) for 14 days, and mark short or over days checked with a note. The dashboard shows a notice while short days in the last 14 days are unchecked.
+  - **Not covered:** cash refunds paid from the till aren't recorded per store yet, so staff note them. _Assumed._

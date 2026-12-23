@@ -641,3 +641,41 @@ export const paymentChecks = pgTable(
     check('payment_checks_status', sql`${t.status} in ('running', 'ok', 'issues', 'failed')`),
   ],
 );
+
+/**
+ * End-of-day till close (D-162): one row per store per IST day. `expected_*` are what the system
+ * recorded (desk cash and UPI, own-agent cash on delivery); `counted_*` are what staff counted.
+ * A shortfall stays flagged on the admin page until someone marks it checked.
+ */
+export const tillCloses = pgTable(
+  'till_closes',
+  {
+    id: id(),
+    locationId: uuid('location_id')
+      .notNull()
+      .references(() => locations.id),
+    businessDate: date('business_date').notNull(),
+    expectedCashPaise: integer('expected_cash_paise').notNull(),
+    expectedCodPaise: integer('expected_cod_paise').notNull(),
+    expectedUpiPaise: integer('expected_upi_paise').notNull(),
+    countedCashPaise: integer('counted_cash_paise').notNull(),
+    countedUpiPaise: integer('counted_upi_paise').notNull(),
+    /** counted cash − (desk cash + cash on delivery); negative = short. */
+    cashDiffPaise: integer('cash_diff_paise').notNull(),
+    upiDiffPaise: integer('upi_diff_paise').notNull(),
+    status: text('status').notNull(),
+    note: text('note'),
+    closedBy: uuid('closed_by').references(() => profiles.id, { onDelete: 'set null' }),
+    closedAt: tstz('closed_at').notNull(),
+    reviewedBy: uuid('reviewed_by').references(() => profiles.id, { onDelete: 'set null' }),
+    reviewedAt: tstz('reviewed_at'),
+    reviewNote: text('review_note'),
+    ...timestamps(),
+  },
+  (t) => [
+    uniqueIndex('till_closes_day_uq').on(t.locationId, t.businessDate),
+    index('till_closes_date_idx').on(t.businessDate),
+    check('till_closes_status', sql`${t.status} in ('balanced', 'short', 'over')`),
+    check('till_closes_counted', sql`${t.countedCashPaise} >= 0 and ${t.countedUpiPaise} >= 0`),
+  ],
+);
