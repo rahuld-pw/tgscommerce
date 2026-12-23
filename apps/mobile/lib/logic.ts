@@ -204,3 +204,31 @@ export function categoryIcon(slug: string): string {
   ];
   return rules.find(([re]) => re.test(s))?.[1] ?? 'grid';
 }
+
+const istTime = (iso: string) =>
+  new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: 'Asia/Kolkata',
+  }).format(new Date(iso));
+
+/** "11 May · 09:00–12:00" for a booked delivery window (D-165), or null. */
+export function windowText(start: string | null, end: string | null): string | null {
+  if (!start || !end) return null;
+  return `${istDate(start)} · ${istTime(start)}–${istTime(end)}`;
+}
+
+/** Drops grouped by delivery window, in the order given (the server sorts by window). */
+export function groupByWindow<
+  T extends { deliverySlotStart: string | null; deliverySlotEnd: string | null },
+>(drops: T[]): { label: string | null; drops: T[] }[] {
+  const out: { label: string | null; drops: T[] }[] = [];
+  for (const d of drops) {
+    const label = windowText(d.deliverySlotStart, d.deliverySlotEnd);
+    const g = out.find((x) => x.label === label);
+    if (g) g.drops.push(d);
+    else out.push({ label, drops: [d] });
+  }
+  return out;
+}

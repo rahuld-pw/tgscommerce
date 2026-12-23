@@ -33,6 +33,9 @@ export interface FulfilmentRow {
   etaMaxDate: string | null;
   collectBy: string | null;
   rescheduledFor: string | null;
+  /** Booked delivery window (D-165), own delivery only. */
+  deliverySlotStart: string | null;
+  deliverySlotEnd: string | null;
   openBox: boolean;
   paymentMode: 'prepaid' | 'cod' | 'pay_at_store';
   version: number;
@@ -71,7 +74,7 @@ async function rows(tx: Tx, where: ReturnType<typeof sql>, f: Filter): Promise<F
   const res = (await tx.execute(sql`
     select s.id, s.shipment_no, o.order_no, o.id as order_id, s.location_id, l.name as location_name, s.mode, s.status,
            o.placed_at, i.buyer_snapshot, s.agent_id, s.eta_min_date, s.eta_max_date, s.pickup_window,
-           s.rescheduled_for, s.open_box, o.payment_mode, s.version,
+           s.rescheduled_for, s.delivery_slot_start, s.delivery_slot_end, s.open_box, o.payment_mode, s.version,
            (select coalesce(sum(si.quantity), 0)::int from ${schema.shipmentItems} si where si.shipment_id = s.id) as item_count
       from ${schema.shipments} s
       join ${schema.orders} o on o.id = s.order_id
@@ -104,6 +107,12 @@ async function rows(tx: Tx, where: ReturnType<typeof sql>, f: Filter): Promise<F
       etaMaxDate: (r.eta_max_date as string | null) ?? null,
       collectBy: ((r.pickup_window as { collectBy?: string } | null) ?? {}).collectBy ?? null,
       rescheduledFor: (r.rescheduled_for as string | null) ?? null,
+      deliverySlotStart: r.delivery_slot_start
+        ? new Date(r.delivery_slot_start as string).toISOString()
+        : null,
+      deliverySlotEnd: r.delivery_slot_end
+        ? new Date(r.delivery_slot_end as string).toISOString()
+        : null,
       openBox: !!r.open_box,
       paymentMode: r.payment_mode as 'prepaid' | 'cod' | 'pay_at_store',
       version: Number(r.version),
@@ -179,7 +188,7 @@ export async function agentDrops(db: Database, actor: Actor): Promise<AgentDrop[
       value_paise: number;
     }[];
     const of = new Map(extra.map((e) => [e.id, e]));
-    return base.map((b) => {
+    const drops = base.map((b) => {
       const e = of.get(b.id);
       const a = e?.address_snapshot ?? null;
       const text = a
@@ -196,6 +205,13 @@ export async function agentDrops(db: Database, actor: Actor): Promise<AgentDrop[
         collectPaise: e?.payment_mode === 'cod' ? Number(e.value_paise) : 0,
       };
     });
+    // Open drops first, by booked delivery window (D-165); unbooked ones after them.
+    const done = (d: FulfilmentRow) => d.status === 'delivered' || d.status === 'rejected_at_door';
+    return drops.sort(
+      (a, b) =>
+        Number(done(a)) - Number(done(b)) ||
+        (a.deliverySlotStart ?? '9').localeCompare(b.deliverySlotStart ?? '9'),
+    );
   });
   return list;
 }

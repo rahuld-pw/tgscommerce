@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Route } from 'next';
-import type { FulfilmentRow } from '@gk/core';
+import { type FulfilmentRow, windowLabel } from '@gk/core';
 import { Badge } from '@gk/ui';
 import { shortDate } from '@/lib/catalog-format';
 import { format, t } from '@/lib/i18n';
@@ -65,6 +65,14 @@ export function ShipmentTable({
                 {r.rescheduledFor && r.status === 'rescheduled' && (
                   <span className="block text-xs text-ink-500">{shortDate(r.rescheduledFor)}</span>
                 )}
+                {(() => {
+                  const w = windowLabel(r.deliverySlotStart, r.deliverySlotEnd);
+                  return w ? (
+                    <span className="block text-xs text-ink-500" data-testid="delivery-window">
+                      {shortDate(w.date)} · {w.time}
+                    </span>
+                  ) : null;
+                })()}
               </td>
               <td className="pr-3 text-right tabular-nums">{r.itemCount}</td>
               <td className="pr-3">

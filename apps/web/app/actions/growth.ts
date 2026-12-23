@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import {
   addBooklistToCart,
+  bookDeliverySlot,
   bookPickupSlot,
   cancelPreorder,
   createPreorder,
@@ -194,6 +195,23 @@ export async function bookSlotAction(
     await bookPickupSlot(db(), user.userId, shipmentId, s(fd, 'startsAt'));
     revalidatePath(`/orders/${orderNo}`);
     return ok(G.slots.saved);
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Book a delivery window for an own-delivery shipment (D-165). */
+export async function bookDeliverySlotAction(
+  shipmentId: string,
+  orderNo: string,
+  _: GrowthState,
+  fd: FormData,
+): Promise<GrowthState> {
+  const user = await requireUser(`/orders/${orderNo}`);
+  try {
+    await bookDeliverySlot(db(), user.userId, shipmentId, s(fd, 'startsAt'));
+    revalidatePath(`/orders/${orderNo}`);
+    return ok(t.deliverySlots.bookedSaved);
   } catch (e) {
     return fail(e);
   }

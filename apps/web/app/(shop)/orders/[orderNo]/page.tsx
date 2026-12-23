@@ -9,6 +9,7 @@ import {
   getMyOrder,
   listChildren,
   type OrderDetail,
+  deliverySlots,
   myQueueToken,
   pickupSlots,
 } from '@gk/core';
@@ -93,6 +94,14 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
       order.shipmentDetails
         .filter((s) => s.mode === 'pickup')
         .map(async (s) => [s.id, await pickupSlots(db(), user.userId, s.id)] as const),
+    ),
+  );
+  // Delivery windows (D-165), only where the store offers them.
+  const windows = new Map(
+    await Promise.all(
+      order.shipmentDetails
+        .filter((s) => s.mode === 'own_delivery')
+        .map(async (s) => [s.id, await deliverySlots(db(), user.userId, s.id)] as const),
     ),
   );
   // Queue tokens at the pickup desk (D-164), for pickups that are ready now.
@@ -265,6 +274,14 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
                 )}
                 {slots.get(s.id)?.enabled && (
                   <SlotPicker plan={slots.get(s.id)!} shipmentId={s.id} orderNo={order.orderNo} />
+                )}
+                {windows.get(s.id)?.enabled && (
+                  <SlotPicker
+                    plan={windows.get(s.id)!}
+                    shipmentId={s.id}
+                    orderNo={order.orderNo}
+                    kind="delivery"
+                  />
                 )}
                 {tokens.has(s.id) && (
                   <QueueCard

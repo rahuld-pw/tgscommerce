@@ -77,6 +77,14 @@ function PayOnline({ s }: { s: Shipment }) {
   );
 }
 
+const DELIVERY_SLOT_STATUSES: string[] = [
+  'awaiting_transfer',
+  'awaiting_stock',
+  'confirmed',
+  'packing',
+  'rescheduled',
+];
+
 function ShipmentCard({ s, names }: { s: Shipment; names: Map<string, string> }) {
   const ready = s.status === 'ready_for_pickup';
   return (
@@ -103,6 +111,9 @@ function ShipmentCard({ s, names }: { s: Shipment; names: Map<string, string> })
         <SlotPicker shipmentId={s.id} />
       ) : null}
       {s.mode === 'pickup' && ready ? <QueueCard shipmentId={s.id} /> : null}
+      {s.mode === 'own_delivery' && DELIVERY_SLOT_STATUSES.includes(s.status) ? (
+        <SlotPicker shipmentId={s.id} kind="delivery" />
+      ) : null}
       {s.mode === 'pickup' && s.pickupCode && ready ? (
         <View className="items-center gap-2 rounded-md bg-brand-50 p-3">
           <Text className="text-sm text-ink-700">{t.orders.pickupCode}</Text>

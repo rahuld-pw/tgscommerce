@@ -1546,6 +1546,36 @@ export const en = {
       cancelled: 'Cancelled',
     },
   },
+  deliverySlots: {
+    // Store settings
+    settings: 'Delivery windows',
+    settingsHint:
+      'Parents with a delivery from this store choose one of these windows on their order page (from the next day, up to a week ahead). Leave the windows empty to turn this off.',
+    windows: 'Windows',
+    windowsHint: 'e.g. 09:00-12:00, 16:00-19:00',
+    days: 'Days you deliver',
+    capacity: 'Drops per window',
+    saved: 'Delivery windows saved',
+    weekdays: {
+      mon: 'Mon',
+      tue: 'Tue',
+      wed: 'Wed',
+      thu: 'Thu',
+      fri: 'Fri',
+      sat: 'Sat',
+      sun: 'Sun',
+    },
+    // Customer
+    title: 'Choose a delivery window',
+    hint: 'Pick when someone will be home. You can change it until the order is out for delivery.',
+    booked: 'Delivery window: {when}',
+    change: 'Change window',
+    none: 'No delivery windows left this week; we will deliver as soon as we can.',
+    bookedSaved: 'Delivery window booked',
+    // Staff and agents
+    window: 'Window',
+    noWindow: 'No window chosen',
+  },
   queue: {
     nav: 'Queue',
     title: 'Pickup queue',

@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import type { Route } from 'next';
-import { canAtLocation, storeDay } from '@gk/core';
+import { canAtLocation, DELIVERY_DAYS, getDeliveryWindows, storeDay } from '@gk/core';
 import { Card, CardTitle } from '@gk/ui';
-import { saveStoreCapacityAction } from '@/app/actions/inventory';
+import { saveDeliveryWindowsAction, saveStoreCapacityAction } from '@/app/actions/inventory';
 import { AdminForm } from '@/components/admin/admin-form';
-import { Field, Grid, Select } from '@/components/admin/fields';
+import { Check, Field, Grid, Select } from '@/components/admin/fields';
 import { format, t } from '@/lib/i18n';
 import { pageStore } from '@/server/admin-page';
 
@@ -24,6 +24,8 @@ export default async function StoreTodayPage({ params }: PageProps<'/store/[loc]
   const { ctx } = await pageStore();
   const day = await storeDay(ctx.db, loc);
   const manager = canAtLocation(ctx.actor, loc, 'manager');
+  const windows = manager ? await getDeliveryWindows(ctx, loc) : null;
+  const D = t.deliverySlots;
   const pct = day.dailyPackTarget
     ? Math.min(100, Math.round((day.packedToday / day.dailyPackTarget) * 100))
     : null;
@@ -141,6 +143,40 @@ export default async function StoreTodayPage({ params }: PageProps<'/store/[loc]
                 name="dailyTarget"
                 label={S.dailyTarget}
                 defaultValue={day.dailyPackTarget}
+                inputMode="numeric"
+              />
+            </AdminForm>
+          </Card>
+        )}
+        {windows && (
+          <Card data-testid="delivery-windows">
+            <CardTitle className="mb-1">{D.settings}</CardTitle>
+            <p className="mb-4 text-xs text-ink-500">{D.settingsHint}</p>
+            <AdminForm action={saveDeliveryWindowsAction.bind(null, loc)}>
+              <Field
+                name="windows"
+                label={D.windows}
+                hint={D.windowsHint}
+                defaultValue={windows.windows.map((w) => `${w.start}-${w.end}`).join(', ')}
+              />
+              <fieldset>
+                <legend className="mb-2 text-sm font-medium text-ink-700">{D.days}</legend>
+                <div className="flex flex-wrap gap-3">
+                  {DELIVERY_DAYS.map((d) => (
+                    <Check
+                      key={d}
+                      name="days"
+                      value={d}
+                      label={D.weekdays[d]}
+                      defaultChecked={windows.days.includes(d)}
+                    />
+                  ))}
+                </div>
+              </fieldset>
+              <Field
+                name="capacity"
+                label={D.capacity}
+                defaultValue={windows.capacity}
                 inputMode="numeric"
               />
             </AdminForm>

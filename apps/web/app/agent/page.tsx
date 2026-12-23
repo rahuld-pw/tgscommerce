@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Route } from 'next';
-import { agentDrops } from '@gk/core';
+import { agentDrops, windowLabel } from '@gk/core';
 import { Badge } from '@gk/ui';
 import { ContactButtons } from '@/components/agent/contact-buttons';
 import { BoxIcon, ChevronRightIcon, PinIcon, TruckIcon, WalletIcon } from '@/components/icons';
@@ -16,12 +16,30 @@ const FINISHED = new Set(['delivered', 'rejected_at_door']);
 const itemsText = (n: number) =>
   n === 1 ? t.agent.itemCount.one : format(t.agent.itemCount.other, { n });
 
+const dayIst = (date: string) =>
+  new Date(`${date}T12:00:00+05:30`).toLocaleDateString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+
 export default async function AgentHome() {
   const user = await requirePanel('agent', '/agent');
   const drops = await agentDrops(db(), user);
   const done = drops.filter((d) => FINISHED.has(d.status));
   const live = drops.filter((d) => !FINISHED.has(d.status));
   const out = drops.filter((d) => d.status === 'out_for_delivery').length;
+  // Open drops by booked delivery window (D-165); agentDrops already sorts them.
+  const groups: { key: string; label: string; drops: typeof live }[] = [];
+  for (const d of live) {
+    const w = windowLabel(d.deliverySlotStart, d.deliverySlotEnd);
+    const key = w ? `${w.date} ${w.time}` : 'none';
+    const label = w ? `${dayIst(w.date)} · ${w.time}` : t.deliverySlots.noWindow;
+    const g = groups.find((x) => x.key === key);
+    if (g) g.drops.push(d);
+    else groups.push({ key, label, drops: [d] });
+  }
   const cash = drops.reduce((sum, d) => sum + d.collectPaise, 0);
   const tiles = [
     {
@@ -70,49 +88,58 @@ export default async function AgentHome() {
         </div>
       )}
 
-      <ul className="space-y-3">
-        {live.map((d) => (
-          <li
-            key={d.id}
-            className="overflow-hidden rounded-3xl border border-ink-300/60 bg-white shadow-card"
-            data-testid="agent-drop"
-          >
-            <Link
-              href={`/agent/${d.id}` as Route}
-              className="group flex items-start gap-3 p-4 hover:bg-brand-50/40"
-            >
-              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600 text-white">
-                <BoxIcon className="size-5" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="font-display font-extrabold text-ink-900">
-                    {format(t.agent.drop, { no: d.shipmentNo })}
+      {groups.map((g) => (
+        <section key={g.key} className="space-y-2" data-testid="agent-window">
+          <h2 className="text-xs font-bold tracking-[0.12em] text-ink-500 uppercase">
+            {g.label} · {g.drops.length}
+          </h2>
+          <ul className="space-y-3">
+            {g.drops.map((d) => (
+              <li
+                key={d.id}
+                className="overflow-hidden rounded-3xl border border-ink-300/60 bg-white shadow-card"
+                data-testid="agent-drop"
+              >
+                <Link
+                  href={`/agent/${d.id}` as Route}
+                  className="group flex items-start gap-3 p-4 hover:bg-brand-50/40"
+                >
+                  <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600 text-white">
+                    <BoxIcon className="size-5" />
                   </span>
-                  <Badge tone={shipmentTone(d.status)}>{t.orders.shipmentStatus[d.status]}</Badge>
-                </span>
-                <span className="mt-1 block text-sm font-medium text-ink-900">
-                  {d.customerName} · {itemsText(d.itemCount)}
-                </span>
-                <span className="mt-1 flex items-start gap-1.5 text-sm text-ink-700">
-                  <PinIcon className="mt-0.5 size-4 shrink-0 text-ink-500" />
-                  {d.addressText}
-                </span>
-              </span>
-              <ChevronRightIcon className="mt-3 size-5 shrink-0 text-ink-300 group-hover:text-brand-600" />
-            </Link>
-            <div className="space-y-3 border-t border-ink-100 bg-canvas/60 px-4 py-3">
-              {d.collectPaise > 0 && (
-                <p className="flex items-center gap-2 rounded-xl bg-warning/10 px-3 py-2 text-sm font-semibold text-warning">
-                  <WalletIcon className="size-4" />
-                  {format(t.agent.collect, { amount: formatInr(d.collectPaise) })}
-                </p>
-              )}
-              <ContactButtons phone={d.customerPhone} mapUrl={d.mapUrl} />
-            </div>
-          </li>
-        ))}
-      </ul>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="font-display font-extrabold text-ink-900">
+                        {format(t.agent.drop, { no: d.shipmentNo })}
+                      </span>
+                      <Badge tone={shipmentTone(d.status)}>
+                        {t.orders.shipmentStatus[d.status]}
+                      </Badge>
+                    </span>
+                    <span className="mt-1 block text-sm font-medium text-ink-900">
+                      {d.customerName} · {itemsText(d.itemCount)}
+                    </span>
+                    <span className="mt-1 flex items-start gap-1.5 text-sm text-ink-700">
+                      <PinIcon className="mt-0.5 size-4 shrink-0 text-ink-500" />
+                      {d.addressText}
+                    </span>
+                  </span>
+                  <ChevronRightIcon className="mt-3 size-5 shrink-0 text-ink-300 group-hover:text-brand-600" />
+                </Link>
+                <div className="space-y-3 border-t border-ink-100 bg-canvas/60 px-4 py-3">
+                  {d.collectPaise > 0 && (
+                    <p className="flex items-center gap-2 rounded-xl bg-warning/10 px-3 py-2 text-sm font-semibold text-warning">
+                      <WalletIcon className="size-4" />
+                      {format(t.agent.collect, { amount: formatInr(d.collectPaise) })}
+                    </p>
+                  )}
+                  <ContactButtons phone={d.customerPhone} mapUrl={d.mapUrl} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
 
       {done.length > 0 && (
         <section className="space-y-2">

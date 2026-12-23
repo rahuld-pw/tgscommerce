@@ -61,6 +61,9 @@ export const locations = pgTable(
     /** Pickup slots (D-129): slot length and how many pickups fit in one; null = no slots. */
     pickupSlotMinutes: integer('pickup_slot_minutes'),
     pickupSlotCapacity: integer('pickup_slot_capacity'),
+    /** Delivery windows (D-165): weekday → [start, end] windows (IST), and drops per window. */
+    deliveryWindows: jsonb('delivery_windows').$type<PickupHours>(),
+    deliveryWindowCapacity: integer('delivery_window_capacity'),
     /** Peak season: how many shipments the store aims to pack in a day (dashboard only). */
     dailyPackTarget: integer('daily_pack_target'),
     courierPickupRef: text('courier_pickup_ref'),

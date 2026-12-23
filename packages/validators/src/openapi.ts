@@ -824,6 +824,23 @@ const paths: Record<string, Record<string, Op>> = {
       response: z.object({ token: v.queueTokenSchema }),
     },
   },
+  '/me/shipments/{shipmentId}/delivery-slots': {
+    get: {
+      summary: 'Delivery windows for one of my own-delivery shipments (D-165)',
+      tags: ['orders'],
+      auth: true,
+      path: ['shipmentId'],
+      response: z.object({ plan: v.slotPlanSchema }),
+    },
+    post: {
+      summary: 'Book a delivery window',
+      tags: ['orders'],
+      auth: true,
+      path: ['shipmentId'],
+      body: v.slotBookInputSchema,
+      response: z.object({ plan: v.slotPlanSchema }),
+    },
+  },
   '/me/shipments/{shipmentId}/slots': {
     get: {
       summary: 'Pickup times for one of my pickup shipments (D-129)',

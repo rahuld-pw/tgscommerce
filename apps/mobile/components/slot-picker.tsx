@@ -6,18 +6,38 @@ import { istDate, istDateTime } from '../lib/logic';
 import { useLoad } from '../lib/use-load';
 import { Button, Chips, ErrorBox, H2, Muted, Notice } from './ui';
 
-const s = t.growth.slots;
+const PICKUP = t.growth.slots;
+const DELIVERY = {
+  ...PICKUP,
+  title: t.deliverySlots.title,
+  hint: t.deliverySlots.hint,
+  booked: t.deliverySlots.booked,
+  change: t.deliverySlots.change,
+  none: t.deliverySlots.none,
+  saved: t.deliverySlots.bookedSaved,
+};
 
 /** Pickup time booking for one pickup shipment (D-129); hidden when the store has no slots. */
-export function SlotPicker({ shipmentId }: { shipmentId: string }) {
+export function SlotPicker({
+  shipmentId,
+  kind = 'pickup',
+}: {
+  shipmentId: string;
+  /** Delivery windows (D-165) use the same picker; `time` is then the window. */
+  kind?: 'pickup' | 'delivery';
+}) {
+  const s = kind === 'delivery' ? DELIVERY : PICKUP;
+  const opts = { params: { path: { shipmentId } } };
   const r = useLoad(
     async () =>
       (
         await call(
-          api.GET('/me/shipments/{shipmentId}/slots', { params: { path: { shipmentId } } }),
+          kind === 'delivery'
+            ? api.GET('/me/shipments/{shipmentId}/delivery-slots', opts)
+            : api.GET('/me/shipments/{shipmentId}/slots', opts),
         )
       ).plan,
-    [shipmentId],
+    [shipmentId, kind],
   );
   const plan = r.data;
   const days = useMemo(() => [...new Set(plan?.slots.map((x) => x.date) ?? [])], [plan]);
@@ -28,16 +48,17 @@ export function SlotPicker({ shipmentId }: { shipmentId: string }) {
   const [error, setError] = useState<string | null>(null);
 
   if (!plan?.enabled) return null;
+  const booked = plan.slots.find((x) => x.startsAt === plan.bookedAt);
+  const bookedWindow = booked ? `${istDate(booked.date)} · ${booked.time}` : null;
   const shownDay = day ?? days[0] ?? null;
   const book = async (startsAt: string) => {
     setBusy(startsAt);
     setError(null);
     try {
       const res = await call(
-        api.POST('/me/shipments/{shipmentId}/slots', {
-          params: { path: { shipmentId } },
-          body: { startsAt },
-        }),
+        kind === 'delivery'
+          ? api.POST('/me/shipments/{shipmentId}/delivery-slots', { ...opts, body: { startsAt } })
+          : api.POST('/me/shipments/{shipmentId}/slots', { ...opts, body: { startsAt } }),
       );
       r.setData(res.plan);
       setChanging(false);
@@ -50,14 +71,22 @@ export function SlotPicker({ shipmentId }: { shipmentId: string }) {
   };
 
   return (
-    <View testID="slot-picker" className="gap-2 rounded-md border border-brand-200 bg-brand-50 p-3">
+    <View
+      testID={kind === 'delivery' ? 'delivery-slot-picker' : 'slot-picker'}
+      className="gap-2 rounded-md border border-brand-200 bg-brand-50 p-3"
+    >
       <H2>{s.title}</H2>
       {notice ? <Notice tone="success" message={notice} /> : null}
       {error ? <ErrorBox message={error} /> : null}
       {plan.bookedAt && !changing ? (
         <>
           <Text testID="slot-booked" className="text-base font-semibold text-ink-900">
-            {format(s.booked, { when: istDateTime(plan.bookedAt) })}
+            {format(s.booked, {
+              when:
+                kind === 'delivery'
+                  ? (bookedWindow ?? istDateTime(plan.bookedAt))
+                  : istDateTime(plan.bookedAt),
+            })}
           </Text>
           {plan.slots.length ? (
             <Button title={s.change} variant="secondary" onPress={() => setChanging(true)} />

@@ -1,5 +1,6 @@
 export * from './booklists';
 export * from './slots';
+export * from './delivery-slots';
 export * from './loyalty';
 export * from './family';
 export * from './refill';

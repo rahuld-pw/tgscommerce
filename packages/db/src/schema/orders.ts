@@ -197,6 +197,9 @@ export const shipments = pgTable(
     rescheduledFor: date('rescheduled_for'),
     /** Booked pickup slot start (D-129). */
     pickupSlotAt: tstz('pickup_slot_at'),
+    /** Booked delivery window (D-165), own delivery only. */
+    deliverySlotStart: tstz('delivery_slot_start'),
+    deliverySlotEnd: tstz('delivery_slot_end'),
     cancelledAt: tstz('cancelled_at'),
     lastTrackingSyncAt: tstz('last_tracking_sync_at'),
     version: bigint('version', { mode: 'number' }).notNull().default(0),

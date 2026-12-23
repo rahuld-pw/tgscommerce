@@ -3784,6 +3784,102 @@
         }
       }
     },
+    "/me/shipments/{shipmentId}/delivery-slots": {
+      "get": {
+        "summary": "Delivery windows for one of my own-delivery shipments (D-165)",
+        "tags": ["orders"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "shipmentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "plan": { "$ref": "#/components/schemas/SlotPlan" }
+                  },
+                  "required": ["plan"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Book a delivery window",
+        "tags": ["orders"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "shipmentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "startsAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  }
+                },
+                "required": ["startsAt"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "plan": { "$ref": "#/components/schemas/SlotPlan" }
+                  },
+                  "required": ["plan"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me/shipments/{shipmentId}/slots": {
       "get": {
         "summary": "Pickup times for one of my pickup shipments (D-129)",
@@ -6048,6 +6144,8 @@
           "etaMaxDate": { "nullable": true, "type": "string" },
           "collectBy": { "nullable": true, "type": "string" },
           "rescheduledFor": { "nullable": true, "type": "string" },
+          "deliverySlotStart": { "nullable": true, "type": "string" },
+          "deliverySlotEnd": { "nullable": true, "type": "string" },
           "openBox": { "type": "boolean" },
           "paymentMode": {
             "type": "string",
@@ -6074,6 +6172,8 @@
           "etaMaxDate",
           "collectBy",
           "rescheduledFor",
+          "deliverySlotStart",
+          "deliverySlotEnd",
           "openBox",
           "paymentMode",
           "version"
@@ -6127,6 +6227,8 @@
           "etaMaxDate": { "nullable": true, "type": "string" },
           "collectBy": { "nullable": true, "type": "string" },
           "rescheduledFor": { "nullable": true, "type": "string" },
+          "deliverySlotStart": { "nullable": true, "type": "string" },
+          "deliverySlotEnd": { "nullable": true, "type": "string" },
           "openBox": { "type": "boolean" },
           "paymentMode": {
             "type": "string",
@@ -6181,6 +6283,8 @@
           "etaMaxDate",
           "collectBy",
           "rescheduledFor",
+          "deliverySlotStart",
+          "deliverySlotEnd",
           "openBox",
           "paymentMode",
           "version",
@@ -6238,6 +6342,8 @@
           "etaMaxDate": { "nullable": true, "type": "string" },
           "collectBy": { "nullable": true, "type": "string" },
           "rescheduledFor": { "nullable": true, "type": "string" },
+          "deliverySlotStart": { "nullable": true, "type": "string" },
+          "deliverySlotEnd": { "nullable": true, "type": "string" },
           "openBox": { "type": "boolean" },
           "paymentMode": {
             "type": "string",
@@ -6568,6 +6674,8 @@
           "etaMaxDate",
           "collectBy",
           "rescheduledFor",
+          "deliverySlotStart",
+          "deliverySlotEnd",
           "openBox",
           "paymentMode",
           "version",

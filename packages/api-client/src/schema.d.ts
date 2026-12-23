@@ -4046,6 +4046,95 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/me/shipments/{shipmentId}/delivery-slots': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Delivery windows for one of my own-delivery shipments (D-165) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          shipmentId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              plan: components['schemas']['SlotPlan'];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /** Book a delivery window */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          shipmentId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** Format: date-time */
+            startsAt: string;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              plan: components['schemas']['SlotPlan'];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/me/shipments/{shipmentId}/slots': {
     parameters: {
       query?: never;
@@ -5216,6 +5305,8 @@ export type components = {
       etaMaxDate: string | null;
       collectBy: string | null;
       rescheduledFor: string | null;
+      deliverySlotStart: string | null;
+      deliverySlotEnd: string | null;
       openBox: boolean;
       /** @enum {string} */
       paymentMode: 'prepaid' | 'cod' | 'pay_at_store';
@@ -5261,6 +5352,8 @@ export type components = {
       etaMaxDate: string | null;
       collectBy: string | null;
       rescheduledFor: string | null;
+      deliverySlotStart: string | null;
+      deliverySlotEnd: string | null;
       openBox: boolean;
       /** @enum {string} */
       paymentMode: 'prepaid' | 'cod' | 'pay_at_store';
@@ -5319,6 +5412,8 @@ export type components = {
       etaMaxDate: string | null;
       collectBy: string | null;
       rescheduledFor: string | null;
+      deliverySlotStart: string | null;
+      deliverySlotEnd: string | null;
       openBox: boolean;
       /** @enum {string} */
       paymentMode: 'prepaid' | 'cod' | 'pay_at_store';

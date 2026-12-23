@@ -22,6 +22,10 @@ import {
   setReorderLevel,
   startCount,
   submitCount,
+  DELIVERY_DAYS,
+  parseWindows,
+  setDeliveryWindows,
+  type Weekday,
 } from '@gk/core';
 import { isAdmin } from '@gk/auth/roles';
 import { format, t } from '@/lib/i18n';
@@ -218,6 +222,28 @@ export const saveStoreCapacityAction = async (
         slotCapacity: int(fd, 'slotCapacity') ?? null,
         dailyPackTarget: int(fd, 'dailyTarget') ?? null,
       });
+    },
+    [`/store/${locationId}/today`],
+  );
+
+/** Delivery windows of a store (D-165, managers). */
+export const saveDeliveryWindowsAction = async (
+  locationId: string,
+  _: FormState,
+  fd: FormData,
+): Promise<FormState> =>
+  runStore(
+    async (ctx) => {
+      const days = fd
+        .getAll('days')
+        .map(String)
+        .filter((d): d is Weekday => (DELIVERY_DAYS as string[]).includes(d));
+      await setDeliveryWindows(ctx, locationId, {
+        windows: parseWindows(str(fd, 'windows') ?? ''),
+        days,
+        capacity: int(fd, 'capacity') ?? null,
+      });
+      return t.deliverySlots.saved;
     },
     [`/store/${locationId}/today`],
   );

@@ -3,10 +3,18 @@
 import { useActionState, useMemo, useState } from 'react';
 import type { SlotPlan } from '@gk/core';
 import { Button } from '@gk/ui';
-import { bookSlotAction, type GrowthState } from '@/app/actions/growth';
+import { bookDeliverySlotAction, bookSlotAction, type GrowthState } from '@/app/actions/growth';
 import { format, t } from '@/lib/i18n';
 
-const S = t.growth.slots;
+const PICKUP = t.growth.slots;
+const DELIVERY = {
+  ...PICKUP,
+  title: t.deliverySlots.title,
+  hint: t.deliverySlots.hint,
+  booked: t.deliverySlots.booked,
+  change: t.deliverySlots.change,
+  none: t.deliverySlots.none,
+};
 
 const dayLabel = (date: string) =>
   new Date(`${date}T12:00:00+05:30`).toLocaleDateString('en-IN', {
@@ -30,28 +38,38 @@ export function SlotPicker({
   plan,
   shipmentId,
   orderNo,
+  kind = 'pickup',
 }: {
   plan: SlotPlan;
   shipmentId: string;
   orderNo: string;
+  /** Delivery windows (D-165) use the same picker; `time` is then the window. */
+  kind?: 'pickup' | 'delivery';
 }) {
+  const S = kind === 'delivery' ? DELIVERY : PICKUP;
+  const bookedSlot = plan.slots.find((x) => x.startsAt === plan.bookedAt);
+  const bookedLabel = plan.bookedAt
+    ? kind === 'delivery' && bookedSlot
+      ? `${dayLabel(bookedSlot.date)}, ${bookedSlot.time}`
+      : when(plan.bookedAt)
+    : '';
   const days = useMemo(() => [...new Set(plan.slots.map((s) => s.date))], [plan.slots]);
   const [day, setDay] = useState(days[0] ?? '');
   const [open, setOpen] = useState(!plan.bookedAt);
   const [chosen, setChosen] = useState<string | null>(plan.bookedAt);
   const [state, action, pending] = useActionState<GrowthState, FormData>(
-    bookSlotAction.bind(null, shipmentId, orderNo),
+    (kind === 'delivery' ? bookDeliverySlotAction : bookSlotAction).bind(null, shipmentId, orderNo),
     null,
   );
   if (!plan.enabled) return null;
   return (
     <div
       className="space-y-3 rounded-3xl bg-canvas p-4 ring-1 ring-ink-300/50"
-      data-testid="slot-picker"
+      data-testid={kind === 'delivery' ? 'delivery-slot-picker' : 'slot-picker'}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-semibold">
-          {plan.bookedAt ? format(S.booked, { when: when(plan.bookedAt) }) : S.title}
+          {plan.bookedAt ? format(S.booked, { when: bookedLabel }) : S.title}
         </p>
         {plan.bookedAt && !open && (
           <button

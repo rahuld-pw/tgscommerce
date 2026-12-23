@@ -53,6 +53,8 @@ export const fulfilmentRowSchema = z
     etaMaxDate: z.string().nullable(),
     collectBy: z.string().nullable(),
     rescheduledFor: z.string().nullable(),
+    deliverySlotStart: z.string().nullable(),
+    deliverySlotEnd: z.string().nullable(),
     openBox: z.boolean(),
     paymentMode: z.enum(['prepaid', 'cod', 'pay_at_store']),
     version: int,
