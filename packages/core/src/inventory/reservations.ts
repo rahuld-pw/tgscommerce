@@ -1,3 +1,4 @@
+import { releaseCreditHolds } from '../credits';
 import { type Database, type Executor, schema, sql, type Tx } from '@gk/db';
 import { invalid } from '../errors';
 import { uuidArray } from '../sql';
@@ -214,6 +215,8 @@ export async function expireReservations(
           update ${schema.checkoutSessions} set status = 'expired', updated_at = now()
           where id = any(${uuidArray(ids)}) and status in ('open', 'payment_pending')
             and expires_at <= ${now.toISOString()}::timestamptz`);
+        // Gift card / credit note holds of the lapsed sessions go back too (D-158).
+        await releaseCreditHolds(tx, ids);
       }
       return { rows: mapped, skuIds: mapped.map((r) => r.skuId) };
     });

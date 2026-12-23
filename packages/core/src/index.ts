@@ -63,3 +63,4 @@ export * from './content/brand';
 export * from './content/sitemap';
 export * from './growth';
 export * from './admin/shop-settings';
+export * from './credits';

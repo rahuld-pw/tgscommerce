@@ -9,6 +9,7 @@ import {
   Card,
   Chips,
   ErrorBox,
+  Field,
   H2,
   Loading,
   Muted,
@@ -21,6 +22,14 @@ import { useLocation } from '../lib/location';
 import { idempotencyKey, paymentChoices, routeForUrl, type PaymentMode } from '../lib/logic';
 import { useLoad } from '../lib/use-load';
 import { openSignedIn } from '../lib/web';
+
+/** The friendly line for a gift card problem (codes `credit_<problem>`, D-158). */
+function creditProblem(e: unknown): string {
+  if (e instanceof ApiError && e.code === 'rate_limited') return t.checkout.credit.tooMany;
+  const problem = e instanceof ApiError ? e.code.replace(/^credit_/, '') : '';
+  const P = t.checkout.credit.problems;
+  return P[problem as keyof typeof P] ?? errorText(e);
+}
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -38,6 +47,23 @@ export default function Checkout() {
   const [addressId, setAddressId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [mode, setMode] = useState<PaymentMode>('prepaid');
+  // Gift card / credit note (D-158): checked on request, sent with the order.
+  const [creditCode, setCreditCode] = useState('');
+  const [credit, setCredit] = useState<string | null>(null);
+  const [creditBad, setCreditBad] = useState<string | null>(null);
+  const checkCredit = async () => {
+    setCredit(null);
+    setCreditBad(null);
+    try {
+      const c = await call(api.POST('/checkout/credit', { body: { code: creditCode } }));
+      setCredit(
+        format(t.checkout.credit.balance, { amount: formatInr(c.balancePaise) }) +
+          (c.schoolName ? ` · ${format(t.checkout.credit.school, { school: c.schoolName })}` : ''),
+      );
+    } catch (e) {
+      setCreditBad(creditProblem(e));
+    }
+  };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [session, setSession] = useState<Schemas['CheckoutState'] | null>(null);
@@ -100,6 +126,7 @@ export default function Checkout() {
             paymentMode: mode,
             idempotencyKey: key,
             expectedTotalPaise: r.data.cart.quote.totals.totalPaise,
+            creditCode: mode === 'prepaid' && creditCode.trim() ? creditCode.trim() : null,
           },
         }),
       );
@@ -109,7 +136,11 @@ export default function Checkout() {
     } catch (e) {
       const code = e instanceof ApiError ? e.code : '';
       const known = t.checkout.errors[code as keyof typeof t.checkout.errors];
-      setError(known ?? errorText(e));
+      setError(
+        code.startsWith('credit_') || code === 'rate_limited'
+          ? creditProblem(e)
+          : (known ?? errorText(e)),
+      );
       if (['cart_changed', 'price_changed', 'coupon_invalid'].includes(code)) void r.reload();
     } finally {
       setBusy(false);
@@ -189,6 +220,31 @@ export default function Checkout() {
               onChange={setMode}
             />
             {mode === 'prepaid' ? <Muted>{t.mobile.checkout.payInBrowser}</Muted> : null}
+            {mode === 'prepaid' ? (
+              <View className="gap-2">
+                <Field
+                  label={t.checkout.credit.label}
+                  placeholder={t.checkout.credit.placeholder}
+                  value={creditCode}
+                  onChangeText={(v) => {
+                    setCreditCode(v);
+                    setCredit(null);
+                    setCreditBad(null);
+                  }}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  hint={credit ?? t.checkout.credit.hint}
+                  error={creditBad}
+                />
+                {creditCode.trim() ? (
+                  <Button
+                    title={t.checkout.credit.check}
+                    variant="secondary"
+                    onPress={() => void checkCredit()}
+                  />
+                ) : null}
+              </View>
+            ) : null}
             {mode === 'pay_at_store' ? <Muted>{t.checkout.payAtStoreHint}</Muted> : null}
           </Card>
           {cart.quote ? <CartSummary quote={cart.quote} /> : null}

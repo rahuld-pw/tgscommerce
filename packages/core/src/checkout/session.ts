@@ -15,6 +15,7 @@ import { type CartQuote, quoteCart } from '../pricing/quote';
 import { isBool, isNonNegativeInt, readSetting } from '../settings';
 import { type AddressSnapshot, type CheckoutLine, placeOrder, type StoredPlan } from './order';
 import { planCart } from './plan';
+import { holdCredit, reholdCredit, releaseCreditHolds } from '../credits';
 
 /**
  * Checkout (SPEC §8, PLAN §D.5): `open → payment_pending → paid | expired | failed`.
@@ -41,6 +42,8 @@ export interface StartCheckoutInput {
   idempotencyKey: string;
   /** Total the customer was shown; a different server total is refused with `price_changed`. */
   expectedTotalPaise?: number | null;
+  /** Gift card or credit note code to pay part (or all) of an online payment (D-158). */
+  creditCode?: string | null;
   now?: Date;
   ip?: string | null;
 }
@@ -49,6 +52,8 @@ export interface CheckoutState {
   sessionId: string;
   status: (typeof schema.checkoutSessions.$inferSelect)['status'];
   totalPaise: number;
+  /** Paid with a gift card or credit note; `totalPaise − creditPaise` is paid online. */
+  creditPaise: number;
   expiresAt: string;
   paymentMode: PaymentMode;
   payment: { provider: string; keyId: string; providerOrderId: string; amountPaise: number } | null;
@@ -57,6 +62,9 @@ export interface CheckoutState {
 }
 
 type Session = typeof schema.checkoutSessions.$inferSelect;
+
+/** What the payment provider collects: the total less any gift card / credit note (D-158). */
+const payable = (s: Pick<Session, 'totalPaise' | 'creditPaise'>) => s.totalPaise - s.creditPaise;
 
 async function stateOf(deps: CheckoutDeps, s: Session): Promise<CheckoutState> {
   const [order] = await deps.db
@@ -67,6 +75,7 @@ async function stateOf(deps: CheckoutDeps, s: Session): Promise<CheckoutState> {
     sessionId: s.id,
     status: s.status,
     totalPaise: s.totalPaise,
+    creditPaise: s.creditPaise,
     expiresAt: s.expiresAt.toISOString(),
     paymentMode: s.paymentMode,
     payment:
@@ -75,7 +84,7 @@ async function stateOf(deps: CheckoutDeps, s: Session): Promise<CheckoutState> {
             provider: deps.payments.name,
             keyId: deps.payments.publicKey,
             providerOrderId: s.providerOrderId,
-            amountPaise: s.totalPaise,
+            amountPaise: payable(s),
           }
         : null,
     orderId: order?.id ?? null,
@@ -218,9 +227,13 @@ export async function startCheckout(
         throw new DomainError('price_changed', 'the total changed; please review it', 409, {
           totalPaise: total,
         });
+      const creditCode = input.creditCode?.trim() || null;
+      if (creditCode && paymentMode !== 'prepaid')
+        throw invalid('a gift card or credit note can be used only when paying online');
       if (paymentMode === 'cod') await assertCod(tx, quote, plan);
       else if (paymentMode === 'pay_at_store') await assertPayAtStore(tx, quote, plan);
-      else if (total > 0 && total < 100) throw invalid('order total is below the payment minimum');
+      else if (!creditCode && total > 0 && total < 100)
+        throw invalid('order total is below the payment minimum');
 
       const [row] = await tx
         .insert(schema.checkoutSessions)
@@ -238,6 +251,22 @@ export async function startCheckout(
           idempotencyKey: key,
         })
         .returning();
+      let session = row!;
+      if (creditCode) {
+        const held = await holdCredit(tx, deps.pepper, {
+          code: creditCode,
+          userId: input.userId,
+          sessionId,
+          quote,
+          now,
+        });
+        const [updated] = await tx
+          .update(schema.checkoutSessions)
+          .set({ creditId: held.creditId, creditPaise: held.creditPaise })
+          .where(sql`${schema.checkoutSessions.id} = ${sessionId}`)
+          .returning();
+        session = updated!;
+      }
       const stock = await expandKitLines(
         tx,
         lines.map((l) => ({
@@ -273,10 +302,11 @@ export async function startCheckout(
           paymentMode,
           shipments: plan.shipments.length,
           coupon: quote.couponCode,
+          creditPaise: session.creditPaise,
         },
         ip: input.ip ?? null,
       });
-      return { session: row!, reservedSkus: reserved.skuIds };
+      return { session, reservedSkus: reserved.skuIds };
     }));
   } catch (e) {
     if (e instanceof DomainError && e.code === 'insufficient_stock')
@@ -293,7 +323,7 @@ export async function startCheckout(
   stockChanged(reservedSkus);
 
   // Nothing to collect online: place the order now.
-  if (paymentMode !== 'prepaid' || session.totalPaise === 0) {
+  if (paymentMode !== 'prepaid' || payable(session) === 0) {
     const placed = await db.transaction(async (tx) => {
       const s = await lockSession(tx, sql`${schema.checkoutSessions.id} = ${session.id}`);
       const order = await placeOrder(tx, s!, { pepper: deps.pepper, actor, now });
@@ -306,7 +336,7 @@ export async function startCheckout(
 
   try {
     const order = await deps.payments.createOrder({
-      amountPaise: session.totalPaise,
+      amountPaise: payable(session),
       receipt: session.id.replace(/-/g, '').slice(0, 40),
       notes: { checkoutSessionId: session.id },
     });
@@ -320,7 +350,7 @@ export async function startCheckout(
         provider: deps.payments.name,
         providerOrderId: order.id,
         status: 'created',
-        amountPaise: session.totalPaise,
+        amountPaise: payable(session),
       });
     });
   } catch (e) {
@@ -397,6 +427,7 @@ async function abandon(db: Database, sessionId: string, actor: LedgerActor, reas
     const s = await lockSession(tx, sql`${schema.checkoutSessions.id} = ${sessionId}`);
     if (!s || s.status === 'paid') return [];
     const released = await releaseReservations(tx, sessionId, actor);
+    await releaseCreditHolds(tx, [sessionId]);
     await tx
       .update(schema.couponRedemptions)
       .set({ status: 'released', updatedAt: sql`now()` })
@@ -487,10 +518,11 @@ export async function completePayment(
       skus: [] as string[],
       refund: reason,
     });
-    if (p.amountPaise != null && p.amountPaise !== s.totalPaise) {
+    if (p.amountPaise != null && p.amountPaise !== payable(s)) {
       await releaseReservations(tx, s.id, p.actor);
+      await releaseCreditHolds(tx, [s.id]);
       await setStatus(tx, s.id, 'failed');
-      return refund(`amount ${p.amountPaise} ≠ ${s.totalPaise}`);
+      return refund(`amount ${p.amountPaise} ≠ ${payable(s)}`);
     }
     if (s.status === 'expired' || s.status === 'failed') {
       // The hold lapsed before the money arrived: try to hold the same stock again.
@@ -573,7 +605,7 @@ async function recordPayment(
     provider,
     providerOrderId: p.providerOrderId,
     providerPaymentId: p.providerPaymentId,
-    amountPaise: p.amountPaise ?? s.totalPaise,
+    amountPaise: p.amountPaise ?? payable(s),
     ...values,
   });
 }
@@ -607,6 +639,7 @@ async function reReserve(tx: Tx, s: Session, actor: LedgerActor, now: Date): Pro
         .update(schema.couponRedemptions)
         .set({ status: 'reserved', updatedAt: sql`now()` })
         .where(sql`${schema.couponRedemptions.checkoutSessionId} = ${s.id}`);
+      if (!(await reholdCredit(sp, s, now))) throw new DomainError('insufficient_stock', 'credit');
       return true;
     });
   } catch (e) {
@@ -621,7 +654,7 @@ async function refundOrphan(deps: CheckoutDeps, s: Session, paymentId: string, r
   try {
     await deps.payments.refund({
       paymentId,
-      amountPaise: s.totalPaise,
+      amountPaise: payable(s),
       idempotencyKey: `orphan-${paymentId}`.slice(0, 40),
       notes: { checkoutSessionId: s.id, reason },
     });
@@ -635,6 +668,7 @@ async function refundOrphan(deps: CheckoutDeps, s: Session, paymentId: string, r
       .update(schema.payments)
       .set({ status, updatedAt: sql`now()` })
       .where(sql`${schema.payments.providerPaymentId} = ${paymentId}`);
+    await releaseCreditHolds(tx, [s.id]);
     await tx
       .update(schema.couponRedemptions)
       .set({ status: 'released', updatedAt: sql`now()` })
@@ -646,7 +680,7 @@ async function refundOrphan(deps: CheckoutDeps, s: Session, paymentId: string, r
       action: status === 'refunded' ? 'payment.refund_orphan' : 'payment.refund_orphan_failed',
       entityType: 'checkout_session',
       entityId: s.id,
-      after: { paymentId, amountPaise: s.totalPaise, note },
+      after: { paymentId, amountPaise: payable(s), note },
     });
   });
 }
@@ -674,7 +708,7 @@ export async function recordPaymentFailure(
       providerOrderId: p.providerOrderId,
       providerPaymentId: p.providerPaymentId,
       status: 'failed',
-      amountPaise: s.totalPaise,
+      amountPaise: payable(s),
       raw: { reason: p.reason, event: p.raw ?? null } as never,
     })
     .onConflictDoNothing();

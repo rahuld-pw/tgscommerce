@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   check,
@@ -35,7 +36,7 @@ import { carts } from './cart';
 import { skus } from './catalog';
 import { coupons } from './pricing';
 import { profiles } from './identity';
-import { locations } from './locations';
+import { locations, schools } from './locations';
 import { stockTransfers } from './inventory';
 
 /** Server-side checkout intent. The order is created only after verified payment (DECISIONS D-001). */
@@ -58,10 +59,17 @@ export const checkoutSessions = pgTable(
     paymentMode: paymentMode('payment_mode').notNull().default('prepaid'),
     expiresAt: tstz('expires_at').notNull(),
     idempotencyKey: text('idempotency_key').notNull().unique(),
+    /** Gift card / credit note used as part payment (D-158); the rest is paid online. */
+    creditId: uuid('credit_id').references((): AnyPgColumn => storeCredits.id),
+    creditPaise: integer('credit_paise').notNull().default(0),
     ...timestamps(),
   },
   (t) => [
     index('checkout_sessions_user_idx').on(t.userId),
+    check(
+      'checkout_sessions_credit',
+      sql`${t.creditPaise} >= 0 and ${t.creditPaise} <= ${t.totalPaise}`,
+    ),
     index('checkout_sessions_status_idx').on(t.status, t.expiresAt),
   ],
 );
@@ -499,7 +507,7 @@ export const refunds = pgTable(
     index('refunds_shipment_idx').on(t.shipmentId),
     index('refunds_retry_idx').on(t.status, t.nextAttemptAt),
     check('refunds_amount', sql`${t.amountPaise} > 0`),
-    check('refunds_method', sql`${t.method} in ('provider', 'manual')`),
+    check('refunds_method', sql`${t.method} in ('provider', 'manual', 'credit')`),
   ],
 );
 
@@ -543,4 +551,64 @@ export const invoiceSequences = pgTable(
     lastNo: integer('last_no').notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.locationId, t.fy] })],
+);
+
+/**
+ * Gift cards and school credit notes (D-158): stored value spent at checkout. The code is kept
+ * as an HMAC hash (lookup) and an AES copy (admins can show it again); `last4` is the hint.
+ * A credit note may be tied to one customer and/or one school (then it pays only for that
+ * school's products and kits). `balance_paise` is a cache of the ledger below.
+ */
+export const storeCredits = pgTable(
+  'store_credits',
+  {
+    id: id(),
+    kind: text('kind').notNull(),
+    codeHash: text('code_hash').notNull().unique(),
+    codeCipher: text('code_cipher').notNull(),
+    last4: text('last4').notNull(),
+    userId: uuid('user_id').references(() => profiles.id, { onDelete: 'set null' }),
+    schoolId: uuid('school_id').references(() => schools.id),
+    initialPaise: integer('initial_paise').notNull(),
+    balancePaise: integer('balance_paise').notNull(),
+    status: text('status').notNull().default('active'),
+    expiresAt: tstz('expires_at'),
+    note: text('note'),
+    issuedBy: uuid('issued_by'),
+    ...timestamps(),
+  },
+  (t) => [
+    index('store_credits_user_idx').on(t.userId),
+    check('store_credits_kind', sql`${t.kind} in ('gift_card', 'credit_note')`),
+    check('store_credits_status', sql`${t.status} in ('active', 'void')`),
+    check('store_credits_amounts', sql`${t.initialPaise} > 0 and ${t.balancePaise} >= 0`),
+  ],
+);
+
+/** Append-only ledger of a credit: issue (+), hold at checkout (−), release (+), refund (+), void (−). */
+export const storeCreditMoves = pgTable(
+  'store_credit_moves',
+  {
+    id: id(),
+    creditId: uuid('credit_id')
+      .notNull()
+      .references(() => storeCredits.id),
+    kind: text('kind').notNull(),
+    amountPaise: integer('amount_paise').notNull(),
+    checkoutSessionId: uuid('checkout_session_id').references(() => checkoutSessions.id),
+    orderId: uuid('order_id').references(() => orders.id),
+    refundId: uuid('refund_id').references(() => refunds.id),
+    createdBy: uuid('created_by'),
+    note: text('note'),
+    createdAt: tstz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('store_credit_moves_credit_idx').on(t.creditId, t.createdAt),
+    index('store_credit_moves_session_idx').on(t.checkoutSessionId),
+    check(
+      'store_credit_moves_kind',
+      sql`${t.kind} in ('issue', 'hold', 'release', 'refund', 'void')`,
+    ),
+    check('store_credit_moves_amount', sql`${t.amountPaise} <> 0`),
+  ],
 );

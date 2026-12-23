@@ -147,6 +147,8 @@ export interface OrderDetail extends OrderSummary {
   paymentMode: 'prepaid' | 'cod' | 'pay_at_store';
   paymentStatus: string | null;
   couponCode: string | null;
+  /** Paid with a gift card or credit note (D-158). */
+  creditPaise: number;
   address: AddressSnapshot | null;
   items: OrderItemView[];
   shipmentDetails: ShipmentView[];
@@ -196,7 +198,7 @@ async function orderDetail(
   pepper: string,
   opts: { revealCodes: boolean; returnDays: number; now: Date },
 ): Promise<OrderDetail> {
-  const [items, ships, payment, coupon] = await Promise.all([
+  const [items, ships, payment, coupon, credit] = await Promise.all([
     tx
       .select()
       .from(schema.orderItems)
@@ -227,6 +229,10 @@ async function orderDetail(
           .where(sql`${schema.coupons.id} = ${o.couponId}`)
           .catch(() => [])
       : Promise.resolve([]),
+    tx
+      .select({ paise: schema.checkoutSessions.creditPaise })
+      .from(schema.checkoutSessions)
+      .where(sql`${schema.checkoutSessions.id} = ${o.checkoutSessionId}`),
   ]);
   const shipIds = ships.map((s) => s.s.id);
   const [shipItems, codes, invoices, events, schools, scans] = shipIds.length
@@ -391,6 +397,7 @@ async function orderDetail(
     paymentMode: o.paymentMode,
     paymentStatus: payment[0]?.status ?? null,
     couponCode: coupon[0]?.code ?? null,
+    creditPaise: credit[0]?.paise ?? 0,
     address: (o.addressSnapshot as AddressSnapshot | null) ?? null,
     items: items2,
     shipmentDetails,

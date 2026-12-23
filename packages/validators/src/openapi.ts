@@ -412,6 +412,16 @@ const paths: Record<string, Record<string, Op>> = {
       status: 201,
     },
   },
+  '/checkout/credit': {
+    post: {
+      summary:
+        'Balance of a gift card or credit note the signed-in user may spend (D-158). Rate-limited',
+      tags: ['checkout'],
+      auth: true,
+      body: v.creditCheckInputSchema,
+      response: v.creditCheckSchema,
+    },
+  },
   '/checkout/{sessionId}': {
     get: {
       summary: 'Checkout state',

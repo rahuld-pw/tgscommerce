@@ -46,6 +46,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       links: [
         { href: '/admin/offers', label: t.pricing.admin.offers, icon: 'spark' },
         { href: '/admin/coupons', label: t.pricing.admin.coupons, icon: 'ticket' },
+        { href: '/admin/credits', label: t.credits.title, icon: 'wallet' },
         { href: '/admin/shipping-fees', label: t.pricing.admin.shippingFees, icon: 'wallet' },
       ],
     },

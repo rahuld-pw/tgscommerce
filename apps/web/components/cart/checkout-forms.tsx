@@ -1,15 +1,18 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useState, useTransition } from 'react';
 import { Button } from '@gk/ui';
 import {
   type CartActionState,
   type CheckoutActionState,
+  checkCreditAction,
+  type CreditCheckState,
   saveAddressAction,
   startCheckoutAction,
 } from '@/app/actions/cart';
 import { WalletIcon } from '@/components/icons';
-import { t } from '@/lib/i18n';
+import { formatInr } from '@/lib/catalog-format';
+import { format, t } from '@/lib/i18n';
 
 export function PlaceOrderForm({
   idempotencyKey,
@@ -75,6 +78,7 @@ export function PlaceOrderForm({
         {payAtStoreAvailable &&
           option('pay_at_store', t.checkout.payAtStore, t.checkout.payAtStoreHint)}
       </fieldset>
+      {mode === 'prepaid' && <CreditField />}
       {state && (
         <p role="alert" className="text-sm text-danger" data-testid="checkout-error">
           {state.message}{' '}
@@ -95,6 +99,58 @@ export function PlaceOrderForm({
         {mode === 'cod' ? labelCod : mode === 'pay_at_store' ? labelPayAtStore : labelPrepaid}
       </Button>
     </form>
+  );
+}
+
+/** Gift card / credit note code, sent with the order; "Check balance" is optional (D-158). */
+function CreditField() {
+  const [code, setCode] = useState('');
+  const [result, setResult] = useState<CreditCheckState>(null);
+  const [pending, start] = useTransition();
+  const C = t.checkout.credit;
+  return (
+    <div className="space-y-1.5 rounded-2xl border border-dashed border-ink-300 p-3 text-sm">
+      <label htmlFor="creditCode" className="block font-medium text-ink-900">
+        {C.label}
+      </label>
+      <div className="flex gap-2">
+        <input
+          id="creditCode"
+          name="creditCode"
+          value={code}
+          onChange={(e) => {
+            setCode(e.target.value);
+            setResult(null);
+          }}
+          placeholder={C.placeholder}
+          autoComplete="off"
+          spellCheck={false}
+          className="h-10 min-w-0 flex-1 rounded-xl border border-ink-300 px-3 font-mono uppercase tracking-wider"
+          data-testid="credit-code"
+        />
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={!code.trim() || pending}
+          onClick={() => start(async () => setResult(await checkCreditAction(code)))}
+          data-testid="credit-check"
+        >
+          {C.check}
+        </Button>
+      </div>
+      {result?.ok ? (
+        <p className="text-success" data-testid="credit-balance">
+          {format(C.balance, { amount: formatInr(result.balancePaise) })}
+          {result.schoolName ? ` · ${format(C.school, { school: result.schoolName })}` : ''}
+        </p>
+      ) : result ? (
+        <p className="text-danger" role="alert" data-testid="credit-problem">
+          {result.message}
+        </p>
+      ) : (
+        <p className="text-xs text-ink-500">{C.hint}</p>
+      )}
+    </div>
   );
 }
 

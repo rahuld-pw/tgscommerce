@@ -55,6 +55,11 @@ export async function checkoutDeps(): Promise<CheckoutDeps> {
   return { db: db(), payments: await payments(), pepper: env().CODE_PEPPER };
 }
 
+/** Gift card / credit note code tries: 10 per 10 minutes per user (D-158). */
+export async function creditCheckAllowed(userId: string): Promise<boolean> {
+  return (await rateLimit(db(), `credit:u:${userId}`, 10, 600)).allowed;
+}
+
 /** Coupon checks: 20 per 10 minutes per user (or IP when signed out), as for the quote API (D-052). */
 export async function couponCheckAllowed(owner: CartOwner): Promise<boolean> {
   const who =

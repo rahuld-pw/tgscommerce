@@ -1,3 +1,4 @@
+import { refundToCredit } from '../credits';
 import { type Database, schema, sql, writeAudit } from '@gk/db';
 import { reverseRefundPoints } from '../growth/loyalty';
 import { logger } from '@gk/logger';
@@ -37,6 +38,21 @@ export async function createRefund(
 ): Promise<string | null> {
   if (r.amountPaise <= 0) return null;
   const createdBy = fx.actor.kind === 'user' ? fx.actor.user.userId : null;
+  // Paid partly or fully with a gift card / credit note (D-158): that part goes back onto it first.
+  const credited = await refundToCredit(fx.tx, {
+    orderId: r.order.id,
+    amountPaise: r.amountPaise,
+    reason: r.reason,
+    shipmentId: r.shipmentId ?? null,
+    returnId: r.returnId ?? null,
+    createdBy,
+  });
+  if (credited) {
+    await auditRefund(fx, credited.refundId, { ...r, amountPaise: credited.amountPaise }, 'credit');
+    const rest = r.amountPaise - credited.amountPaise;
+    if (rest <= 0) return credited.refundId;
+    return (await createRefund(fx, { ...r, amountPaise: rest }, opts)) ?? credited.refundId;
+  }
   // Paid online through a payment link (D-156): refund that payment through the provider.
   const paidOnline =
     r.order.paymentMode === 'pay_at_store' &&

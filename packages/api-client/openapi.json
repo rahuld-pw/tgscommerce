@@ -1729,6 +1729,11 @@
                     "nullable": true,
                     "type": "integer",
                     "minimum": 0
+                  },
+                  "creditCode": {
+                    "nullable": true,
+                    "type": "string",
+                    "maxLength": 40
                   }
                 },
                 "required": ["idempotencyKey"]
@@ -1742,6 +1747,45 @@
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/CheckoutState" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/checkout/credit": {
+      "post": {
+        "summary": "Balance of a gift card or credit note the signed-in user may spend (D-158). Rate-limited",
+        "tags": ["checkout"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": { "type": "string", "minLength": 1, "maxLength": 40 }
+                },
+                "required": ["code"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CreditCheck" }
               }
             }
           },
@@ -5176,6 +5220,10 @@
             "enum": ["open", "payment_pending", "paid", "expired", "failed"]
           },
           "totalPaise": { "type": "integer" },
+          "creditPaise": {
+            "type": "integer",
+            "description": "Paid with a gift card or credit note (D-158)."
+          },
           "expiresAt": { "type": "string" },
           "paymentMode": {
             "type": "string",
@@ -5200,11 +5248,30 @@
           "sessionId",
           "status",
           "totalPaise",
+          "creditPaise",
           "expiresAt",
           "paymentMode",
           "payment",
           "orderId",
           "orderNo"
+        ],
+        "additionalProperties": false
+      },
+      "CreditCheck": {
+        "type": "object",
+        "properties": {
+          "kind": { "type": "string", "enum": ["gift_card", "credit_note"] },
+          "last4": { "type": "string" },
+          "balancePaise": { "type": "integer" },
+          "expiresAt": { "nullable": true, "type": "string" },
+          "schoolName": { "nullable": true, "type": "string" }
+        },
+        "required": [
+          "kind",
+          "last4",
+          "balancePaise",
+          "expiresAt",
+          "schoolName"
         ],
         "additionalProperties": false
       },
@@ -5373,6 +5440,10 @@
           },
           "paymentStatus": { "nullable": true, "type": "string" },
           "couponCode": { "nullable": true, "type": "string" },
+          "creditPaise": {
+            "type": "integer",
+            "description": "Paid with a gift card or credit note (D-158)."
+          },
           "address": {
             "nullable": true,
             "type": "object",
@@ -5712,6 +5783,7 @@
           "paymentMode",
           "paymentStatus",
           "couponCode",
+          "creditPaise",
           "address",
           "items",
           "shipmentDetails",

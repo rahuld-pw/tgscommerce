@@ -7,6 +7,8 @@ import {
   addToCart,
   cancelCheckout,
   DomainError,
+  CreditError,
+  checkCredit,
   quickAddToCart,
   quickRemoveFromCart,
   removeCartItem,
@@ -21,7 +23,7 @@ import { fakeCheckoutSignature, fakeId, fakePaymentsSecret } from '@gk/payments'
 import { logger } from '@gk/logger';
 import { z } from 'zod';
 import { db } from '@/server/db';
-import { cartOwner, checkoutDeps, couponCheckAllowed } from '@/server/cart';
+import { cartOwner, checkoutDeps, couponCheckAllowed, creditCheckAllowed } from '@/server/cart';
 import { clientInfo, requireUser } from '@/server/auth';
 import { env } from '@/server/env';
 import { payments, sendSoon } from '@/server/services';
@@ -190,6 +192,13 @@ export type CheckoutActionState = {
 } | null;
 
 function checkoutError(e: unknown): CheckoutActionState {
+  if (e instanceof CreditError)
+    return {
+      ok: false,
+      code: e.code,
+      message: t.checkout.credit.problems[e.problem],
+      at: Date.now(),
+    };
   if (e instanceof DomainError) {
     const known = t.checkout.errors as Record<string, string>;
     return { ok: false, code: e.code, message: known[e.code] ?? e.message, at: Date.now() };
@@ -206,7 +215,17 @@ export async function startCheckoutAction(
   let target: string;
   try {
     const expected = int(fd, 'expectedTotalPaise');
+    const creditCode =
+      s(fd, 'paymentMode') === 'prepaid' || !s(fd, 'paymentMode') ? s(fd, 'creditCode') : '';
+    if (creditCode && !(await creditCheckAllowed(user.userId)))
+      return {
+        ok: false,
+        code: 'rate_limited',
+        message: t.checkout.credit.tooMany,
+        at: Date.now(),
+      };
     const state = await startCheckout(await checkoutDeps(), {
+      creditCode: creditCode || null,
       userId: user.userId,
       addressId: s(fd, 'addressId') || null,
       paymentMode:
@@ -228,6 +247,31 @@ export async function startCheckoutAction(
   sendSoon();
   revalidatePath('/', 'layout');
   redirect(target as Route);
+}
+
+export type CreditCheckState =
+  | { ok: true; balancePaise: number; schoolName: string | null; expiresAt: string | null }
+  | { ok: false; message: string }
+  | null;
+
+/** "Check balance" next to the gift card field (D-158). Rate-limited per user. */
+export async function checkCreditAction(code: string): Promise<CreditCheckState> {
+  const user = await requireUser('/checkout');
+  if (!(await creditCheckAllowed(user.userId)))
+    return { ok: false, message: t.checkout.credit.tooMany };
+  try {
+    const r = await checkCredit(db(), env().CODE_PEPPER, { code, userId: user.userId });
+    return {
+      ok: true,
+      balancePaise: r.balancePaise,
+      schoolName: r.schoolName,
+      expiresAt: r.expiresAt,
+    };
+  } catch (e) {
+    if (e instanceof CreditError)
+      return { ok: false, message: t.checkout.credit.problems[e.problem] };
+    throw e;
+  }
 }
 
 export async function cancelCheckoutAction(fd: FormData): Promise<void> {

@@ -30,7 +30,7 @@ export default async function PayPage({
     throw e;
   }
   if (state.orderNo) redirect(`/orders/${state.orderNo}?placed=1` as Route);
-  const amount = formatInr(state.totalPaise);
+  const amount = formatInr(state.totalPaise - state.creditPaise);
   const live = state.status === 'payment_pending' && new Date(state.expiresAt) > new Date();
 
   return (
@@ -51,6 +51,11 @@ export default async function PayPage({
           >
             {amount}
           </p>
+          {state.creditPaise > 0 && (
+            <p className="relative text-sm text-white/80" data-testid="pay-credit">
+              {t.checkout.credit.paid}: {formatInr(state.creditPaise)}
+            </p>
+          )}
         </div>
         {sp.refunded && (
           <p

@@ -1820,6 +1820,7 @@ export type paths = {
             paymentMode?: 'prepaid' | 'cod' | 'pay_at_store';
             idempotencyKey: string;
             expectedTotalPaise?: number | null;
+            creditCode?: string | null;
           };
         };
       };
@@ -1831,6 +1832,57 @@ export type paths = {
           };
           content: {
             'application/json': components['schemas']['CheckoutState'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/checkout/credit': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Balance of a gift card or credit note the signed-in user may spend (D-158). Rate-limited */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            code: string;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CreditCheck'];
           };
         };
         /** @description Error */
@@ -4724,6 +4776,8 @@ export type components = {
       /** @enum {string} */
       status: 'open' | 'payment_pending' | 'paid' | 'expired' | 'failed';
       totalPaise: number;
+      /** @description Paid with a gift card or credit note (D-158). */
+      creditPaise: number;
       expiresAt: string;
       /** @enum {string} */
       paymentMode: 'prepaid' | 'cod' | 'pay_at_store';
@@ -4735,6 +4789,14 @@ export type components = {
       } | null;
       orderId: string | null;
       orderNo: string | null;
+    };
+    CreditCheck: {
+      /** @enum {string} */
+      kind: 'gift_card' | 'credit_note';
+      last4: string;
+      balancePaise: number;
+      expiresAt: string | null;
+      schoolName: string | null;
     };
     PaymentResult: {
       /** @enum {string} */
@@ -4837,6 +4899,8 @@ export type components = {
       paymentMode: 'prepaid' | 'cod' | 'pay_at_store';
       paymentStatus: string | null;
       couponCode: string | null;
+      /** @description Paid with a gift card or credit note (D-158). */
+      creditPaise: number;
       address: {
         name: string;
         phone: string;

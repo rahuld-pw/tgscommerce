@@ -73,7 +73,12 @@ export const checkoutStartSchema = z.object({
   paymentMode: z.enum(['prepaid', 'cod', 'pay_at_store']).default('prepaid'),
   idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{8,80}$/),
   expectedTotalPaise: z.number().int().nonnegative().nullable().optional(),
+  /** Gift card or credit note code (D-158); only with `prepaid`. */
+  creditCode: z.string().trim().max(40).nullable().optional(),
 });
+
+/** Check a gift card / credit note balance before paying (D-158). */
+export const creditCheckInputSchema = z.object({ code: z.string().trim().min(1).max(40) });
 
 export const checkoutVerifySchema = z.object({
   providerOrderId: z.string().min(1).max(100),

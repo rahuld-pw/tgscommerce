@@ -541,6 +541,7 @@ export const checkoutStateSchema = z
     sessionId: z.string(),
     status: z.enum(['open', 'payment_pending', 'paid', 'expired', 'failed']),
     totalPaise: int,
+    creditPaise: int.meta({ description: 'Paid with a gift card or credit note (D-158).' }),
     expiresAt: z.string(),
     paymentMode: z.enum(['prepaid', 'cod', 'pay_at_store']),
     payment: z
@@ -555,6 +556,16 @@ export const checkoutStateSchema = z
     orderNo: z.string().nullable(),
   })
   .meta({ id: 'CheckoutState' });
+
+export const creditCheckSchema = z
+  .object({
+    kind: z.enum(['gift_card', 'credit_note']),
+    last4: z.string(),
+    balancePaise: int,
+    expiresAt: z.string().nullable(),
+    schoolName: z.string().nullable(),
+  })
+  .meta({ id: 'CreditCheck' });
 
 export const paymentResultSchema = z
   .object({
@@ -624,6 +635,7 @@ export const orderDetailSchema = orderSummarySchema
     paymentMode: z.enum(['prepaid', 'cod', 'pay_at_store']),
     paymentStatus: z.string().nullable(),
     couponCode: z.string().nullable(),
+    creditPaise: int.meta({ description: 'Paid with a gift card or credit note (D-158).' }),
     address: z
       .object({
         name: z.string(),

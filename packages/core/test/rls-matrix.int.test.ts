@@ -52,6 +52,7 @@ const CLASSES = {
     'preorder_items',
     'referrals',
     'profiles',
+    'store_credits',
     'user_roles',
   ],
   /** Orders and everything under them: the customer, staff of the location, the agent. */
@@ -95,6 +96,7 @@ const CLASSES = {
     'settings',
     'sku_location_costs',
     'stock_reservations',
+    'store_credit_moves',
     'verification_attempts',
     'webhook_events',
   ],

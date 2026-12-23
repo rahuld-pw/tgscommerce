@@ -427,6 +427,12 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
                   {formatInr(order.totalPaise)}
                 </dd>
               </div>
+              {order.creditPaise > 0 && (
+                <div className="flex justify-between text-ink-700" data-testid="order-credit">
+                  <dt>{t.checkout.credit.paid}</dt>
+                  <dd className="tabular-nums">{formatInr(order.creditPaise)}</dd>
+                </div>
+              )}
             </dl>
             <p className="flex items-center gap-2 rounded-2xl bg-canvas px-3 py-2.5 text-ink-700 ring-1 ring-ink-300/50">
               <WalletIcon className="size-4 text-brand-600" />
