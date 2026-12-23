@@ -220,3 +220,15 @@ Format: each entry says what was decided, why, and whether it is **Confirmed** (
   - **Staff:** the store's reorder page lists units owed per SKU ("Waiting for stock").
   - **Cancelling:** releases only what is held and refunds as for any shipment.
   - **Limits:** stock received at a different location does not fill a back-order; staff transfer it. _Assumed._
+- **D-161 Daily payment check.** Each morning at 07:20 IST the `payment-check` job checks the previous IST day; on Vercel it runs at 01:50 UTC on both plans. Admins can also click "Run now" for any day on Admin → Payment check. Each run is a `payment_checks` row (admins read, server writes). It only reports and never changes payments or refunds, because a wrong automatic fix to money is worse than a flagged one.
+  - **Against the provider:** our payments for the day are compared with the provider's list. The provider's list covers the day plus an hour either side, and ours are looked up by id, so payments near midnight still match. The check flags:
+    - captured at the provider but missing here;
+    - recorded here but missing at the provider;
+    - a different amount;
+    - a different status, e.g. not captured at the provider.
+      Refunds get the same four checks.
+  - **Statuses:** orders are placed on `authorized` and the captured webhook follows, so `authorized` counts as paid on our side.
+  - **Our own records:** every prepaid order placed that day must be paid in full (total less gift card = payments taken). The check also flags payments taken over an hour ago with no order, provider refunds not done after a day, refunds larger than their payment, and gift cards whose balance differs from their moves.
+  - **When the provider can't list:** the fake provider, or Razorpay without keys, can't list payments. The run then checks our records only and says so (`provider_checked = false`).
+  - **Results:** a provider error marks the run `failed`, with the error. The admin dashboard shows a notice when the latest run needs a look.
+  - **Razorpay lists:** `GET /payments` and `/refunds` with `from`/`to`, 100 per page, at most 10,000 rows a run. _Assumed enough for one day._

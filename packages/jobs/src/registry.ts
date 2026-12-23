@@ -1,6 +1,7 @@
 import {
   linkedChannels,
   runBackorderFill,
+  runPaymentCheck,
   runCartReminders,
   expirePickups,
   expireReservations,
@@ -178,6 +179,18 @@ export const jobs: JobDefinition[] = [
       const sent = await sendOutbox(db, { ...notify(), limit: 100 });
       log.info({ units: res.units, confirmed: res.confirmed.length }, 'back-orders filled');
       return { units: res.units, confirmed: res.confirmed.length, sent: sent.sent };
+    },
+  },
+  {
+    name: 'payment-check',
+    cron: '20 7 * * *',
+    description:
+      "Compares yesterday's payments and refunds with the payment provider's records and checks our own totals add up (D-161). Results on Admin → Payment check.",
+    async run({ db, fulfilment, now, log }) {
+      const r = await runPaymentCheck(db, { provider: fulfilment().payments, now });
+      if (r.status !== 'ok')
+        log.warn({ id: r.id, status: r.status, issues: r.issueCount }, 'payment check');
+      return { status: r.status, issues: r.issueCount, providerChecked: r.providerChecked };
     },
   },
 ];

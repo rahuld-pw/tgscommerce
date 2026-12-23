@@ -91,6 +91,7 @@ const CLASSES = {
     'coupons',
     'invoice_sequences',
     'notification_templates',
+    'payment_checks',
     'payment_links',
     'refill_reminders',
     'settings',

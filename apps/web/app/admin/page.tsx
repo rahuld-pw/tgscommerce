@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { Route } from 'next';
 import type { SVGProps } from 'react';
-import { dashboardStats } from '@gk/core';
+import { dashboardStats, listPaymentChecks } from '@gk/core';
 import {
   AlertIcon,
   ArrowRightIcon,
@@ -48,7 +48,10 @@ const TONES: Record<Tone, string> = {
 
 export default async function AdminDashboard() {
   const [{ ctx }, user] = await Promise.all([pageAdmin(), currentUser()]);
-  const s = await dashboardStats(ctx);
+  const [s, [lastCheck]] = await Promise.all([
+    dashboardStats(ctx),
+    listPaymentChecks(ctx, { limit: 1 }),
+  ]);
   const now = new Date();
   const hour = Number(HOUR.format(now));
   const name = user?.fullName?.trim().split(/\s+/)[0] || t.nav.admin;
@@ -90,6 +93,17 @@ export default async function AdminDashboard() {
 
   return (
     <div className="space-y-6">
+      {lastCheck && (lastCheck.status === 'issues' || lastCheck.status === 'failed') ? (
+        <Link
+          href={`/admin/payment-check?id=${lastCheck.id}` as Route}
+          data-testid="payment-check-alert"
+          className="block rounded-2xl bg-amber-50 p-4 text-sm text-warning ring-1 ring-amber-600/20 hover:bg-amber-100"
+        >
+          {(lastCheck.status === 'failed' ? t.paymentCheck.alertFailed : t.paymentCheck.alert)
+            .replace('{day}', lastCheck.checkDate)
+            .replace('{n}', String(lastCheck.issueCount))}
+        </Link>
+      ) : null}
       {/* Hero: greeting and today's numbers. */}
       <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-ink-900 via-accent-900 to-accent-700 p-6 text-white shadow-lift sm:p-8">
         <div

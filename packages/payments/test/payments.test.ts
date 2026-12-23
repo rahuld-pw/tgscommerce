@@ -145,7 +145,49 @@ describe('razorpay key check and mode (D-152)', () => {
     await expect(p.checkKeys!()).rejects.toThrow('Authentication failed');
   });
 
+  it('lists payments page by page in the time range (D-161)', async () => {
+    const urls: string[] = [];
+    const page = (n: number, start: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        id: `pay_${start + i}`,
+        order_id: `order_${start + i}`,
+        amount: 10000,
+        amount_refunded: i === 0 ? 2500 : 0,
+        status: i === 0 ? 'refunded' : 'captured',
+        method: 'upi',
+        created_at: 1_798_000_000,
+      }));
+    const p = createRazorpayProvider({
+      ...cfg,
+      fetch: (async (url: string) => {
+        urls.push(url);
+        const skip = Number(new URL(url).searchParams.get('skip'));
+        return new Response(JSON.stringify({ items: skip === 0 ? page(100, 0) : page(3, 100) }), {
+          status: 200,
+        });
+      }) as unknown as typeof fetch,
+    });
+    const rows = await p.listPayments!({
+      from: new Date('2026-12-21T18:30:00Z'),
+      to: new Date('2026-12-22T18:30:00Z'),
+    });
+    expect(rows).toHaveLength(103);
+    expect(rows[0]).toMatchObject({
+      id: 'pay_0',
+      orderId: 'order_0',
+      amountPaise: 10000,
+      amountRefundedPaise: 2500,
+      status: 'refunded',
+    });
+    expect(urls).toEqual([
+      'https://api.razorpay.com/v1/payments?from=1797877800&to=1797964200&count=100&skip=0',
+      'https://api.razorpay.com/v1/payments?from=1797877800&to=1797964200&count=100&skip=100',
+    ]);
+  });
+
   it('the fake provider has no key check', () => {
     expect(createFakeProvider({ secret: 'x' }).checkKeys).toBeUndefined();
+    // Nor a payment list: the daily check then compares only our own records.
+    expect(createFakeProvider({ secret: 'x' }).listPayments).toBeUndefined();
   });
 });

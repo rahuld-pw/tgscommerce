@@ -51,6 +51,32 @@ export interface ProviderRefund {
   status: 'pending' | 'processed' | 'failed';
 }
 
+/** A payment as the provider records it (daily payment check, D-161). */
+export interface ProviderPaymentRecord {
+  id: string;
+  /** Provider order id (ours is the checkout session's). */
+  orderId: string | null;
+  amountPaise: number;
+  amountRefundedPaise: number;
+  status: 'created' | 'authorized' | 'captured' | 'refunded' | 'failed';
+  method: string | null;
+  createdAt: Date;
+}
+
+/** A refund as the provider records it (daily payment check, D-161). */
+export interface ProviderRefundRecord {
+  id: string;
+  paymentId: string;
+  amountPaise: number;
+  status: 'pending' | 'processed' | 'failed';
+  createdAt: Date;
+}
+
+export interface TimeRange {
+  from: Date;
+  to: Date;
+}
+
 export interface PaymentProvider {
   readonly name: 'razorpay' | 'fake';
   /** Public key the browser/app needs to open the checkout (Razorpay key id). */
@@ -65,6 +91,10 @@ export interface PaymentProvider {
   refund(input: RefundInput): Promise<ProviderRefund>;
   /** Makes one harmless authenticated call; throws `PaymentProviderError` if the keys are rejected. */
   checkKeys?(): Promise<void>;
+  /** Payments created in the range (daily payment check). Absent: the check skips the provider. */
+  listPayments?(range: TimeRange): Promise<ProviderPaymentRecord[]>;
+  /** Refunds created in the range (daily payment check). */
+  listRefunds?(range: TimeRange): Promise<ProviderRefundRecord[]>;
 }
 
 /** `test` or `live` from a Razorpay key id (rzp_test_… / rzp_live_…), else null. */

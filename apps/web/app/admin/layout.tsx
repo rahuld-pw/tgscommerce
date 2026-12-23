@@ -28,6 +28,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         { href: '/admin/couriers', label: t.fulfilment.courier.queue, icon: 'truck' },
         { href: '/admin/returns', label: t.fulfilment.returns, icon: 'return' },
         { href: '/admin/refunds', label: t.fulfilment.refunds, icon: 'refund' },
+        { href: '/admin/payment-check', label: t.paymentCheck.title, icon: 'alert' },
       ],
     },
     {

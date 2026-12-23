@@ -65,3 +65,4 @@ export * from './content/sitemap';
 export * from './growth';
 export * from './admin/shop-settings';
 export * from './credits';
+export * from './payments/check';

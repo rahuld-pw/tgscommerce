@@ -612,3 +612,32 @@ export const storeCreditMoves = pgTable(
     check('store_credit_moves_amount', sql`${t.amountPaise} <> 0`),
   ],
 );
+
+/**
+ * Daily payment check (D-161): one row per run. Compares our payments and refunds for one IST
+ * day with what the payment provider recorded, and checks our own records add up. `issues` is a
+ * list of `{kind, ref, orderNo?, ourPaise?, theirPaise?, note}`; `summary` holds the totals.
+ */
+export const paymentChecks = pgTable(
+  'payment_checks',
+  {
+    id: id(),
+    /** The IST calendar day checked. */
+    checkDate: date('check_date').notNull(),
+    status: text('status').notNull().default('running'),
+    provider: text('provider'),
+    /** False when the provider cannot list payments (fake, or keys missing): ours only. */
+    providerChecked: boolean('provider_checked').notNull().default(false),
+    summary: jsonb('summary').notNull().default({}),
+    issues: jsonb('issues').notNull().default([]),
+    issueCount: integer('issue_count').notNull().default(0),
+    error: text('error'),
+    triggeredBy: uuid('triggered_by').references(() => profiles.id, { onDelete: 'set null' }),
+    finishedAt: tstz('finished_at'),
+    ...timestamps(),
+  },
+  (t) => [
+    index('payment_checks_date_idx').on(t.checkDate),
+    check('payment_checks_status', sql`${t.status} in ('running', 'ok', 'issues', 'failed')`),
+  ],
+);

@@ -183,6 +183,13 @@
       "when": 1798017273479,
       "tag": "0025_backorders",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798018377080,
+      "tag": "0026_payment_checks",
+      "breakpoints": true
     }
   ]
 }
