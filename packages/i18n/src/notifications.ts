@@ -126,6 +126,12 @@ export const NOTIFICATION_TEMPLATES: DefaultTemplate[] = [
     sms: 'Gurukulam Store: we received Rs {{amount}} for order {{orderNo}}. Nothing more to pay when you collect it. {{link}}',
   },
   {
+    key: 'cart.reminder',
+    subject: 'Your cart is waiting',
+    sms: 'Gurukulam Store: you left {{items}} item(s) in your cart. They are still there for you: {{link}} . Reply STOP to opt out.',
+    body: 'Hi {{name}}, you left {{items}} item(s) in your cart. Prices and stock can change, so finish your order when you are ready: {{link}}',
+  },
+  {
     key: 'loyalty.earned',
     subject: 'You earned {{points}} points',
     sms: 'Gurukulam Store: you earned {{points}} reward points on order {{orderNo}}. Use them on your next order: {{link}}',

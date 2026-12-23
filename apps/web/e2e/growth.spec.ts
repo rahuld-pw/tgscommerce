@@ -36,7 +36,9 @@ test.describe('admin-only shop settings', () => {
       sql`update settings set value = 'true'::jsonb where key = 'pay_at_store_enabled'`,
     );
     await h.db.execute(sql`delete from settings where key = 'site_brand'`);
-    await h.db.execute(sql`delete from settings where key in ('upi_vpa', 'upi_payee_name')`);
+    await h.db.execute(
+      sql`delete from settings where key in ('upi_vpa', 'upi_payee_name', 'cart_reminders')`,
+    );
     await h.close();
   });
 
@@ -63,6 +65,23 @@ test.describe('admin-only shop settings', () => {
     await expect(page.getByText('Settings saved').first()).toBeVisible();
     await page.reload();
     await expect(page.locator('input[name="upiVpa"]')).toHaveValue('gurukulam.e2e@okicici');
+  });
+
+  test('cart reminders: channels stay off until a provider is linked', async ({ page }) => {
+    await staffLogin(page, 'admin@gurukulam.test', '/admin/settings');
+    const card = page.getByTestId('cart-reminders');
+    // E2E runs with fake providers only: nothing is linked.
+    for (const c of ['email', 'whatsapp', 'sms', 'push']) {
+      await expect(card.getByTestId(`not-linked-${c}`)).toBeVisible();
+      await expect(card.locator(`input[name="channels"][value="${c}"]`)).toBeDisabled();
+    }
+    await expect(card.getByRole('link', { name: /Integrations/ }).first()).toHaveAttribute(
+      'href',
+      '/admin/integrations',
+    );
+    await card.locator('input[name="enabled"]').check();
+    await card.getByRole('button').last().click();
+    await expect(card.getByText('choose at least one channel')).toBeVisible();
   });
 
   test('SEO: robots, sitemap, structured data and the indexing switch', async ({

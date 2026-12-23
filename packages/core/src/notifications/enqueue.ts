@@ -1,4 +1,5 @@
 import { type Executor, schema, sql } from '@gk/db';
+import { defaultTemplateRows } from '@gk/i18n';
 import { textArray, uuidArray } from '../sql';
 
 export type NoticeChannel = 'sms' | 'whatsapp' | 'email' | 'push';
@@ -10,6 +11,13 @@ export interface Notice {
   payload: Record<string, unknown>;
   /** SMS / WhatsApp number when it differs from the profile (e.g. the delivery address phone). */
   phone?: string | null;
+  /** Only these channels (e.g. the ones an admin switched on for cart reminders, D-157). */
+  channels?: readonly NoticeChannel[];
+  /**
+   * A nudge rather than a service message (cart reminders, D-157): SMS then needs the customer's
+   * `marketing_sms_consent`, and SMS is not sent without an active template.
+   */
+  nudge?: boolean;
 }
 
 interface ProfileRow {
@@ -40,6 +48,15 @@ interface ProfileRow {
 export async function enqueueNotices(tx: Executor, notices: Notice[]): Promise<number> {
   if (!notices.length) return 0;
   const keys = [...new Set(notices.map((n) => n.templateKey))];
+  // A message type added after go-live has no rows yet (the seed never runs in production):
+  // add the built-in defaults for it, leaving every existing row as it is.
+  const known = (await tx.execute(sql`
+    select distinct key from ${schema.notificationTemplates}
+     where key = any(${textArray(keys)})`)) as unknown as { key: string }[];
+  const missing = keys.filter((k) => !known.some((r) => r.key === k));
+  const defaults = defaultTemplateRows().filter((r) => missing.includes(r.key));
+  if (defaults.length)
+    await tx.insert(schema.notificationTemplates).values(defaults).onConflictDoNothing();
   const templates = (await tx.execute(sql`
     select key, channel::text as channel, bool_or(marketing) as marketing
       from ${schema.notificationTemplates}
@@ -70,12 +87,17 @@ export async function enqueueNotices(tx: Executor, notices: Notice[]): Promise<n
   const rows: (typeof schema.notifications.$inferInsert)[] = [];
   for (const n of notices) {
     const p = n.userId ? byId.get(n.userId) : undefined;
-    const channels = active.get(n.templateKey) ?? new Set<NoticeChannel>();
+    const all = active.get(n.templateKey) ?? new Set<NoticeChannel>();
+    const channels = n.channels ? new Set([...all].filter((c) => n.channels!.includes(c))) : all;
     const promo = marketing.has(n.templateKey);
     if (promo && (!p || !p.marketing_sms_consent || p.is_blocked)) continue;
+    if (n.nudge && (!p || p.is_blocked)) continue;
     const phone = n.phone || p?.phone || null;
     const base = { userId: n.userId, templateKey: n.templateKey, payload: n.payload };
-    if (phone && (channels.has('sms') || !promo))
+    const smsAllowed = n.nudge
+      ? channels.has('sms') && !!p?.marketing_sms_consent
+      : !n.channels || n.channels.includes('sms');
+    if (phone && smsAllowed && (channels.has('sms') || (!promo && !n.nudge)))
       rows.push({ ...base, channel: 'sms', toAddress: phone });
     if (phone && p?.whatsapp_consent && channels.has('whatsapp'))
       rows.push({ ...base, channel: 'whatsapp', toAddress: phone });

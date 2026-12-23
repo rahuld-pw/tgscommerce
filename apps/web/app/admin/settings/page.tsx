@@ -1,17 +1,29 @@
-import { getShopSettings } from '@gk/core';
+import Link from 'next/link';
+import {
+  getCartReminderSettings,
+  getShopSettings,
+  linkedChannels,
+  REMINDER_CHANNELS,
+} from '@gk/core';
 import { Card, CardTitle } from '@gk/ui';
-import { saveShopSettingsAction } from '@/app/admin/growth-actions';
+import { saveCartRemindersAction, saveShopSettingsAction } from '@/app/admin/growth-actions';
 import { AdminForm } from '@/components/admin/admin-form';
 import { Check, Field, Grid, rupees } from '@/components/admin/fields';
 import { t } from '@/lib/i18n';
 import { pageAdmin } from '@/server/admin-page';
+import { db } from '@/server/db';
+import { notifier } from '@/server/services';
 
 const S = t.growth.settings;
 
 /** Payment options (COD, pay at store) and rewards (D-131, D-134). */
 export default async function ShopSettingsPage() {
   const { ctx } = await pageAdmin();
-  const s = await getShopSettings(ctx);
+  const [s, reminders, linked] = await Promise.all([
+    getShopSettings(ctx),
+    getCartReminderSettings(db()),
+    notifier().then(linkedChannels),
+  ]);
   return (
     <div className="space-y-6">
       <div>
@@ -91,6 +103,46 @@ export default async function ShopSettingsPage() {
                 inputMode="numeric"
               />
             </Grid>
+          </AdminForm>
+        </Card>
+        <Card data-testid="cart-reminders">
+          <CardTitle className="mb-1">{S.reminders}</CardTitle>
+          <p className="mb-4 text-sm text-ink-500">{S.remindersIntro}</p>
+          <AdminForm action={saveCartRemindersAction}>
+            <Check name="enabled" label={S.remindersOn} defaultChecked={reminders.enabled} />
+            <Field
+              name="delayHours"
+              label={S.remindersDelay}
+              defaultValue={reminders.delayHours}
+              inputMode="numeric"
+            />
+            <fieldset className="space-y-2">
+              <legend className="mb-1 text-sm font-medium">{S.remindersChannels}</legend>
+              {REMINDER_CHANNELS.map((c) => {
+                const ok = linked.includes(c);
+                return (
+                  <Check
+                    key={c}
+                    name="channels"
+                    value={c}
+                    label={S.reminderChannel[c]}
+                    defaultChecked={ok && reminders.channels.includes(c)}
+                    disabled={!ok}
+                    hint={
+                      ok ? undefined : (
+                        <span data-testid={`not-linked-${c}`}>
+                          {S.notLinked}.{' '}
+                          <Link href="/admin/integrations" className="underline">
+                            {S.linkIt}
+                          </Link>
+                        </span>
+                      )
+                    }
+                  />
+                );
+              })}
+            </fieldset>
+            <p className="text-xs text-ink-500">{S.remindersTemplate}</p>
           </AdminForm>
         </Card>
       </div>

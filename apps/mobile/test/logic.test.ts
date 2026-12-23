@@ -50,6 +50,7 @@ describe('pickup QR', () => {
 describe('deep links', () => {
   it('maps app, web and bare URLs to screens', () => {
     expect(routeForUrl('gurukulam://orders/GK-261216-00042')).toBe('/orders/GK-261216-00042');
+    expect(routeForUrl('gurukulam://cart')).toBe('/cart');
     expect(routeForUrl('https://store.example/orders/GK-261216-00042?x=1')).toBe(
       '/orders/GK-261216-00042',
     );

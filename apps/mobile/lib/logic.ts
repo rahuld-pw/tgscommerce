@@ -75,6 +75,7 @@ export function routeForUrl(url: string | null | undefined): string | null {
   if (path === '/orders' || path === '/account/orders') return '/orders';
   if (/^\/(product|kit|school|category)\/[a-z0-9-]{1,120}$/.test(path)) return path;
   if (path === '/booklists') return path;
+  if (path === '/cart') return '/cart';
   if (/^\/booklists\/[0-9a-f-]{36}$/.test(path)) return path;
   const account = /^\/account\/(rewards|children|preorders)$/.exec(path);
   if (account) return `/${account[1]}`;

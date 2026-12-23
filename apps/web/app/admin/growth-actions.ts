@@ -11,11 +11,15 @@ import {
   saveBooklist,
   saveRefillReminder,
   saveShopSettings,
+  saveCartReminderSettings,
+  linkedChannels,
+  REMINDER_CHANNELS,
   DomainError,
 } from '@gk/core';
 import { isUpiVpa } from '@gk/payments';
 import { bool, type FormState, int, paise, percentBp, runAdmin, str } from '@/server/admin-action';
 import { format, t } from '@/lib/i18n';
+import { notifier } from '@/server/services';
 
 const B = t.growth.booklists;
 const LISTS = ['/admin/booklists', '/booklists', '/schools'];
@@ -82,6 +86,26 @@ export async function deleteBooklistAction(booklistId: string, _: FormState): Pr
 }
 
 // ---------------------------------------------------------------- shop settings
+
+/** Cart reminders (D-157): only channels with a linked provider can be switched on. */
+export async function saveCartRemindersAction(_: FormState, fd: FormData): Promise<FormState> {
+  return runAdmin(
+    async (ctx) => {
+      const channels = fd
+        .getAll('channels')
+        .map(String)
+        .filter((c): c is (typeof REMINDER_CHANNELS)[number] =>
+          (REMINDER_CHANNELS as readonly string[]).includes(c),
+        );
+      await saveCartReminderSettings(
+        ctx,
+        { enabled: bool(fd, 'enabled'), delayHours: int(fd, 'delayHours') ?? 0, channels },
+        linkedChannels(await notifier()),
+      );
+    },
+    ['/admin/settings'],
+  );
+}
 
 export async function saveShopSettingsAction(
   section: 'payments' | 'loyalty',

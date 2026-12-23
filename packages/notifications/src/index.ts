@@ -115,3 +115,14 @@ function webPushSubject(env: NotificationsEnv): string {
   if (env.APP_URL?.startsWith('https://')) return env.APP_URL;
   return 'mailto:support@example.com';
 }
+
+/**
+ * Channels backed by a real provider account (MSG91, SMTP/Resend, Expo, Web Push), not the
+ * fake or `none` defaults. Optional nudges (cart reminders, D-157) only go out on these.
+ */
+export function linkedChannels(notifier: Notifier): Channel[] {
+  return notifier.enabled.filter((c) => {
+    const s = notifier.sender(c);
+    return !!s && s.provider !== 'fake';
+  });
+}

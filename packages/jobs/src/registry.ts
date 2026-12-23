@@ -1,4 +1,6 @@
 import {
+  linkedChannels,
+  runCartReminders,
   expirePickups,
   expireReservations,
   pollCourierTracking,
@@ -147,6 +149,21 @@ export const jobs: JobDefinition[] = [
       const res = await runRefillReminders(db, { now });
       if (res.reminders) log.info(res, 'refill reminders queued');
       return res;
+    },
+  },
+  {
+    name: 'cart-reminders',
+    cron: '25 * * * *',
+    description:
+      'Reminds signed-in shoppers of a cart left unchanged, once per change, on the channels an admin switched on that have a linked provider (D-157).',
+    async run({ db, now, log, notify }) {
+      const deps = notify();
+      const res = await runCartReminders(db, { now, linked: linkedChannels(deps.notifier) });
+      if (!res.reminders) return res;
+      // Send now: on Vercel Hobby the outbox job runs only once a day.
+      const sent = await sendOutbox(db, { ...deps, limit: 100 });
+      log.info({ ...res, sent }, 'cart reminders queued');
+      return { ...res, sent: sent.sent };
     },
   },
 ];

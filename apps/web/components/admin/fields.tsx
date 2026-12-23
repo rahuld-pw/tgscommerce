@@ -79,15 +79,30 @@ export function Check({
   name,
   label,
   defaultChecked,
+  value,
+  disabled,
+  hint,
 }: {
   name: string;
   label: string;
   defaultChecked?: boolean;
+  value?: string;
+  disabled?: boolean;
+  hint?: ReactNode;
 }) {
   return (
     <label className="gk-check">
-      <input type="checkbox" name={name} defaultChecked={defaultChecked} />
-      <span>{label}</span>
+      <input
+        type="checkbox"
+        name={name}
+        value={value}
+        defaultChecked={defaultChecked}
+        disabled={disabled}
+      />
+      <span>
+        {label}
+        {hint ? <span className="block text-xs text-ink-500">{hint}</span> : null}
+      </span>
     </label>
   );
 }

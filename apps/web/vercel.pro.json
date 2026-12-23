@@ -38,6 +38,10 @@
     {
       "path": "/api/v1/cron/refill-reminders",
       "schedule": "35 4 * * *"
+    },
+    {
+      "path": "/api/v1/cron/cart-reminders",
+      "schedule": "55 * * * *"
     }
   ]
 }

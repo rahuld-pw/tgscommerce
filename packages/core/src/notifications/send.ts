@@ -288,6 +288,16 @@ async function loadVars(
     if (!token) return { skip: 'payment link closed' };
     vars.link = `${base}${paymentLinkPath(token)}`;
   }
+  // Cart reminder (D-157): not if the cart was emptied or checked out since it was queued.
+  if (typeof p.cartId === 'string') {
+    const [cart] = (await db.execute(sql`
+      select count(i.id)::int as lines from ${schema.carts} c
+        left join ${schema.cartItems} i on i.cart_id = c.id
+       where c.id = ${p.cartId} and c.status = 'active'
+       group by c.id`)) as unknown as { lines: number }[];
+    if (!cart?.lines) return { skip: 'cart no longer open' };
+    vars.items = String(cart.lines);
+  }
   vars.name = ctx.profile?.full_name?.trim().split(/\s+/)[0] || 'there';
   const paise =
     typeof p.amountPaise === 'number'
@@ -334,6 +344,13 @@ async function loadVars(
   return {
     vars,
     // `url` opens the mobile app; `link` is the web page browsers open (Web Push, D-107).
-    data: { url: orderNo ? `gurukulam://orders/${orderNo}` : 'gurukulam://', link: vars.link },
+    data: {
+      url: orderNo
+        ? `gurukulam://orders/${orderNo}`
+        : path === '/cart'
+          ? 'gurukulam://cart'
+          : 'gurukulam://',
+      link: vars.link,
+    },
   };
 }

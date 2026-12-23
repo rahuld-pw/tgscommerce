@@ -162,6 +162,13 @@
       "when": 1798010422249,
       "tag": "0022_payment_links",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798011273481,
+      "tag": "0023_cart_reminders",
+      "breakpoints": true
     }
   ]
 }

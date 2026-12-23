@@ -9,7 +9,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { citext, id, pincodeType, timestamps } from './_helpers';
+import { citext, id, pincodeType, timestamps, tstz } from './_helpers';
 import { cartFulfilment, cartStatus } from './enums';
 import { skus } from './catalog';
 import { profiles } from './identity';
@@ -26,6 +26,8 @@ export const carts = pgTable(
     city: text('city'),
     shipTogether: boolean('ship_together').notNull().default(false),
     couponCode: citext('coupon_code'),
+    /** Last abandoned-cart reminder (D-157); another is sent only after the cart changes. */
+    remindedAt: tstz('reminded_at'),
     ...timestamps(),
   },
   (t) => [
