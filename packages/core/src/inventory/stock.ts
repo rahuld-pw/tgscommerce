@@ -1,3 +1,4 @@
+import { fillBackorders } from '../fulfilment/backorders';
 import { schema, sql, type Tx } from '@gk/db';
 import {
   type AdjustInput,
@@ -27,7 +28,8 @@ export async function assertLocation(tx: Tx, id: string) {
 export async function receiveStock(ctx: AdminContext, raw: ReceiveInput) {
   const input = receiveInputSchema.parse(raw);
   assertAtLocation(ctx.actor, input.locationId, 'manager');
-  return inventoryTx(ctx, async ({ tx, actorId, move, audit }) => {
+  return inventoryTx(ctx, async (inv) => {
+    const { tx, actorId, move, audit } = inv;
     await assertLocation(tx, input.locationId);
     const lines = await resolveStockLines(tx, input.lines);
     const [receipt] = await tx
@@ -60,6 +62,11 @@ export async function receiveStock(ctx: AdminContext, raw: ReceiveInput) {
         reason: input.supplierName,
       })),
     );
+    // New stock goes to waiting back-orders first, oldest first (D-160).
+    await fillBackorders(inv, {
+      locationIds: [input.locationId],
+      skuIds: lines.map((l) => l.sku.id),
+    });
     // Weighted-average cost: (old avg × units before + cost × received) ÷ units after.
     for (const [i, l] of lines.entries()) {
       const before = Math.max(after[i]!.onHand - l.quantity, 0);
@@ -95,7 +102,8 @@ export async function receiveStock(ctx: AdminContext, raw: ReceiveInput) {
 export async function adjustStock(ctx: AdminContext, raw: AdjustInput) {
   const input = adjustInputSchema.parse(raw);
   assertAtLocation(ctx.actor, input.locationId, 'manager');
-  return inventoryTx(ctx, async ({ tx, move, audit }) => {
+  return inventoryTx(ctx, async (inv) => {
+    const { tx, move, audit } = inv;
     await assertLocation(tx, input.locationId);
     const [sku] = await loadSkus(tx, { ids: [input.skuId] });
     if (!sku) throw notFound('SKU');
@@ -110,6 +118,8 @@ export async function adjustStock(ctx: AdminContext, raw: AdjustInput) {
         reason: input.reason,
       },
     ]);
+    if (input.delta > 0)
+      await fillBackorders(inv, { locationIds: [input.locationId], skuIds: [sku.id] });
     await audit({
       action: input.kind === 'damage' ? 'inventory.damage' : 'inventory.adjust',
       entityType: 'inventory_level',

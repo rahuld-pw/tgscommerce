@@ -145,6 +145,7 @@ export async function saveSku(productId: string, _: FormState, fd: FormData): Pr
       pricePaise: paise(fd, 'price') ?? Number.NaN,
       weightG: int(fd, 'weightG') ?? 0,
       barcode: nullable(fd, 'barcode'),
+      backorderDays: int(fd, 'backorderDays') || null,
       sort: int(fd, 'sort') ?? 0,
       active: bool(fd, 'active'),
     });

@@ -112,6 +112,10 @@ describe('growth helpers', () => {
       ),
     ).toEqual(['prepaid']);
     expect(paymentChoices(null, { needsAddress: true, totalPaise: 1000 })).toEqual(['prepaid']);
+    // Back-orders are paid online only (D-160).
+    expect(
+      paymentChoices(opts, { needsAddress: false, totalPaise: 1000, backorder: true }),
+    ).toEqual(['prepaid']);
   });
   it('picks required booklist lines and totals the picks', () => {
     const lines = [

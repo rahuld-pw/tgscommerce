@@ -19,9 +19,17 @@ export function stepsFor(
     ? [S.ordered, S.packed, S.ready, S.collected]
     : [S.ordered, S.packed, S.dispatched, S.atDoor];
   const reached: Partial<Record<Shipment['status'], number>> = pickup
-    ? { awaiting_transfer: 0, confirmed: 0, packing: 0, ready_for_pickup: 2, delivered: 3 }
+    ? {
+        awaiting_transfer: 0,
+        awaiting_stock: 0,
+        confirmed: 0,
+        packing: 0,
+        ready_for_pickup: 2,
+        delivered: 3,
+      }
     : {
         awaiting_transfer: 0,
+        awaiting_stock: 0,
         confirmed: 0,
         packing: 0,
         ready_to_ship: 1,

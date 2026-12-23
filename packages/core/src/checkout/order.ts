@@ -22,6 +22,8 @@ export interface CheckoutLine {
   deselectedComponentIds: string[];
   /** Name labels / covering note (D-130); older sessions lack it. */
   personalisation?: string | null;
+  /** Back-ordered: not reserved at checkout; held when stock arrives (D-160). */
+  backorder?: boolean;
 }
 
 export interface StoredPlan extends AllocationPlan {
@@ -300,7 +302,11 @@ export async function placeOrder(
   let n = 0;
   for (const s of used) {
     n += 1;
-    const status = s.awaitingTransfer ? 'awaiting_transfer' : 'confirmed';
+    const status = s.backorder
+      ? 'awaiting_stock'
+      : s.awaitingTransfer
+        ? 'awaiting_transfer'
+        : 'confirmed';
     const eta = etaDates(s, today);
     const [ship] = await tx
       .insert(schema.shipments)
@@ -325,7 +331,8 @@ export async function placeOrder(
 
     const lines = plan.lines.filter((l) => l.shipmentKey === s.key);
     // Stock from this location is reserved here already; transferred stock is held on arrival.
-    const held = (l: CheckoutLine) => l.sourceLocationId === s.locationId;
+    // Back-ordered lines hold nothing until stock arrives (fillBackorders, D-160).
+    const held = (l: CheckoutLine) => !l.backorder && l.sourceLocationId === s.locationId;
     const rows: (typeof schema.shipmentItems.$inferInsert)[] = [];
     for (const l of lines) {
       const orderItemId = itemIdOf.get(l.lineId)!;

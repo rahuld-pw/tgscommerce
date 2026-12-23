@@ -180,6 +180,7 @@ export async function startCheckout(
     sourceLocationId: p.sourceLocationId,
     deselectedComponentIds: byItem.get(p.lineId)!.deselectedComponentIds,
     personalisation: byItem.get(p.lineId)!.personalisation ?? null,
+    ...(p.backorder ? { backorder: true } : {}),
   }));
   const plan: StoredPlan = {
     ...planned.plan,
@@ -228,6 +229,8 @@ export async function startCheckout(
           totalPaise: total,
         });
       const creditCode = input.creditCode?.trim() || null;
+      if (paymentMode !== 'prepaid' && lines.some((l) => l.backorder))
+        throw invalid('back-ordered items must be paid online');
       if (creditCode && paymentMode !== 'prepaid')
         throw invalid('a gift card or credit note can be used only when paying online');
       if (paymentMode === 'cod') await assertCod(tx, quote, plan);
@@ -269,12 +272,14 @@ export async function startCheckout(
       }
       const stock = await expandKitLines(
         tx,
-        lines.map((l) => ({
-          skuId: l.skuId,
-          locationId: l.sourceLocationId,
-          quantity: l.quantity,
-          deselectedComponentSkuIds: l.deselectedComponentIds,
-        })),
+        lines
+          .filter((l) => !l.backorder)
+          .map((l) => ({
+            skuId: l.skuId,
+            locationId: l.sourceLocationId,
+            quantity: l.quantity,
+            deselectedComponentSkuIds: l.deselectedComponentIds,
+          })),
       );
       const reserved = await reserveStock(tx, {
         checkoutSessionId: sessionId,
@@ -616,12 +621,14 @@ async function reReserve(tx: Tx, s: Session, actor: LedgerActor, now: Date): Pro
     return await tx.transaction(async (sp) => {
       const stock = await expandKitLines(
         sp,
-        plan.lines.map((l) => ({
-          skuId: l.skuId,
-          locationId: l.sourceLocationId,
-          quantity: l.quantity,
-          deselectedComponentSkuIds: l.deselectedComponentIds,
-        })),
+        plan.lines
+          .filter((l) => !l.backorder)
+          .map((l) => ({
+            skuId: l.skuId,
+            locationId: l.sourceLocationId,
+            quantity: l.quantity,
+            deselectedComponentSkuIds: l.deselectedComponentIds,
+          })),
       );
       await sp
         .update(schema.stockReservations)

@@ -48,7 +48,7 @@ export function FulfilmentPicker({
       ? [
           {
             value: 'delivery',
-            label: `${t.catalog.deliverToMe} · ${
+            label: `${d.backorder ? `${t.catalog.backorderTag} · ` : ''}${t.catalog.deliverToMe} · ${
               d.etaMinDays === d.etaMaxDays
                 ? format(t.catalog.deliveryInExact, { n: d.etaMinDays })
                 : format(t.catalog.deliveryIn, { min: d.etaMinDays, max: d.etaMaxDays })
@@ -58,7 +58,7 @@ export function FulfilmentPicker({
       : []),
     ...availability.pickupLocations.map((p) => ({
       value: p.locationId,
-      label: `${format(t.catalog.pickupHere, { name: p.name })} · ${
+      label: `${p.backorder ? `${t.catalog.backorderTag} · ` : ''}${format(t.catalog.pickupHere, { name: p.name })} · ${
         p.ready.when === 'today'
           ? t.catalog.today
           : p.ready.when === 'tomorrow'
@@ -67,15 +67,25 @@ export function FulfilmentPicker({
       }`,
     })),
   ];
+  const onlyBackorder =
+    availability.backorderDays !== null &&
+    [...availability.pickupLocations, ...availability.deliveryOptions].every((o) => o.backorder);
   return (
-    <Chips
-      options={options}
-      value={choiceKey(value)}
-      onChange={(v) =>
-        onChange(
-          v === 'delivery' ? { fulfilment: 'delivery' } : { fulfilment: 'pickup', locationId: v },
-        )
-      }
-    />
+    <>
+      {onlyBackorder ? (
+        <Text className="text-sm text-ink-700" testID="backorder-note">
+          {format(t.catalog.backorderNote, { days: availability.backorderDays! })}
+        </Text>
+      ) : null}
+      <Chips
+        options={options}
+        value={choiceKey(value)}
+        onChange={(v) =>
+          onChange(
+            v === 'delivery' ? { fulfilment: 'delivery' } : { fulfilment: 'pickup', locationId: v },
+          )
+        }
+      />
+    </>
   );
 }

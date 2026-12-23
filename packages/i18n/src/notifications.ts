@@ -126,6 +126,11 @@ export const NOTIFICATION_TEMPLATES: DefaultTemplate[] = [
     sms: 'Gurukulam Store: we received Rs {{amount}} for order {{orderNo}}. Nothing more to pay when you collect it. {{link}}',
   },
   {
+    key: 'shipment.backorder_arrived',
+    subject: 'Your back-ordered items for order {{orderNo}} have arrived',
+    sms: 'Gurukulam Store: the back-ordered items for order {{orderNo}} ({{shipmentNo}}) have arrived. We are packing them now and will tell you when they are on the way or ready. {{link}}',
+  },
+  {
     key: 'cart.reminder',
     subject: 'Your cart is waiting',
     sms: 'Gurukulam Store: you left {{items}} item(s) in your cart. They are still there for you: {{link}} . Reply STOP to opt out.',

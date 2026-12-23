@@ -178,6 +178,7 @@ export function quoteShipments(
     mode: s.mode,
     sellerLocationId: s.locationId,
     placeOfSupplyState: s.mode === 'pickup' ? null : deliveryState,
+    ...(s.backorder ? { noFee: true } : {}),
   }));
 }
 

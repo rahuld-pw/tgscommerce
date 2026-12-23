@@ -82,9 +82,15 @@ export async function planCart(
       fulfilment: i.fulfilment,
       pickupLocationId: i.pickupLocationId,
       available,
-      pickup: new Map(a.pickupLocations.map((p) => [p.locationId, { readyDate: p.ready.date }])),
+      pickup: new Map(
+        a.pickupLocations.map((p) => [
+          p.locationId,
+          { readyDate: p.ready.date, ...(p.backorder ? { backorder: true } : {}) },
+        ]),
+      ),
       unitValuePaise: opts.unitValue(i),
       openBox: i.openBox === true,
+      backorderDays: a.backorderDays,
     };
   });
   const plan = allocate({

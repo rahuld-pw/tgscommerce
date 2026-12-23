@@ -4080,7 +4080,8 @@
             },
             "required": ["when", "date"],
             "additionalProperties": false
-          }
+          },
+          "backorder": { "type": "boolean" }
         },
         "required": [
           "locationId",
@@ -4105,7 +4106,8 @@
           "mode": { "type": "string", "enum": ["own_delivery", "courier"] },
           "etaMinDays": { "type": "integer" },
           "etaMaxDays": { "type": "integer" },
-          "available": { "type": "integer" }
+          "available": { "type": "integer" },
+          "backorder": { "type": "boolean" }
         },
         "required": [
           "locationId",
@@ -4138,6 +4140,7 @@
             "allOf": [{ "$ref": "#/components/schemas/DeliveryOption" }]
           },
           "maxQuantity": { "type": "integer" },
+          "backorderDays": { "nullable": true, "type": "integer" },
           "reason": {
             "type": "string",
             "enum": [
@@ -4156,7 +4159,8 @@
           "pickupLocations",
           "deliveryOptions",
           "bestDelivery",
-          "maxQuantity"
+          "maxQuantity",
+          "backorderDays"
         ],
         "additionalProperties": false
       },
@@ -5038,7 +5042,8 @@
           "etaMaxDays": { "type": "integer" },
           "awaitingTransfer": { "type": "boolean" },
           "openBox": { "type": "boolean" },
-          "readyDate": { "nullable": true, "type": "string" }
+          "readyDate": { "nullable": true, "type": "string" },
+          "backorder": { "type": "boolean" }
         },
         "required": [
           "key",
@@ -5323,6 +5328,7 @@
                   "type": "string",
                   "enum": [
                     "awaiting_transfer",
+                    "awaiting_stock",
                     "confirmed",
                     "packing",
                     "ready_for_pickup",
@@ -5404,6 +5410,7 @@
                   "type": "string",
                   "enum": [
                     "awaiting_transfer",
+                    "awaiting_stock",
                     "confirmed",
                     "packing",
                     "ready_for_pickup",
@@ -5531,6 +5538,7 @@
                   "type": "string",
                   "enum": [
                     "awaiting_transfer",
+                    "awaiting_stock",
                     "confirmed",
                     "packing",
                     "ready_for_pickup",
@@ -5598,6 +5606,7 @@
                         "type": "string",
                         "enum": [
                           "awaiting_transfer",
+                          "awaiting_stock",
                           "confirmed",
                           "packing",
                           "ready_for_pickup",
@@ -5928,6 +5937,7 @@
             "type": "string",
             "enum": [
               "awaiting_transfer",
+              "awaiting_stock",
               "confirmed",
               "packing",
               "ready_for_pickup",
@@ -6006,6 +6016,7 @@
             "type": "string",
             "enum": [
               "awaiting_transfer",
+              "awaiting_stock",
               "confirmed",
               "packing",
               "ready_for_pickup",
@@ -6116,6 +6127,7 @@
             "type": "string",
             "enum": [
               "awaiting_transfer",
+              "awaiting_stock",
               "confirmed",
               "packing",
               "ready_for_pickup",
@@ -6217,6 +6229,7 @@
                   "type": "string",
                   "enum": [
                     "awaiting_transfer",
+                    "awaiting_stock",
                     "confirmed",
                     "packing",
                     "ready_for_pickup",
@@ -6240,6 +6253,7 @@
                   "type": "string",
                   "enum": [
                     "awaiting_transfer",
+                    "awaiting_stock",
                     "confirmed",
                     "packing",
                     "ready_for_pickup",
@@ -6273,6 +6287,7 @@
               "type": "string",
               "enum": [
                 "awaiting_transfer",
+                "awaiting_stock",
                 "confirmed",
                 "packing",
                 "ready_for_pickup",
@@ -6426,6 +6441,7 @@
                   "type": "string",
                   "enum": [
                     "awaiting_transfer",
+                    "awaiting_stock",
                     "confirmed",
                     "packing",
                     "ready_for_pickup",
@@ -6657,6 +6673,7 @@
             "type": "string",
             "enum": [
               "awaiting_transfer",
+              "awaiting_stock",
               "confirmed",
               "packing",
               "ready_for_pickup",

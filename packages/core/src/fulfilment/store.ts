@@ -377,9 +377,14 @@ export async function assignAgent(
         throw forbidden('only staff of this store can assign agents');
       if (s.mode !== 'own_delivery') throw invalid('only own-delivery shipments have an agent');
       if (
-        !['awaiting_transfer', 'confirmed', 'packing', 'delivery_failed', 'rescheduled'].includes(
-          s.status,
-        )
+        ![
+          'awaiting_transfer',
+          'awaiting_stock',
+          'confirmed',
+          'packing',
+          'delivery_failed',
+          'rescheduled',
+        ].includes(s.status)
       )
         throw new DomainError(
           'conflict',

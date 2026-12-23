@@ -4321,6 +4321,7 @@ export type components = {
         when: 'today' | 'tomorrow' | 'later';
         date: string;
       };
+      backorder?: boolean;
     };
     DeliveryOption: {
       locationId: string;
@@ -4333,6 +4334,7 @@ export type components = {
       etaMinDays: number;
       etaMaxDays: number;
       available: number;
+      backorder?: boolean;
     };
     ItemAvailability: {
       skuId: string;
@@ -4342,6 +4344,7 @@ export type components = {
       deliveryOptions: components['schemas']['DeliveryOption'][];
       bestDelivery: components['schemas']['DeliveryOption'] | null;
       maxQuantity: number;
+      backorderDays: number | null;
       /** @enum {string} */
       reason?:
         | 'unknown_pincode'
@@ -4711,6 +4714,7 @@ export type components = {
       awaitingTransfer: boolean;
       openBox: boolean;
       readyDate: string | null;
+      backorder?: boolean;
     };
     PickupStore: {
       locationId: string;
@@ -4827,6 +4831,7 @@ export type components = {
         /** @enum {string} */
         status:
           | 'awaiting_transfer'
+          | 'awaiting_stock'
           | 'confirmed'
           | 'packing'
           | 'ready_for_pickup'
@@ -4871,6 +4876,7 @@ export type components = {
         /** @enum {string} */
         status:
           | 'awaiting_transfer'
+          | 'awaiting_stock'
           | 'confirmed'
           | 'packing'
           | 'ready_for_pickup'
@@ -4937,6 +4943,7 @@ export type components = {
         /** @enum {string} */
         status:
           | 'awaiting_transfer'
+          | 'awaiting_stock'
           | 'confirmed'
           | 'packing'
           | 'ready_for_pickup'
@@ -4978,6 +4985,7 @@ export type components = {
           /** @enum {string} */
           status:
             | 'awaiting_transfer'
+            | 'awaiting_stock'
             | 'confirmed'
             | 'packing'
             | 'ready_for_pickup'
@@ -5098,6 +5106,7 @@ export type components = {
       /** @enum {string} */
       status:
         | 'awaiting_transfer'
+        | 'awaiting_stock'
         | 'confirmed'
         | 'packing'
         | 'ready_for_pickup'
@@ -5142,6 +5151,7 @@ export type components = {
       /** @enum {string} */
       status:
         | 'awaiting_transfer'
+        | 'awaiting_stock'
         | 'confirmed'
         | 'packing'
         | 'ready_for_pickup'
@@ -5199,6 +5209,7 @@ export type components = {
       /** @enum {string} */
       status:
         | 'awaiting_transfer'
+        | 'awaiting_stock'
         | 'confirmed'
         | 'packing'
         | 'ready_for_pickup'
@@ -5256,6 +5267,7 @@ export type components = {
         /** @enum {string|null} */
         from:
           | 'awaiting_transfer'
+          | 'awaiting_stock'
           | 'confirmed'
           | 'packing'
           | 'ready_for_pickup'
@@ -5277,6 +5289,7 @@ export type components = {
         /** @enum {string} */
         to:
           | 'awaiting_transfer'
+          | 'awaiting_stock'
           | 'confirmed'
           | 'packing'
           | 'ready_for_pickup'
@@ -5300,6 +5313,7 @@ export type components = {
       }[];
       next: (
         | 'awaiting_transfer'
+        | 'awaiting_stock'
         | 'confirmed'
         | 'packing'
         | 'ready_for_pickup'
@@ -5370,6 +5384,7 @@ export type components = {
         /** @enum {string|null} */
         mapped:
           | 'awaiting_transfer'
+          | 'awaiting_stock'
           | 'confirmed'
           | 'packing'
           | 'ready_for_pickup'
@@ -5460,6 +5475,7 @@ export type components = {
       /** @enum {string|null} */
       status:
         | 'awaiting_transfer'
+        | 'awaiting_stock'
         | 'confirmed'
         | 'packing'
         | 'ready_for_pickup'

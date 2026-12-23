@@ -1,4 +1,5 @@
 import type { CandidateLocation, ServiceContext } from '../locations/context';
+import { addDaysIst } from '../time';
 import { type PickupReadiness, pickupReadiness } from './pickup';
 
 export interface AvailabilityItem {
@@ -14,7 +15,10 @@ export interface PickupOption {
   name: string;
   schoolName: string | null;
   available: number;
+  /** For a back-order (D-160): the expected date, after the restock lead time. */
   ready: PickupReadiness;
+  /** Not enough stock here now: this option is a back-order (D-160). */
+  backorder?: boolean;
 }
 
 export interface DeliveryOption {
@@ -26,6 +30,8 @@ export interface DeliveryOption {
   etaMinDays: number;
   etaMaxDays: number;
   available: number;
+  /** Not enough stock here now: ETAs include the restock lead time (D-160). */
+  backorder?: boolean;
 }
 
 export type UnavailableReason =
@@ -41,6 +47,8 @@ export interface ItemAvailability {
   bestDelivery: DeliveryOption | null;
   /** Largest quantity any single option could fulfil (for quantity pickers). */
   maxQuantity: number;
+  /** Restock lead time when the SKU can be back-ordered, else null (D-160). */
+  backorderDays: number | null;
   reason?: UnavailableReason;
 }
 
@@ -54,7 +62,13 @@ export interface AvailabilityResult {
 
 /** What the loader provides about one SKU. */
 export type SkuStockInfo =
-  | { kind: 'standard'; active: boolean; stock: ReadonlyMap<string, number> }
+  | {
+      kind: 'standard';
+      active: boolean;
+      stock: ReadonlyMap<string, number>;
+      /** Days to restock when sold out; absent = no back-orders (D-160). */
+      backorderDays?: number;
+    }
   | { kind: 'preassembled_kit'; active: boolean; stock: ReadonlyMap<string, number> }
   | {
       kind: 'virtual_kit';
@@ -108,26 +122,40 @@ export function availableAt(
   return Number.isFinite(units) ? units : 0;
 }
 
-function optionsFor(candidate: CandidateLocation, available: number, qty: number, now: Date) {
+/** Most units one cart line may back-order (quantity pickers). */
+export const BACKORDER_MAX_QTY = 50;
+
+function optionsFor(
+  candidate: CandidateLocation,
+  available: number,
+  qty: number,
+  now: Date,
+  backorderDays: number | null,
+) {
+  const backorder = available < qty;
+  const offered = !backorder || backorderDays !== null;
   const pickup: PickupOption | null =
-    candidate.pickup && available >= qty
+    candidate.pickup && offered
       ? (() => {
-          const ready = pickupReadiness(candidate.pickupHours, now);
-          return ready
-            ? {
-                locationId: candidate.locationId,
-                code: candidate.code,
-                name: candidate.name,
-                schoolName: candidate.schoolName,
-                available,
-                ready,
-              }
-            : null;
+          const base = pickupReadiness(candidate.pickupHours, now);
+          if (!base) return null;
+          const ready: PickupReadiness = backorder
+            ? { when: 'later', date: addDaysIst(base.date, backorderDays!) }
+            : base;
+          return {
+            locationId: candidate.locationId,
+            code: candidate.code,
+            name: candidate.name,
+            schoolName: candidate.schoolName,
+            available,
+            ready,
+            ...(backorder ? { backorder: true } : {}),
+          };
         })()
       : null;
 
   let delivery: DeliveryOption | null = null;
-  if (available >= qty) {
+  if (offered) {
     const mode = candidate.ownDelivery ? 'own_delivery' : candidate.courier ? 'courier' : null;
     const eta = candidate.ownDelivery ?? candidate.courier;
     if (mode && eta) {
@@ -137,9 +165,10 @@ function optionsFor(candidate: CandidateLocation, available: number, qty: number
         name: candidate.name,
         locationType: candidate.type,
         mode,
-        etaMinDays: eta.etaMinDays,
-        etaMaxDays: eta.etaMaxDays,
+        etaMinDays: eta.etaMinDays + (backorder ? backorderDays! : 0),
+        etaMaxDays: eta.etaMaxDays + (backorder ? backorderDays! : 0),
         available,
+        ...(backorder ? { backorder: true } : {}),
       };
     }
   }
@@ -169,6 +198,7 @@ export function computeAvailability(input: ComputeInput): AvailabilityResult {
       deliveryOptions: [],
       bestDelivery: null,
       maxQuantity: 0,
+      backorderDays: null,
       reason,
     });
 
@@ -187,16 +217,20 @@ export function computeAvailability(input: ComputeInput): AvailabilityResult {
     }
     if (context.candidates.length === 0) return empty('not_serviceable');
 
+    const backorderDays = (info.kind === 'standard' && info.backorderDays) || null;
     const pickupLocations: PickupOption[] = [];
     const deliveryOptions: DeliveryOption[] = [];
     let maxQuantity = 0;
     for (const candidate of context.candidates) {
       const available = availableAt(info, candidate.locationId, deselected, input.componentStock);
-      const { pickup, delivery } = optionsFor(candidate, available, quantity, now);
+      const { pickup, delivery } = optionsFor(candidate, available, quantity, now, backorderDays);
       if (pickup) pickupLocations.push(pickup);
       if (delivery) deliveryOptions.push(delivery);
       if (pickup || delivery || candidate.pickup || candidate.ownDelivery || candidate.courier)
-        maxQuantity = Math.max(maxQuantity, available);
+        maxQuantity = Math.max(
+          maxQuantity,
+          backorderDays !== null && (pickup || delivery) ? BACKORDER_MAX_QTY : available,
+        );
     }
     pickupLocations.sort(
       (a, b) => a.ready.date.localeCompare(b.ready.date) || a.code.localeCompare(b.code),
@@ -212,6 +246,7 @@ export function computeAvailability(input: ComputeInput): AvailabilityResult {
       deliveryOptions,
       bestDelivery: deliveryOptions[0] ?? null,
       maxQuantity,
+      backorderDays,
       ...(serviceable ? {} : { reason: 'out_of_stock' as const }),
     };
   });

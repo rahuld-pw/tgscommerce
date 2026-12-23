@@ -57,6 +57,8 @@ export default async function CheckoutPage({ searchParams }: PageProps<'/checkou
     reservationTtlMinutes(db()),
   ]);
   const total = view.quote?.totals.totalPaise ?? 0;
+  // Back-orders are paid online only (D-160).
+  const backorder = view.shipments.some((s) => s.backorder);
   const problem = view.quote?.couponProblem;
   const ready = view.ready && !!view.quote && !problem && (!needsAddress || !!address);
 
@@ -202,9 +204,9 @@ export default async function CheckoutPage({ searchParams }: PageProps<'/checkou
               idempotencyKey={randomUUID().replace(/-/g, '')}
               addressId={address?.id ?? null}
               expectedTotalPaise={total}
-              codAvailable={codEnabled && needsAddress}
+              codAvailable={codEnabled && needsAddress && !backorder}
               payAtStoreAvailable={
-                payAtStore && !needsAddress && total > 0 && total <= payAtStoreMax
+                payAtStore && !needsAddress && !backorder && total > 0 && total <= payAtStoreMax
               }
               labelPayAtStore={format(t.checkout.placeOrderStore, { amount: formatInr(total) })}
               labelPrepaid={format(t.checkout.placeOrder, { amount: formatInr(total) })}

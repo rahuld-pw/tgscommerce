@@ -6,7 +6,7 @@ import type { SkuStockInfo } from './compute';
 
 /** SKU metadata (activity, kit structure): changes rarely; cleared by catalogue admin writes. */
 type SkuMeta =
-  | { kind: 'standard' | 'preassembled_kit'; active: boolean }
+  | { kind: 'standard' | 'preassembled_kit'; active: boolean; backorderDays: number | null }
   | {
       kind: 'virtual_kit';
       active: boolean;
@@ -52,8 +52,10 @@ async function loadMeta(
     id: string;
     active: boolean;
     kit_mode: 'virtual' | 'preassembled' | 'packed' | null;
+    backorder_days: number | null;
   }>(sql`
-    select s.id, (s.active and p.status = 'active') as active, k.stock_mode as kit_mode
+    select s.id, (s.active and p.status = 'active') as active, k.stock_mode as kit_mode,
+           s.backorder_days
     from ${schema.skus} s
     join ${schema.products} p on p.id = s.product_id
     left join ${schema.kits} k on k.sku_id = s.id
@@ -61,6 +63,7 @@ async function loadMeta(
     id: string;
     active: boolean;
     kit_mode: 'virtual' | 'preassembled' | 'packed' | null;
+    backorder_days: number | null;
   }[];
 
   const virtualIds = rows.filter((r) => r.kit_mode === 'virtual').map((r) => r.id);
@@ -105,6 +108,8 @@ async function loadMeta(
       meta = {
         kind: r.kit_mode === 'preassembled' ? 'preassembled_kit' : 'standard',
         active: r.active,
+        // Back-orders only for SKUs with their own stock line (not assembled kits).
+        backorderDays: r.kit_mode === 'preassembled' ? null : (r.backorder_days ?? null),
       };
     }
     metaCache.set(r.id, meta);
@@ -167,7 +172,13 @@ export async function loadSkuStock(
   const skus = new Map<string, SkuStockInfo>();
   for (const [id, m] of meta) {
     if (m.kind === 'virtual_kit') skus.set(id, m);
-    else skus.set(id, { kind: m.kind, active: m.active, stock: stock.get(id) ?? new Map() });
+    else
+      skus.set(id, {
+        kind: m.kind,
+        active: m.active,
+        stock: stock.get(id) ?? new Map(),
+        ...(m.backorderDays ? { backorderDays: m.backorderDays } : {}),
+      });
   }
   const componentStock = new Map<string, ReadonlyMap<string, number>>();
   for (const id of componentIds) componentStock.set(id, stock.get(id) ?? new Map());

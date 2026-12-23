@@ -7,7 +7,7 @@ export function shipmentTone(s: ShipmentStatus): BadgeTone {
   if (['delivery_failed', 'ndr', 'rejected_at_door', 'rto_initiated', 'rto_in_transit'].includes(s))
     return 'warning';
   if (s === 'confirmed') return 'brand';
-  if (['packing', 'awaiting_transfer'].includes(s)) return 'neutral';
+  if (['packing', 'awaiting_transfer', 'awaiting_stock'].includes(s)) return 'neutral';
   return 'info';
 }
 

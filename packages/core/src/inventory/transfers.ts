@@ -13,6 +13,7 @@ import { conflict, forbidden, invalid, notFound } from '../errors';
 import type { AdminContext } from '../admin/tx';
 import { canAtLocation, inventoryTx, type InvTx, type Move, resolveStockLines } from './ledger';
 import { assertLocation } from './stock';
+import { fillBackorders } from '../fulfilment/backorders';
 import { consolidationArrived } from '../fulfilment/consolidation';
 
 type Transfer = typeof schema.stockTransfers.$inferSelect;
@@ -299,6 +300,11 @@ export async function receiveTransfer(ctx: AdminContext, raw: TransferReceiveInp
       for (const i of items) got.set(i.skuId, (got.get(i.skuId) ?? 0) + byItem.get(i.id)!.quantity);
       await consolidationArrived(inv, t, got);
     }
+    // Whatever the hub did not need for the transfer's own order goes to back-orders (D-160).
+    await fillBackorders(inv, {
+      locationIds: [t.toLocationId],
+      skuIds: [...new Set(items.map((i) => i.skuId))],
+    });
     const discrepancies = items
       .map((i) => ({ i, l: byItem.get(i.id)! }))
       .filter(({ i, l }) => l.quantity !== (i.qtyDispatched ?? 0));

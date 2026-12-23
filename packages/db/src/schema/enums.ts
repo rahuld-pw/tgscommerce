@@ -82,6 +82,7 @@ export const paymentMode = pgEnum('payment_mode', ['prepaid', 'cod', 'pay_at_sto
 export const fulfilmentMode = pgEnum('fulfilment_mode', ['pickup', 'own_delivery', 'courier']);
 export const shipmentStatus = pgEnum('shipment_status', [
   'awaiting_transfer',
+  'awaiting_stock',
   'confirmed',
   'packing',
   'ready_for_pickup',

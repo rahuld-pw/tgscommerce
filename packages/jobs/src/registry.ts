@@ -1,5 +1,6 @@
 import {
   linkedChannels,
+  runBackorderFill,
   runCartReminders,
   expirePickups,
   expireReservations,
@@ -164,6 +165,19 @@ export const jobs: JobDefinition[] = [
       const sent = await sendOutbox(db, { ...deps, limit: 100 });
       log.info({ ...res, sent }, 'cart reminders queued');
       return { ...res, sent: sent.sent };
+    },
+  },
+  {
+    name: 'backorder-fill',
+    cron: '10 * * * *',
+    description:
+      'Reserves free stock for back-ordered shipments, oldest first, and confirms those now complete (D-160). Receipts do this at once; this catches stock that came back another way.',
+    async run({ db, now, log, notify }) {
+      const res = await runBackorderFill(db, { now });
+      if (!res.confirmed.length) return { units: res.units, confirmed: 0 };
+      const sent = await sendOutbox(db, { ...notify(), limit: 100 });
+      log.info({ units: res.units, confirmed: res.confirmed.length }, 'back-orders filled');
+      return { units: res.units, confirmed: res.confirmed.length, sent: sent.sent };
     },
   },
 ];

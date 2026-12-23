@@ -199,6 +199,9 @@ export const en = {
     deliveryTomorrow: 'Delivery tomorrow',
     unavailableHere: 'Not available for {pincode}',
     outOfStock: 'Out of stock',
+    backorderTag: 'Back-order',
+    backorderNote:
+      'Sold out here. Order now and pay once: we restock it in about {days} days and send it as soon as it arrives.',
     pickupAt: 'Pick up at {name}',
     pickupReady: 'Ready {when}',
     today: 'today',
@@ -306,6 +309,9 @@ export const en = {
     staffLink: 'Staff login',
   },
   admin: {
+    backorderDays: 'Back-order lead time (days)',
+    backorderDaysHint:
+      'Leave empty to stop selling when sold out. With a number, customers can still order and pay; we send it when new stock arrives.',
     dashboard: 'Dashboard',
     comingSoon: 'This section is built in a later phase.',
     catalog: 'Catalogue',
@@ -457,6 +463,13 @@ export const en = {
     noLocations: 'You are not assigned to any store yet. Ask an admin to add you.',
   },
   inventory: {
+    backorders: 'Waiting for stock (back-orders)',
+    backordersHint:
+      'Customers have paid for these. Stock you receive here goes to them first, oldest order first.',
+    backorderItem: 'Item',
+    backorderUnits: 'Units owed',
+    backorderOrders: 'Orders',
+    backorderSince: '{n} since {date}',
     title: 'Inventory',
     stock: 'Stock',
     receive: 'Receive goods',
@@ -715,6 +728,7 @@ export const en = {
     shipmentPickup: 'Pickup at {name} from {date}',
     shipmentDelivery: '{mode} from {name}: {eta}',
     awaitingTransfer: 'gathered first, then sent',
+    backorder: 'back-order: sent when it arrives, no extra delivery fee',
     storePhone: 'Store phone:',
     coupon: 'Coupon code',
     applyCoupon: 'Apply',
@@ -861,6 +875,7 @@ export const en = {
     },
     shipmentStatus: {
       awaiting_transfer: 'Being gathered',
+      awaiting_stock: 'Waiting for stock',
       confirmed: 'Confirmed',
       packing: 'Being packed',
       ready_for_pickup: 'Ready for pickup',

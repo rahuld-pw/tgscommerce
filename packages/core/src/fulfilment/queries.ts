@@ -41,6 +41,7 @@ export interface FulfilmentRow {
 /** Statuses that still need someone at the store to act. */
 export const OPEN_STATUSES: readonly ShipmentStatus[] = [
   'awaiting_transfer',
+  'awaiting_stock',
   'confirmed',
   'packing',
   'ready_for_pickup',

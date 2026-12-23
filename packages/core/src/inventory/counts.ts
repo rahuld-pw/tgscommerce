@@ -1,3 +1,4 @@
+import { fillBackorders } from '../fulfilment/backorders';
 import { schema, sql, type Tx } from '@gk/db';
 import type { z } from 'zod';
 import {
@@ -154,7 +155,8 @@ export async function submitCount(ctx: AdminContext, countId: string) {
 /** Manager decision on a submitted count. Approval posts the variances as adjustments. */
 export async function decideCount(ctx: AdminContext, raw: z.infer<typeof countDecisionSchema>) {
   const input = countDecisionSchema.parse(raw);
-  return inventoryTx(ctx, async ({ tx, actorId, move, audit }) => {
+  return inventoryTx(ctx, async (inv) => {
+    const { tx, actorId, move, audit } = inv;
     const c = await lockCount(tx, input.countId);
     assertAtLocation(ctx.actor, c.locationId, 'manager');
     expectStatus(c, 'submitted');
@@ -177,6 +179,8 @@ export async function decideCount(ctx: AdminContext, raw: z.infer<typeof countDe
       }));
       await move(moves);
       adjusted = moves.length;
+      const up = moves.filter((m) => (m.onHand ?? 0) > 0).map((m) => m.skuId);
+      if (up.length) await fillBackorders(inv, { locationIds: [c.locationId], skuIds: up });
     }
     const status = input.approve ? 'approved' : 'rejected';
     await tx

@@ -56,9 +56,14 @@ export function ShipmentPanel({
   const canAssign =
     staff &&
     v.mode === 'own_delivery' &&
-    ['awaiting_transfer', 'confirmed', 'packing', 'delivery_failed', 'rescheduled'].includes(
-      v.status,
-    );
+    [
+      'awaiting_transfer',
+      'awaiting_stock',
+      'confirmed',
+      'packing',
+      'delivery_failed',
+      'rescheduled',
+    ].includes(v.status);
   return (
     <div className="space-y-4" data-testid="shipment-panel">
       <div className="flex flex-wrap items-baseline justify-between gap-2">

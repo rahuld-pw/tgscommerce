@@ -134,10 +134,11 @@ type PaymentOptions = {
  */
 export function paymentChoices(
   options: PaymentOptions | null | undefined,
-  cart: { needsAddress: boolean; totalPaise: number },
+  cart: { needsAddress: boolean; totalPaise: number; backorder?: boolean },
 ): PaymentMode[] {
   const out: PaymentMode[] = ['prepaid'];
-  if (!options || cart.totalPaise <= 0) return out;
+  // Back-orders are paid online only (D-160).
+  if (!options || cart.totalPaise <= 0 || cart.backorder) return out;
   if (options.cod.enabled && cart.needsAddress && cart.totalPaise <= options.cod.maxPaise)
     out.push('cod');
   if (

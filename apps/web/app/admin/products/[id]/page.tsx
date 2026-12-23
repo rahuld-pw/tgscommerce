@@ -113,6 +113,13 @@ export default async function EditProductPage({ params }: PageProps<'/admin/prod
                 defaultValue={sku?.weightG ?? 0}
               />
               <Field name="barcode" label="Barcode" defaultValue={sku?.barcode} />
+              <Field
+                name="backorderDays"
+                label={t.admin.backorderDays}
+                hint={t.admin.backorderDaysHint}
+                type="number"
+                defaultValue={sku?.backorderDays ?? ''}
+              />
               <div>
                 <Check name="active" label={t.admin.active} defaultChecked={sku?.active ?? true} />
                 <input type="hidden" name="sort" value={sku?.sort ?? skus.length} />

@@ -135,12 +135,18 @@ export const skus = pgTable(
     barcode: text('barcode'),
     sort: integer('sort').notNull().default(0),
     active: boolean('active').notNull().default(true),
+    /** Days to restock when sold out; null = no back-orders (D-160). Standard SKUs only. */
+    backorderDays: integer('backorder_days'),
     ...timestamps(),
   },
   (t) => [
     index('skus_product_idx').on(t.productId),
     index('skus_barcode_idx').on(t.barcode),
     check('skus_price_le_mrp', sql`${t.pricePaise} >= 0 and ${t.pricePaise} <= ${t.mrpPaise}`),
+    check(
+      'skus_backorder_days',
+      sql`${t.backorderDays} is null or ${t.backorderDays} between 1 and 120`,
+    ),
   ],
 );
 

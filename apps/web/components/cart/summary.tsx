@@ -97,6 +97,11 @@ export function ShipmentList({
                     eta: etaText(s.etaMinDays, s.etaMaxDays),
                   })}
               {s.awaitingTransfer && ` (${t.cart.awaitingTransfer})`}
+              {s.backorder && (
+                <span className="block text-xs text-ink-500" data-testid="shipment-backorder">
+                  {t.cart.backorder}
+                </span>
+              )}
               {s.mode === 'pickup' && stores.get(s.locationId) && (
                 <PickupAddress store={stores.get(s.locationId)!} />
               )}

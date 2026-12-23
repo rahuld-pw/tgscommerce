@@ -52,6 +52,7 @@ export * from './fulfilment/courier';
 export * from './fulfilment/reallocate';
 export * from './fulfilment/queries';
 export * from './fulfilment/payment-links';
+export * from './fulfilment/backorders';
 export * from './reports';
 export * from './reports/audit';
 export * from './reports/dashboard';

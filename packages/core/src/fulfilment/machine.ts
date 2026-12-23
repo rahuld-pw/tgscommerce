@@ -4,6 +4,8 @@
  */
 export type ShipmentStatus =
   | 'awaiting_transfer'
+  /** Back-ordered (D-160): paid, waiting for stock to arrive at its location. */
+  | 'awaiting_stock'
   | 'confirmed'
   | 'packing'
   | 'ready_for_pickup'
@@ -47,10 +49,10 @@ interface Edge {
   by: readonly Who[];
 }
 
-const BEFORE_PACKING = ['awaiting_transfer', 'confirmed'] as const;
+const BEFORE_PACKING = ['awaiting_transfer', 'awaiting_stock', 'confirmed'] as const;
 
 const PICKUP: readonly Edge[] = [
-  { from: ['awaiting_transfer'], to: 'confirmed', by: ['system'] },
+  { from: ['awaiting_transfer', 'awaiting_stock'], to: 'confirmed', by: ['system'] },
   { from: ['confirmed'], to: 'packing', by: ['staff', 'admin'] },
   { from: ['packing'], to: 'ready_for_pickup', by: ['staff', 'admin'] },
   // Handover at the store, only after the pickup code matched (the service checks it).
@@ -61,7 +63,7 @@ const PICKUP: readonly Edge[] = [
 ];
 
 const OWN_DELIVERY: readonly Edge[] = [
-  { from: ['awaiting_transfer'], to: 'confirmed', by: ['system'] },
+  { from: ['awaiting_transfer', 'awaiting_stock'], to: 'confirmed', by: ['system'] },
   { from: ['confirmed'], to: 'packing', by: ['staff', 'admin'] },
   { from: ['packing', 'rescheduled'], to: 'out_for_delivery', by: ['staff', 'agent', 'admin'] },
   // OTP verified by the agent, or the admin fallback (reason + photo).
@@ -74,7 +76,7 @@ const OWN_DELIVERY: readonly Edge[] = [
 ];
 
 const COURIER: readonly Edge[] = [
-  { from: ['awaiting_transfer'], to: 'confirmed', by: ['system'] },
+  { from: ['awaiting_transfer', 'awaiting_stock'], to: 'confirmed', by: ['system'] },
   { from: ['confirmed'], to: 'packing', by: ['staff', 'admin'] },
   { from: ['packing'], to: 'ready_to_ship', by: ['staff', 'admin'] },
   { from: ['ready_to_ship'], to: 'awb_assigned', by: ['staff', 'admin', 'system'] },
@@ -166,7 +168,14 @@ export function deriveOrderStatus(shipments: readonly ShipmentSnapshot[]): Order
   const shipped = live.filter((s) => SHIPPED.has(s.status) || ENDED_BACK.has(s.status));
   if (shipped.length === live.length) return 'shipped';
   if (shipped.length) return 'partially_shipped';
-  if (live.some((s) => s.status !== 'awaiting_transfer' && s.status !== 'confirmed'))
+  if (
+    live.some(
+      (s) =>
+        s.status !== 'awaiting_transfer' &&
+        s.status !== 'awaiting_stock' &&
+        s.status !== 'confirmed',
+    )
+  )
     return 'confirmed';
   return 'placed';
 }

@@ -1,4 +1,24 @@
 import { expect, type Page } from '@playwright/test';
+import { createDb, sql } from '@gk/db';
+
+/**
+ * The whole suite sends more login codes from one address than the per-IP limit (20 an hour)
+ * allows, so clear the test addresses' counter (loopback, and the 198.51.100.x documentation
+ * range the projects send as X-Real-IP) before each customer login. Per-phone limits stay.
+ */
+async function clearLoopbackOtpLimit() {
+  if (!process.env.DATABASE_URL) return;
+  const h = createDb(process.env.DATABASE_URL, { max: 1 });
+  try {
+    await h.db.execute(
+      sql`delete from rate_limits
+           where key in ('otp:ip:127.0.0.1', 'otp:ip:::1', 'otp:ip:::ffff:127.0.0.1')
+              or key like 'otp:ip:198.51.100.%'`,
+    );
+  } finally {
+    await h.close();
+  }
+}
 
 export const PASSWORD = process.env.SEED_STAFF_PASSWORD ?? 'Gurukulam@2026';
 
@@ -36,6 +56,7 @@ export const freshPhone = () => `9${String(Math.floor(Math.random() * 1e9)).padS
 
 /** Phone OTP login with the fake provider; lands on `next`. */
 export async function customerLogin(page: Page, phone: string, next?: string) {
+  await clearLoopbackOtpLimit();
   if (next) await page.goto(`/login?next=${encodeURIComponent(next)}`);
   await page.getByLabel('Mobile number').fill(phone);
   await page.getByRole('button', { name: 'Send OTP' }).click();

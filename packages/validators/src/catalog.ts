@@ -135,6 +135,8 @@ export const skuInputSchema = z
     widthMm: z.number().int().min(0).max(5000).default(0),
     heightMm: z.number().int().min(0).max(5000).default(0),
     barcode: optionalText(64),
+    /** Days to restock when sold out; null = no back-orders (D-160). Left out = unchanged. */
+    backorderDays: z.number().int().min(1).max(120).nullish(),
     sort: z.number().int().default(0),
     active: z.boolean().default(true),
   })

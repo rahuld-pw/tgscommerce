@@ -72,6 +72,7 @@ export default function Checkout() {
   const choices = paymentChoices(r.data?.payments, {
     needsAddress,
     totalPaise: r.data?.cart.quote?.totals.totalPaise ?? 0,
+    backorder: !!r.data?.cart.shipments.some((s) => s.backorder),
   });
   // A cart change (pickup ↔ delivery, total) can take a mode away: fall back to paying online.
   useEffect(() => {

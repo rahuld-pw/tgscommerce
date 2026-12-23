@@ -143,6 +143,8 @@ export interface QuoteShipmentRequest {
   sellerLocationId: string;
   /** Delivery state; for pickup, leave null (the store's own state). */
   placeOfSupplyState: string | null;
+  /** Back-ordered part of a split order: no delivery fee (D-160). */
+  noFee?: boolean;
 }
 
 export interface QuoteCartInput {
@@ -241,6 +243,7 @@ export async function quoteCart(db: Executor, input: QuoteCartInput): Promise<Ca
         mode: s.mode,
         sellerState: seller,
         placeOfSupplyState: s.mode === 'pickup' ? seller : (s.placeOfSupplyState ?? seller),
+        ...(s.noFee ? { noFee: true } : {}),
       };
     });
   }

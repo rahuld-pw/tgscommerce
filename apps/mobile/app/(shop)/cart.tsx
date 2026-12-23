@@ -313,6 +313,11 @@ export default function CartScreen() {
                                   }),
                           })}
                     </Muted>
+                    {s.backorder ? (
+                      <Text className="text-xs text-ink-700" testID="shipment-backorder">
+                        {t.cart.backorder}
+                      </Text>
+                    ) : null}
                     {store ? (
                       <Text className="text-xs text-ink-700" testID="pickup-address">
                         {store.name}, {store.addressLine}, {store.city} {store.pincode}

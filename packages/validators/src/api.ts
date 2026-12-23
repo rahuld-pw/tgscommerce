@@ -32,6 +32,8 @@ export const pickupOptionSchema = z
     schoolName: z.string().nullable(),
     available: z.number().int(),
     ready: z.object({ when: z.enum(['today', 'tomorrow', 'later']), date: z.string() }),
+    /** Not enough here now: a back-order, `ready` is the expected date (D-160). */
+    backorder: z.boolean().optional(),
   })
   .meta({ id: 'PickupOption' });
 
@@ -45,6 +47,8 @@ export const deliveryOptionSchema = z
     etaMinDays: z.number().int(),
     etaMaxDays: z.number().int(),
     available: z.number().int(),
+    /** Not enough here now: a back-order, ETAs include the restock time (D-160). */
+    backorder: z.boolean().optional(),
   })
   .meta({ id: 'DeliveryOption' });
 
@@ -57,6 +61,8 @@ export const itemAvailabilitySchema = z
     deliveryOptions: z.array(deliveryOptionSchema),
     bestDelivery: deliveryOptionSchema.nullable(),
     maxQuantity: z.number().int(),
+    /** Restock lead time when the item can be back-ordered (D-160). */
+    backorderDays: z.number().int().nullable(),
     reason: z
       .enum([
         'unknown_pincode',
@@ -453,6 +459,8 @@ export const planShipmentSchema = z
     awaitingTransfer: z.boolean(),
     openBox: z.boolean(),
     readyDate: z.string().nullable(),
+    /** The back-ordered part: sent when stock arrives, no delivery fee (D-160). */
+    backorder: z.boolean().optional(),
   })
   .meta({ id: 'PlannedShipment' });
 
@@ -578,6 +586,7 @@ export const paymentResultSchema = z
 
 export const shipmentStatusSchema = z.enum([
   'awaiting_transfer',
+  'awaiting_stock',
   'confirmed',
   'packing',
   'ready_for_pickup',

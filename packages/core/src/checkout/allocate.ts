@@ -31,11 +31,16 @@ export interface AllocLine {
   pickupLocationId: string | null;
   /** Units available per location (delivery-capable and pickup locations). */
   available: ReadonlyMap<string, number>;
-  /** Pickup stores currently offering this line, with their ready date (IST YYYY-MM-DD). */
-  pickup: ReadonlyMap<string, { readyDate: string }>;
+  /**
+   * Pickup stores currently offering this line, with their ready date (IST YYYY-MM-DD). A
+   * back-order offer (no stock there) already has the restock lead time in its date.
+   */
+  pickup: ReadonlyMap<string, { readyDate: string; backorder?: boolean }>;
   /** Value of one unit (for choosing a consolidation hub). */
   unitValuePaise: number;
   openBox: boolean;
+  /** Restock lead time when the SKU may be back-ordered, else null (D-160). */
+  backorderDays?: number | null;
 }
 
 export interface AllocInput {
@@ -53,6 +58,8 @@ export interface PlanPart {
   shipmentKey: string;
   /** Where the stock is reserved (≠ shipment location when it travels by transfer first). */
   sourceLocationId: string;
+  /** Back-ordered: nothing reserved now; held when stock arrives at the shipment location. */
+  backorder?: boolean;
 }
 
 export interface PlanTransfer {
@@ -72,6 +79,8 @@ export interface PlanShipment {
   openBox: boolean;
   /** Pickup only: earliest ready date (IST). */
   readyDate: string | null;
+  /** The back-ordered part of the order: waits for stock, no delivery fee (D-160). */
+  backorder?: boolean;
 }
 
 export type AllocProblemCode = 'pickup_unavailable' | 'not_deliverable' | 'out_of_stock';
@@ -103,6 +112,13 @@ export function compareLoc(a: DeliveryLocation, b: DeliveryLocation): number {
     TYPE_RANK[a.locationType] - TYPE_RANK[b.locationType] ||
     a.code.localeCompare(b.code)
   );
+}
+
+/** IST calendar date plus whole days (YYYY-MM-DD in, YYYY-MM-DD out). Pure. */
+function addDaysIso(date: string, days: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
 }
 
 const tie = (a: DeliveryLocation, b: DeliveryLocation) =>
@@ -165,7 +181,8 @@ export function allocate(input: AllocInput): AllocationPlan {
     const loc = line.pickupLocationId;
     const offer = loc ? line.pickup.get(loc) : undefined;
     const free = loc ? ledger.free(line, loc) : 0;
-    if (!loc || !offer || free < line.quantity) {
+    const days = line.backorderDays ?? null;
+    if (!loc || !offer || (free < line.quantity && days === null)) {
       problems.push({
         lineId: line.lineId,
         code: 'pickup_unavailable',
@@ -173,7 +190,40 @@ export function allocate(input: AllocInput): AllocationPlan {
       });
       continue;
     }
-    ledger.take(line, loc, line.quantity);
+    const now = Math.min(free, line.quantity);
+    if (now < line.quantity) {
+      // Collect what is on the shelf now; the rest waits for stock at the same store (D-160).
+      // A back-order offer already carries the expected date; otherwise add the lead time.
+      const readyDate = offer.backorder ? offer.readyDate : addDaysIso(offer.readyDate, days!);
+      const key = `pickup:${loc}:backorder`;
+      const s = shipments.get(key);
+      if (s) {
+        if (readyDate > (s.readyDate ?? '')) s.readyDate = readyDate;
+      } else {
+        shipments.set(key, {
+          key,
+          mode: 'pickup',
+          locationId: loc,
+          locationName: '',
+          etaMinDays: 0,
+          etaMaxDays: 0,
+          awaitingTransfer: false,
+          openBox: false,
+          readyDate,
+          backorder: true,
+        });
+      }
+      parts.push({
+        lineId: line.lineId,
+        skuId: line.skuId,
+        quantity: line.quantity - now,
+        shipmentKey: key,
+        sourceLocationId: loc,
+        backorder: true,
+      });
+      if (now === 0) continue;
+    }
+    ledger.take(line, loc, now);
     const key = `pickup:${loc}`;
     const s = shipments.get(key);
     if (s) {
@@ -194,7 +244,7 @@ export function allocate(input: AllocInput): AllocationPlan {
     parts.push({
       lineId: line.lineId,
       skuId: line.skuId,
-      quantity: line.quantity,
+      quantity: now,
       shipmentKey: key,
       sourceLocationId: loc,
     });
@@ -208,16 +258,52 @@ export function allocate(input: AllocInput): AllocationPlan {
   }
 
   if (input.shipTogether && delivery.length) {
-    if (!together(delivery)) separate(delivery);
+    // Lines short everywhere but back-orderable are split off; the rest ships together.
+    const totalFree = (l: AllocLine) =>
+      [...l.available.keys()].reduce((n, id) => n + ledger.free(l, id), 0);
+    const short = delivery.filter(
+      (l) => (l.backorderDays ?? null) !== null && totalFree(l) < l.quantity,
+    );
+    const rest = delivery.filter((l) => !short.includes(l));
+    if (rest.length && !together(rest)) separate(rest);
+    separate(short);
   } else {
     separate(delivery);
   }
   return finish();
 
+  function backorderShipment(loc: DeliveryLocation, days: number, openBox: boolean) {
+    const key = `${loc.mode}:${loc.locationId}:backorder`;
+    let s = shipments.get(key);
+    if (!s) {
+      s = {
+        key,
+        mode: loc.mode,
+        locationId: loc.locationId,
+        locationName: loc.name,
+        etaMinDays: loc.etaMinDays + days,
+        etaMaxDays: loc.etaMaxDays + days,
+        awaitingTransfer: false,
+        openBox: false,
+        readyDate: null,
+        backorder: true,
+      };
+      shipments.set(key, s);
+    } else {
+      s.etaMinDays = Math.max(s.etaMinDays, loc.etaMinDays + days);
+      s.etaMaxDays = Math.max(s.etaMaxDays, loc.etaMaxDays + days);
+    }
+    if (openBox && loc.mode === 'own_delivery') s.openBox = true;
+    return s;
+  }
+
   function finish(): AllocationPlan {
     return {
       shipTogether: input.shipTogether,
-      shipments: [...shipments.values()],
+      // What can go now first; back-orders last (they get the later shipment numbers).
+      shipments: [...shipments.values()].sort(
+        (a, b) => Number(a.backorder ?? false) - Number(b.backorder ?? false),
+      ),
       parts,
       transfers,
       problems,
@@ -259,11 +345,27 @@ export function allocate(input: AllocInput): AllocationPlan {
       }
       // No single location has it all: split, best locations first.
       const total = locs.reduce((n, loc) => n + ledger.free(line, loc.locationId), 0);
-      if (total < line.quantity) {
+      const days = line.backorderDays ?? null;
+      if (total < line.quantity && days === null) {
         problems.push({ lineId: line.lineId, code: 'out_of_stock', maxQuantity: total });
         continue;
       }
-      let left = line.quantity;
+      if (total < line.quantity) {
+        // Back-order the shortfall where restocking is usual: a central warehouse that
+        // delivers here, else the best location (D-160).
+        const hub = locs.find((l) => l.locationType === 'central_warehouse') ?? locs[0]!;
+        const s = backorderShipment(hub, days!, line.openBox);
+        parts.push({
+          lineId: line.lineId,
+          skuId: line.skuId,
+          quantity: line.quantity - total,
+          shipmentKey: s.key,
+          sourceLocationId: hub.locationId,
+          backorder: true,
+        });
+        if (total === 0) continue;
+      }
+      let left = Math.min(total, line.quantity);
       for (const loc of locs) {
         const take = Math.min(left, ledger.free(line, loc.locationId));
         if (take <= 0) continue;

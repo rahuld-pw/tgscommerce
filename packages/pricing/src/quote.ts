@@ -43,6 +43,8 @@ export interface Supply {
 export interface QuoteShipmentInput extends Supply {
   key: string;
   mode: ServiceMode;
+  /** No delivery fee: the back-ordered part of an order the shop chose to split (D-160). */
+  noFee?: boolean;
 }
 
 export interface QuoteInput {
@@ -275,7 +277,9 @@ function build(
       merchandisePaise += lines[i]!.netPaise;
       gstRateBp = Math.max(gstRateBp, l.gstRateBp);
     });
-    const fee = shippingFee(input.shippingRules ?? [], s.mode, weightG, merchandisePaise);
+    const fee = s.noFee
+      ? { ruleId: null, feePaise: 0, freeByThreshold: false, freeAbovePaise: null }
+      : shippingFee(input.shippingRules ?? [], s.mode, weightG, merchandisePaise);
     const shippingDiscountPaise = freeShipping ? fee.feePaise : 0;
     const chargedPaise = fee.feePaise - shippingDiscountPaise;
     return {
