@@ -63,7 +63,25 @@ export interface PaymentProvider {
   /** Parse a verified webhook. `eventIdHeader` is the provider's event id header, if any. */
   parseWebhook(rawBody: string, eventIdHeader: string | null): PaymentEvent;
   refund(input: RefundInput): Promise<ProviderRefund>;
+  /** Makes one harmless authenticated call; throws `PaymentProviderError` if the keys are rejected. */
+  checkKeys?(): Promise<void>;
 }
+
+/** `test` or `live` from a Razorpay key id (rzp_test_… / rzp_live_…), else null. */
+export function razorpayMode(keyId: string | null | undefined): 'test' | 'live' | null {
+  const m = /^rzp_(test|live)_[A-Za-z0-9]+$/.exec(keyId?.trim() ?? '');
+  return m ? (m[1] as 'test' | 'live') : null;
+}
+
+/** Events the Razorpay webhook must send (the dashboard's checkboxes). */
+export const RAZORPAY_WEBHOOK_EVENTS = [
+  'payment.authorized',
+  'payment.captured',
+  'payment.failed',
+  'order.paid',
+  'refund.processed',
+  'refund.failed',
+] as const;
 
 export class PaymentProviderError extends Error {
   constructor(

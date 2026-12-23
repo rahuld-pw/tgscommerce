@@ -21,12 +21,12 @@ export function FulfilmentSwitch({ view }: { view: CartView }) {
   ) => (
     <form
       action={switchFulfilmentAction}
-      className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm ${tone}`}
+      className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 text-sm shadow-sm ${tone}`}
       data-testid={`switch-${to}`}
     >
       <input type="hidden" name="to" value={to} />
       <div>
-        <p className="font-semibold">{title}</p>
+        <p className="font-semibold text-ink-900">{title}</p>
         <p className="text-ink-700">{detail}</p>
       </div>
       <button
@@ -50,7 +50,7 @@ export function FulfilmentSwitch({ view }: { view: CartView }) {
               })
             : format(t.cart.switch.pickupFree, { n: toPickup.lines }),
           t.cart.switch.pickupButton,
-          'border-brand-300 bg-brand-50',
+          'border-brand-300 bg-gradient-to-br from-brand-50 to-white',
         )}
       {toDelivery &&
         option(

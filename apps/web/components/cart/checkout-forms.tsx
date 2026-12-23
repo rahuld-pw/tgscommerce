@@ -8,6 +8,7 @@ import {
   saveAddressAction,
   startCheckoutAction,
 } from '@/app/actions/cart';
+import { WalletIcon } from '@/components/icons';
 import { t } from '@/lib/i18n';
 
 export function PlaceOrderForm({
@@ -39,7 +40,7 @@ export function PlaceOrderForm({
   const [mode, setMode] = useState<'prepaid' | 'cod' | 'pay_at_store'>('prepaid');
   const option = (value: typeof mode, label: string, hint?: string) => (
     <label
-      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${
+      className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3 transition ${
         mode === value
           ? 'border-brand-600 bg-brand-50/70 ring-1 ring-brand-600'
           : 'border-ink-300 hover:border-brand-300'
@@ -65,7 +66,10 @@ export function PlaceOrderForm({
       <input type="hidden" name="addressId" value={addressId ?? ''} />
       <input type="hidden" name="expectedTotalPaise" value={expectedTotalPaise} />
       <fieldset className="space-y-2 text-sm">
-        <legend className="mb-1 font-semibold">{t.checkout.payment}</legend>
+        <legend className="mb-1 flex items-center gap-1.5 font-semibold text-ink-900">
+          <WalletIcon className="size-4 text-brand-600" />
+          {t.checkout.payment}
+        </legend>
         {option('prepaid', t.checkout.payOnline)}
         {codAvailable && option('cod', t.checkout.cod)}
         {payAtStoreAvailable &&
@@ -84,7 +88,7 @@ export function PlaceOrderForm({
       <Button
         type="submit"
         size="lg"
-        className="w-full"
+        className="h-12 w-full rounded-full shadow-sm"
         disabled={disabled || pending}
         data-testid="place-order"
       >
@@ -141,7 +145,11 @@ export function AddressForm({
   const field = (name: string, label: string, props: Record<string, unknown> = {}) => (
     <label className="block text-sm">
       <span className="mb-1 block font-medium">{label}</span>
-      <input name={name} className="h-10 w-full rounded-md border border-ink-300 px-2" {...props} />
+      <input
+        name={name}
+        className="h-11 w-full rounded-xl border border-ink-300/80 bg-white px-3 focus:border-brand-500"
+        {...props}
+      />
     </label>
   );
   return (
@@ -172,7 +180,7 @@ export function AddressForm({
         <select
           name="state"
           defaultValue={defaults.state ?? 'Karnataka'}
-          className="h-10 w-full rounded-md border border-ink-300 px-2"
+          className="h-11 w-full rounded-xl border border-ink-300/80 bg-white px-3"
         >
           {STATES.map((s) => (
             <option key={s}>{s}</option>

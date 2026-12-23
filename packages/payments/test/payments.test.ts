@@ -6,6 +6,7 @@ import {
   fakeCheckoutSignature,
   fakeSign,
   parseRazorpayEvent,
+  razorpayMode,
 } from '../src';
 
 const hmac = (k: string, d: string) => createHmac('sha256', k).update(d).digest('hex');
@@ -100,5 +101,51 @@ describe('fake adapter', () => {
     const body = '{"event":"payment.failed"}';
     expect(p.verifyWebhook(body, fakeSign('s3cret', body))).toBe(true);
     expect(p.verifyWebhook(body, fakeSign('other', body))).toBe(false);
+  });
+});
+
+describe('razorpay key check and mode (D-152)', () => {
+  const cfg = { keyId: 'rzp_test_abc123', keySecret: 's3cret', webhookSecret: 'wh' };
+
+  it('reads the mode from the key id', () => {
+    expect(razorpayMode('rzp_test_abc123')).toBe('test');
+    expect(razorpayMode(' rzp_live_XYZ9 ')).toBe('live');
+    expect(razorpayMode('abc')).toBeNull();
+    expect(razorpayMode(undefined)).toBeNull();
+  });
+
+  it('checkKeys makes one authenticated GET and passes on 200', async () => {
+    const calls: { url: string; init?: RequestInit }[] = [];
+    const p = createRazorpayProvider({
+      ...cfg,
+      fetch: (async (url: string, init?: RequestInit) => {
+        calls.push({ url, init });
+        return new Response('{"items":[]}', { status: 200 });
+      }) as typeof fetch,
+    });
+    await p.checkKeys!();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toBe('https://api.razorpay.com/v1/orders?count=1');
+    expect(calls[0]!.init?.method ?? 'GET').toBe('GET');
+    const auth = (calls[0]!.init?.headers as Record<string, string>).authorization;
+    expect(auth).toBe('Basic ' + Buffer.from('rzp_test_abc123:s3cret').toString('base64'));
+  });
+
+  it('checkKeys throws the provider message on 401', async () => {
+    const p = createRazorpayProvider({
+      ...cfg,
+      fetch: (async () =>
+        new Response(
+          JSON.stringify({
+            error: { code: 'BAD_REQUEST_ERROR', description: 'Authentication failed' },
+          }),
+          { status: 401 },
+        )) as unknown as typeof fetch,
+    });
+    await expect(p.checkKeys!()).rejects.toThrow('Authentication failed');
+  });
+
+  it('the fake provider has no key check', () => {
+    expect(createFakeProvider({ secret: 'x' }).checkKeys).toBeUndefined();
   });
 });

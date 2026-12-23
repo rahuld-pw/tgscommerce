@@ -666,6 +666,15 @@ export const en = {
     },
   },
   cart: {
+    decrease: 'One less',
+    increase: 'One more',
+    couponPlaceholder: 'Have a code?',
+    steps: { cart: 'Cart', details: 'Details', pay: 'Pay' },
+    stepsLabel: 'Checkout steps',
+    itemCount: { one: '1 item', other: '{n} items' },
+    secure: 'Secure payment · GST invoice with every order',
+    howItArrives: 'How it reaches you',
+    emptyHint: 'Browse books, uniforms and kits for your school and class.',
     switch: {
       pickupTitle: 'Collect from your city store',
       pickupSaves:
@@ -750,6 +759,9 @@ export const en = {
   },
   checkout: {
     title: 'Checkout',
+    itemsTitle: 'Your items',
+    change: 'Change',
+    selected: 'Selected',
     address: 'Delivery address',
     addAddress: 'Add a new address',
     noAddress: 'Add an address to deliver to.',
@@ -1511,6 +1523,25 @@ export const en = {
     updated: 'Last changed {date}',
     saved: 'Saved. It takes effect within a minute.',
     testEmail: 'Send a test email to me',
+    testRazorpay: 'Test the Razorpay keys',
+    razorpayOff: 'Turn on and save the Razorpay keys first.',
+    razorpayFailed: 'Razorpay did not accept the keys: {error}',
+    razorpayOkTest: 'The keys work. Test mode: no real money moves.',
+    razorpayOkLive: 'The keys work. Live mode: customers are charged for real.',
+    modeTest: 'Test mode',
+    modeLive: 'Live mode',
+    webhookTitle: 'Razorpay webhook',
+    webhookUrl: 'Webhook URL',
+    webhookEvents: 'Active events to tick',
+    webhookSteps:
+      'Razorpay dashboard → Account & Settings → Webhooks → Add new webhook. Paste the URL, choose a webhook secret, tick the events below, then enter the same secret here.',
+    liveNotHttps: 'Live keys need the shop on https. This address is not.',
+    badField: {
+      RAZORPAY_KEY_ID:
+        'The key id starts with rzp_test_ or rzp_live_ (Razorpay dashboard → Account & Settings → API keys).',
+      RAZORPAY_KEY_SECRET:
+        'That looks like a key id. The key secret is the other value Razorpay shows when the key is made.',
+    },
     testSubject: 'Gurukulam Store: test email',
     testBody: 'Email sending works. Login codes and order emails will come from this address.',
     testSent: 'Test email sent to {email}.',

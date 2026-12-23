@@ -5,7 +5,16 @@ import { AdminForm } from '@/components/admin/admin-form';
 import { format, t } from '@/lib/i18n';
 import { pageAdmin } from '@/server/admin-page';
 import { env } from '@/server/env';
-import { saveIntegrationAction, testEmailAction } from '../integrations-actions';
+import { RAZORPAY_WEBHOOK_EVENTS, razorpayMode } from '@gk/payments';
+import {
+  saveIntegrationAction,
+  testEmailAction,
+  testRazorpayAction,
+} from '../integrations-actions';
+
+type Listed = Awaited<ReturnType<typeof listIntegrations>>[number];
+const rzpMode = (x: Listed) =>
+  razorpayMode(x.fields.find((f) => f.key === 'RAZORPAY_KEY_ID')?.value ?? null);
 
 const input = 'w-full rounded-md border border-ink-300 px-3 py-1.5';
 const GROUPS = ['messages', 'payments', 'couriers', 'location'] as const;
@@ -37,11 +46,19 @@ export default async function IntegrationsPage() {
                   className="space-y-3 rounded-md border border-ink-300 p-4 text-sm"
                   data-testid={`integration-${x.id}`}
                 >
-                  <p className="flex items-center gap-2 font-medium">
+                  <p className="flex flex-wrap items-center gap-2 font-medium">
                     {ti.names[x.id]}
                     <Badge tone={x.enabled ? 'success' : 'neutral'}>
                       {x.enabled ? ti.on : ti.off}
                     </Badge>
+                    {x.id === 'razorpay' && rzpMode(x) && (
+                      <Badge
+                        tone={rzpMode(x) === 'live' ? 'warning' : 'info'}
+                        data-testid="razorpay-mode"
+                      >
+                        {rzpMode(x) === 'live' ? ti.modeLive : ti.modeTest}
+                      </Badge>
+                    )}
                   </p>
                   <p className="text-ink-700">{ti.help[x.id].replaceAll('{url}', appUrl)}</p>
                   {x.updatedAt && (
@@ -83,6 +100,41 @@ export default async function IntegrationsPage() {
                       {ti.enabled}
                     </label>
                   </AdminForm>
+                  {x.id === 'razorpay' && (
+                    <>
+                      {rzpMode(x) === 'live' && !appUrl.startsWith('https://') && (
+                        <p className="rounded-md bg-danger/10 px-3 py-2 text-danger">
+                          {ti.liveNotHttps}
+                        </p>
+                      )}
+                      <div
+                        className="space-y-2 rounded-md bg-ink-100 p-3"
+                        data-testid="razorpay-webhook"
+                      >
+                        <p className="font-medium">{ti.webhookTitle}</p>
+                        <p className="text-ink-700">{ti.webhookSteps}</p>
+                        <p className="text-xs font-semibold text-ink-500">{ti.webhookUrl}</p>
+                        <code className="block rounded bg-white px-2 py-1.5 text-xs break-all select-all">
+                          {appUrl}/api/v1/webhooks/razorpay
+                        </code>
+                        <p className="text-xs font-semibold text-ink-500">{ti.webhookEvents}</p>
+                        <ul className="flex flex-wrap gap-1.5">
+                          {RAZORPAY_WEBHOOK_EVENTS.map((ev) => (
+                            <li key={ev}>
+                              <code className="rounded bg-white px-2 py-0.5 text-xs">{ev}</code>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      <AdminForm
+                        action={testRazorpayAction}
+                        submitLabel={ti.testRazorpay}
+                        variant="secondary"
+                      >
+                        {null}
+                      </AdminForm>
+                    </>
+                  )}
                   {x.id === 'smtp' && (
                     <AdminForm
                       action={testEmailAction}

@@ -47,6 +47,24 @@ export function createRazorpayProvider(cfg: RazorpayConfig): PaymentProvider {
   return {
     name: 'razorpay',
     publicKey: cfg.keyId,
+    async checkKeys() {
+      const res = await doFetch(`${base}/orders?count=1`, {
+        headers: { authorization: auth },
+        signal: AbortSignal.timeout(cfg.timeoutMs ?? 10_000),
+      }).catch((e: unknown) => {
+        throw new PaymentProviderError(`could not reach Razorpay: ${(e as Error).message}`);
+      });
+      if (!res.ok) {
+        const json = (await res.json().catch(() => ({}))) as {
+          error?: { code?: string; description?: string };
+        };
+        throw new PaymentProviderError(
+          json.error?.description ?? `razorpay rejected the keys (${res.status})`,
+          res.status,
+          json.error?.code,
+        );
+      }
+    },
     async createOrder(input: CreateOrderInput): Promise<ProviderOrder> {
       if (!Number.isInteger(input.amountPaise) || input.amountPaise < 100)
         throw new PaymentProviderError('amount must be at least ₹1');

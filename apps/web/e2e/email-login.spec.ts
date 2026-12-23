@@ -67,6 +67,27 @@ test('super admins manage integrations; secrets are never sent back', async ({ p
   await rzp.getByLabel('Turn on').check();
   await rzp.getByRole('button', { name: 'Save' }).click();
   await expect(rzp.getByText(/missing RAZORPAY_KEY_SECRET/)).toBeVisible();
+
+  // Razorpay setup help (D-152): webhook URL and events, key format, mode badge, key test.
+  await expect(rzp.getByTestId('razorpay-webhook')).toContainText('/api/v1/webhooks/razorpay');
+  await expect(rzp.getByTestId('razorpay-webhook')).toContainText('payment.captured');
+  await rzp.getByLabel('Turn on').uncheck();
+  await rzp.getByLabel('Key id').fill('not-a-key');
+  await rzp.getByRole('button', { name: 'Save' }).click();
+  await expect(rzp.getByText(/starts with rzp_test_ or rzp_live_/)).toBeVisible();
+  await rzp.getByLabel('Key id').fill('rzp_test_e2e');
+  await rzp.getByRole('button', { name: 'Save' }).click();
+  await expect(rzp.getByText('Saved. It takes effect within a minute.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId('razorpay-mode')).toHaveText('Test mode');
+  // Still off, so the shop uses the fake provider and the test says so.
+  await page
+    .getByTestId('integration-razorpay')
+    .getByRole('button', { name: 'Test the Razorpay keys' })
+    .click();
+  await expect(
+    page.getByTestId('integration-razorpay').getByText('Turn on and save the Razorpay keys first.'),
+  ).toBeVisible();
 });
 
 test('central admins do not see integrations', async ({ page }) => {

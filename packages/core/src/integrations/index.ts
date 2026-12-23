@@ -25,6 +25,8 @@ export interface IntegrationDef {
   fields: IntegrationField[];
   /** Env variables this integration supplies when enabled. */
   toEnv(values: Record<string, string>): Record<string, string>;
+  /** Format checks on save; returns the bad field keys (D-152). */
+  check?(values: Record<string, string>): string[];
 }
 
 export type IntegrationId =
@@ -117,6 +119,15 @@ export const INTEGRATIONS: readonly IntegrationDef[] = [
       RAZORPAY_KEY_SECRET: v.RAZORPAY_KEY_SECRET!,
       RAZORPAY_WEBHOOK_SECRET: v.RAZORPAY_WEBHOOK_SECRET!,
     }),
+    // Pasting the secret into the key id box is the usual mistake.
+    check: (v) => [
+      ...(v.RAZORPAY_KEY_ID && !/^rzp_(test|live)_[A-Za-z0-9]+$/.test(v.RAZORPAY_KEY_ID)
+        ? ['RAZORPAY_KEY_ID']
+        : []),
+      ...(v.RAZORPAY_KEY_SECRET && /^rzp_/.test(v.RAZORPAY_KEY_SECRET)
+        ? ['RAZORPAY_KEY_SECRET']
+        : []),
+    ],
   },
   {
     id: 'shiprocket',
@@ -341,6 +352,8 @@ export async function saveIntegration(
     const missing = missingRequired(def, next);
     if (missing.length) throw invalid(`missing ${missing.join(', ')}`, { missing });
   }
+  const bad = def.check?.(next) ?? [];
+  if (bad.length) throw invalid(`check ${bad.join(', ')}`, { bad });
   await ctx.db.transaction(async (tx) => {
     await tx
       .insert(schema.integrationSettings)

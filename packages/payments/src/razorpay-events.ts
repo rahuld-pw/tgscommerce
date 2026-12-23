@@ -1,14 +1,7 @@
 import { sha256Hex } from './hmac';
-import type { PaymentEvent, PaymentEventType } from './types';
+import { type PaymentEvent, type PaymentEventType, RAZORPAY_WEBHOOK_EVENTS } from './types';
 
-const KNOWN: ReadonlySet<string> = new Set([
-  'payment.authorized',
-  'payment.captured',
-  'payment.failed',
-  'order.paid',
-  'refund.processed',
-  'refund.failed',
-]);
+const KNOWN: ReadonlySet<string> = new Set(RAZORPAY_WEBHOOK_EVENTS);
 
 interface RazorpayEntity {
   id?: string;

@@ -1,5 +1,6 @@
 import type { CartQuote, PickupStore, PlanShipment } from '@gk/core';
 import { etaText, formatInr, shortDate } from '@/lib/catalog-format';
+import { SparkIcon, StoreIcon, TruckIcon } from '@/components/icons';
 import { format, t } from '@/lib/i18n';
 
 export function PriceSummary({ quote }: { quote: CartQuote }) {
@@ -7,11 +8,13 @@ export function PriceSummary({ quote }: { quote: CartQuote }) {
   const row = (label: string, value: string, testId?: string, tone = '') => (
     <div className={`flex justify-between ${tone}`}>
       <dt>{label}</dt>
-      <dd data-testid={testId}>{value}</dd>
+      <dd className="tabular-nums" data-testid={testId}>
+        {value}
+      </dd>
     </div>
   );
   return (
-    <dl className="space-y-1 text-sm">
+    <dl className="space-y-2 text-sm">
       {x.mrpPaise > x.subtotalPaise &&
         row(t.cart.mrp, formatInr(x.mrpPaise), undefined, 'text-ink-500')}
       {row(t.cart.itemsTotal, formatInr(x.subtotalPaise))}
@@ -29,12 +32,15 @@ export function PriceSummary({ quote }: { quote: CartQuote }) {
         x.shippingPaise === 0 ? t.cart.free : formatInr(x.shippingPaise),
         'sum-shipping',
       )}
-      <div className="flex justify-between border-t border-ink-300 pt-2 text-base font-semibold">
-        <dt>{t.cart.total}</dt>
-        <dd data-testid="sum-total">{formatInr(x.totalPaise)}</dd>
+      <div className="flex items-baseline justify-between border-t border-dashed border-ink-300 pt-3">
+        <dt className="font-semibold text-ink-900">{t.cart.total}</dt>
+        <dd className="font-display text-2xl font-extrabold tabular-nums" data-testid="sum-total">
+          {formatInr(x.totalPaise)}
+        </dd>
       </div>
       {x.savingsPaise > 0 && (
-        <p className="text-success">
+        <p className="flex items-center gap-1.5 rounded-xl bg-success/10 px-3 py-2 font-semibold text-success">
+          <SparkIcon className="size-4" />
           {format(t.cart.savings, { amount: formatInr(x.savingsPaise) })}
         </p>
       )}
@@ -60,29 +66,41 @@ export function ShipmentList({
   const stores = new Map(pickupStores.map((p) => [p.locationId, p]));
   if (!shipments.length) return null;
   return (
-    <section className="space-y-1 text-sm" data-testid="shipments">
-      <h2 className="font-semibold">
+    <section
+      className="space-y-2 rounded-2xl bg-white p-4 text-sm shadow-card ring-1 ring-ink-300/60"
+      data-testid="shipments"
+    >
+      <h2 className="font-semibold text-ink-900">
         {shipments.length === 1
           ? t.cart.oneShipment
           : format(t.cart.shipments, { n: shipments.length })}
       </h2>
-      <ul className="list-disc space-y-0.5 pl-5 text-ink-700">
+      <ul className="space-y-2 text-ink-700">
         {shipments.map((s) => (
-          <li key={s.key}>
-            {s.mode === 'pickup'
-              ? format(t.cart.shipmentPickup, {
-                  name: s.locationName,
-                  date: shortDate(s.readyDate ?? ''),
-                })
-              : format(t.cart.shipmentDelivery, {
-                  mode: modeText(s.mode),
-                  name: s.locationName,
-                  eta: etaText(s.etaMinDays, s.etaMaxDays),
-                })}
-            {s.awaitingTransfer && ` (${t.cart.awaitingTransfer})`}
-            {s.mode === 'pickup' && stores.get(s.locationId) && (
-              <PickupAddress store={stores.get(s.locationId)!} />
-            )}
+          <li key={s.key} className="flex items-start gap-3">
+            <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-100 to-accent-100 text-brand-700">
+              {s.mode === 'pickup' ? (
+                <StoreIcon className="size-4" />
+              ) : (
+                <TruckIcon className="size-4" />
+              )}
+            </span>
+            <span className="min-w-0 flex-1">
+              {s.mode === 'pickup'
+                ? format(t.cart.shipmentPickup, {
+                    name: s.locationName,
+                    date: shortDate(s.readyDate ?? ''),
+                  })
+                : format(t.cart.shipmentDelivery, {
+                    mode: modeText(s.mode),
+                    name: s.locationName,
+                    eta: etaText(s.etaMinDays, s.etaMaxDays),
+                  })}
+              {s.awaitingTransfer && ` (${t.cart.awaitingTransfer})`}
+              {s.mode === 'pickup' && stores.get(s.locationId) && (
+                <PickupAddress store={stores.get(s.locationId)!} />
+              )}
+            </span>
           </li>
         ))}
       </ul>
