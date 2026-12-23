@@ -268,6 +268,7 @@ export const en = {
     otpSent: 'OTP sent to {phone}',
     invalidOtp: 'That OTP is incorrect or expired',
     invalidPhone: 'Enter a valid 10-digit mobile number',
+    phoneLoginOff: 'Mobile number login is not available yet. Log in with your email instead.',
     invalidCredentials: 'Incorrect email or password',
     tooManyAttempts: 'Too many attempts. Try again in a few minutes.',
     forbidden: 'You do not have access to this page',
@@ -1754,6 +1755,9 @@ export const en = {
     back: 'All gift cards and credit notes',
   },
   integrations: {
+    phoneLoginOff:
+      'Mobile number login is off: customers log in with email until SMS is linked here. It turns on by itself once MSG91 is saved.',
+    phoneLoginOn: 'Mobile number login is on: login codes go out by SMS.',
     title: 'Integrations',
     intro:
       'Keys for email, SMS, payments and couriers. Saved keys are encrypted, never shown again, and take effect within a minute without a redeploy.',

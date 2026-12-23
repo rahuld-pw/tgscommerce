@@ -53,3 +53,4 @@ export function createAuthProvider(
   }
   return createFakeAuthProvider({ db, pepper: env.CODE_PEPPER, fixedOtp: env.FAKE_OTP_CODE });
 }
+export * from './login-methods';

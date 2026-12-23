@@ -6,7 +6,8 @@ import { type AdminContext, integrationEnv, sendOutbox } from '@gk/core';
 import { logger } from '@gk/logger';
 import { createGeoProvider, type GeoProvider } from '@gk/geo';
 import type { SessionUser } from '@gk/auth';
-import { createNotifier, type Notifier, webPushEnabled } from '@gk/notifications';
+import { createNotifier, linkedChannels, type Notifier, webPushEnabled } from '@gk/notifications';
+import { type CustomerLogin, customerLoginMethods } from '@gk/auth/login-methods';
 import { createPayments, type PaymentProvider } from '@gk/payments';
 import { createShipping, type Shipping } from '@gk/shipping';
 import { createStorage, type StorageProvider } from '@gk/storage';
@@ -95,6 +96,19 @@ export const geo = async () => (await providers()).geo;
 export const payments = async () => (await providers()).payments;
 export const shipping = async () => (await providers()).shipping;
 export const notifier = async () => (await providers()).notifier;
+
+/**
+ * Customer logins on offer (D-166): phone codes only once SMS can be sent (an SMS provider
+ * linked under Integrations, Supabase auth, or the fake test provider).
+ */
+export async function customerLogin(): Promise<CustomerLogin> {
+  const e = env();
+  return customerLoginMethods(e.CUSTOMER_LOGIN, {
+    authProvider: e.AUTH_PROVIDER,
+    smsLinked: linkedChannels(await notifier()).includes('sms'),
+  });
+}
+export const phoneLoginOn = async () => (await customerLogin()) !== 'email';
 
 /** What the outbox sender needs (job `notifications-send`). */
 export async function notifyDeps() {

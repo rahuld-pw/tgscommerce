@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { isAuthError } from '@gk/auth';
 import { completeSignup } from '@gk/core';
 import { signupDetailsSchema } from '@gk/validators';
+import { phoneLoginOn } from '@/server/services';
 import {
   authService,
   clearSessionCookie,
@@ -55,6 +56,8 @@ const safeNext = (next: FormDataEntryValue | null) =>
   typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') ? next : '/account';
 
 export async function requestOtpAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  // Phone codes are off until SMS is linked (D-166).
+  if (!(await phoneLoginOn())) return { step: 'email', error: t.auth.phoneLoginOff };
   try {
     const { phone } = await authService().requestOtp(
       String(form.get('phone') ?? ''),

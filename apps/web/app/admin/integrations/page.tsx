@@ -5,6 +5,7 @@ import { AdminForm } from '@/components/admin/admin-form';
 import { format, t } from '@/lib/i18n';
 import { pageAdmin } from '@/server/admin-page';
 import { env } from '@/server/env';
+import { customerLogin } from '@/server/services';
 import { RAZORPAY_WEBHOOK_EVENTS, razorpayMode } from '@gk/payments';
 import {
   saveIntegrationAction,
@@ -29,6 +30,7 @@ export default async function IntegrationsPage() {
     SETTINGS_ENCRYPTION_KEY: e.SETTINGS_ENCRYPTION_KEY,
   });
   const appUrl = e.APP_URL.replace(/\/$/, '');
+  const login = await customerLogin();
   const ti = t.integrations;
   return (
     <div className="space-y-6">
@@ -61,6 +63,14 @@ export default async function IntegrationsPage() {
                     )}
                   </p>
                   <p className="text-ink-700">{ti.help[x.id].replaceAll('{url}', appUrl)}</p>
+                  {x.id === 'msg91' && e.CUSTOMER_LOGIN !== 'email' && (
+                    <p
+                      className={`rounded-md px-3 py-2 ${login === 'email' ? 'bg-amber-50 text-amber-900' : 'bg-green-50 text-emerald-700'}`}
+                      data-testid="phone-login-state"
+                    >
+                      {login === 'email' ? ti.phoneLoginOff : ti.phoneLoginOn}
+                    </p>
+                  )}
                   {x.updatedAt && (
                     <p className="text-xs text-ink-500">
                       {format(ti.updated, {

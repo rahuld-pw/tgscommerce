@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./roles": "./src/roles.ts",
-    "./session-cookie": "./src/session-cookie.ts"
+    "./session-cookie": "./src/session-cookie.ts",
+    "./login-methods": "./src/login-methods.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",
