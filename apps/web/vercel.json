@@ -44,6 +44,10 @@
       "schedule": "55 12 * * *"
     },
     {
+      "path": "/api/v1/cron/stock-alerts",
+      "schedule": "35 12 * * *"
+    },
+    {
       "path": "/api/v1/cron/payment-check",
       "schedule": "50 1 * * *"
     },

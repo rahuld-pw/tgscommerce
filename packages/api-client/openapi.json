@@ -3386,6 +3386,118 @@
         }
       }
     },
+    "/me/stock-alerts": {
+      "get": {
+        "summary": "Items I am waiting for, and recent alerts (D-168)",
+        "tags": ["account"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "alerts": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/StockAlert" }
+                    }
+                  },
+                  "required": ["alerts"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Tell me when this sold-out item is in stock again for my pincode",
+        "tags": ["account"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/StockAlertInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string" },
+                    "created": { "type": "boolean" }
+                  },
+                  "required": ["id", "created"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/stock-alerts/{alertId}": {
+      "delete": {
+        "summary": "Stop waiting for an item",
+        "tags": ["account"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "alertId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "ok": { "type": "boolean", "enum": [true] } },
+                  "required": ["ok"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me/children/lists": {
       "get": {
         "summary": "Each child’s booklist for this class and the next one (D-154)",
@@ -7573,6 +7685,50 @@
           "holdUntil": { "type": "string" }
         },
         "required": ["id", "exchangeNo", "holdUntil"],
+        "additionalProperties": false
+      },
+      "StockAlert": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "skuId": { "type": "string" },
+          "skuCode": { "type": "string" },
+          "productName": { "type": "string" },
+          "skuTitle": { "type": "string" },
+          "slug": { "type": "string" },
+          "pincode": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["waiting", "notified", "cancelled", "expired"]
+          },
+          "createdAt": { "type": "string" },
+          "notifiedAt": { "nullable": true, "type": "string" }
+        },
+        "required": [
+          "id",
+          "skuId",
+          "skuCode",
+          "productName",
+          "skuTitle",
+          "slug",
+          "pincode",
+          "status",
+          "createdAt",
+          "notifiedAt"
+        ],
+        "additionalProperties": false
+      },
+      "StockAlertInput": {
+        "type": "object",
+        "properties": {
+          "skuId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "pincode": { "type": "string", "pattern": "^[1-9]\\d{5}$" }
+        },
+        "required": ["skuId", "pincode"],
         "additionalProperties": false
       },
       "PaymentOptions": {

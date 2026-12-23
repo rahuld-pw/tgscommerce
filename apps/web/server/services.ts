@@ -2,7 +2,7 @@ import 'server-only';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { after } from 'next/server';
-import { type AdminContext, integrationEnv, sendOutbox } from '@gk/core';
+import { type AdminContext, integrationEnv, runStockAlerts, sendOutbox } from '@gk/core';
 import { logger } from '@gk/logger';
 import { createGeoProvider, type GeoProvider } from '@gk/geo';
 import type { SessionUser } from '@gk/auth';
@@ -140,4 +140,19 @@ export async function adminContext(user: SessionUser): Promise<AdminContext> {
     ip: info.ip,
     userAgent: info.userAgent,
   };
+}
+
+/**
+ * After stock comes in (receipt, transfer received, count, adjustment), tell customers waiting
+ * for those items now instead of at the next `stock-alerts` run (D-168). Runs after the response.
+ */
+export function stockAlertsSoon(): void {
+  after(async () => {
+    try {
+      const res = await runStockAlerts(db(), { limit: 500 });
+      if (res.notified) await sendOutbox(db(), { ...(await notifyDeps()), limit: 100 });
+    } catch (err) {
+      logger.warn({ err }, 'stock alerts after a stock change failed; the cron job will retry');
+    }
+  });
 }

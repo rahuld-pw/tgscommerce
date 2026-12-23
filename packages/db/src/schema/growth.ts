@@ -12,7 +12,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createdAt, id, timestamps, tstz } from './_helpers';
+import { createdAt, id, pincodeType, timestamps, tstz } from './_helpers';
 import { categories, skus } from './catalog';
 import { profiles, studentProfiles } from './identity';
 import { schools } from './locations';
@@ -205,5 +205,37 @@ export const refillReminders = pgTable(
     index('refill_reminders_due_idx').on(t.status, t.sendOn),
     check('refill_reminders_status', sql`${t.status} in ('scheduled', 'sent', 'cancelled')`),
     check('refill_reminders_link', sql`${t.link} like '/%' and ${t.link} not like '//%'`),
+  ],
+);
+
+/**
+ * "Notify me when it's back" (D-168): a customer waits for a sold-out SKU at their pincode. The
+ * `stock-alerts` job sends one message when it is in stock there, then the alert is done.
+ */
+export const stockAlerts = pgTable(
+  'stock_alerts',
+  {
+    id: id(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    skuId: uuid('sku_id')
+      .notNull()
+      .references(() => skus.id, { onDelete: 'cascade' }),
+    pincode: pincodeType('pincode').notNull(),
+    status: text('status').notNull().default('waiting'),
+    notifiedAt: tstz('notified_at'),
+    ...timestamps(),
+  },
+  (t) => [
+    uniqueIndex('stock_alerts_waiting_uq')
+      .on(t.userId, t.skuId)
+      .where(sql`${t.status} = 'waiting'`),
+    index('stock_alerts_sku_idx').on(t.skuId, t.status),
+    index('stock_alerts_user_idx').on(t.userId),
+    check(
+      'stock_alerts_status',
+      sql`${t.status} in ('waiting', 'notified', 'cancelled', 'expired')`,
+    ),
   ],
 );

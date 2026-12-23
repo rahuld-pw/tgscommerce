@@ -52,6 +52,7 @@ const CLASSES = {
     'preorder_items',
     'referrals',
     'profiles',
+    'stock_alerts',
     'store_credits',
     'user_roles',
   ],

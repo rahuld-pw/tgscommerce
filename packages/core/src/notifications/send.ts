@@ -349,7 +349,9 @@ async function loadVars(
         ? `gurukulam://orders/${orderNo}`
         : path === '/cart'
           ? 'gurukulam://cart'
-          : 'gurukulam://',
+          : path?.startsWith('/p/')
+            ? `gurukulam://product/${path.slice(3).split('?')[0]}`
+            : 'gurukulam://',
       link: vars.link,
     },
   };

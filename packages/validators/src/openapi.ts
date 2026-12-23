@@ -747,6 +747,30 @@ const paths: Record<string, Record<string, Op>> = {
       response: z.object({ ok: z.literal(true) }),
     },
   },
+  '/me/stock-alerts': {
+    get: {
+      summary: 'Items I am waiting for, and recent alerts (D-168)',
+      tags: ['account'],
+      auth: true,
+      response: z.object({ alerts: z.array(v.stockAlertSchema) }),
+    },
+    post: {
+      summary: 'Tell me when this sold-out item is in stock again for my pincode',
+      tags: ['account'],
+      auth: true,
+      body: v.stockAlertInputSchema,
+      response: z.object({ id: z.string(), created: z.boolean() }),
+    },
+  },
+  '/me/stock-alerts/{alertId}': {
+    delete: {
+      summary: 'Stop waiting for an item',
+      tags: ['account'],
+      auth: true,
+      path: ['alertId'],
+      response: z.object({ ok: z.literal(true) }),
+    },
+  },
   '/me/children/lists': {
     get: {
       summary: 'Each child’s booklist for this class and the next one (D-154)',

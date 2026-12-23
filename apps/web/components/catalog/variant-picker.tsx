@@ -6,6 +6,7 @@ import { t } from '@/lib/i18n';
 import { AddToCart } from '@/components/cart/add-to-cart';
 import { FulfilmentOptions } from './fulfilment-options';
 import { Price } from './price';
+import { StockAlertButton, type StockAlertProps } from './stock-alert-button';
 
 type Props = {
   skus: SkuView[];
@@ -14,6 +15,8 @@ type Props = {
   pincode: string | null;
   initialSkuId?: string;
   preferPickup?: boolean;
+  /** Back-in-stock alerts (D-168), on the product page. */
+  alerts?: StockAlertProps;
 };
 
 const label = (axis: string) => axis.charAt(0).toUpperCase() + axis.slice(1);
@@ -26,6 +29,7 @@ export function VariantPicker({
   pincode,
   initialSkuId,
   preferPickup,
+  alerts,
 }: Props) {
   const initial =
     skus.find((s) => s.id === initialSkuId) ??
@@ -95,6 +99,9 @@ export function VariantPicker({
         pincode={pincode}
         seenPricePaise={sku ? (sku.offer?.pricePaise ?? sku.pricePaise) : null}
       />
+      {alerts && sku && pincode && availability[sku.id]?.reason === 'out_of_stock' && (
+        <StockAlertButton key={sku.id} skuId={sku.id} pincode={pincode} {...alerts} />
+      )}
     </div>
   );
 }

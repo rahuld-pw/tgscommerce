@@ -259,6 +259,25 @@ export const exchangeRequestResultSchema = z
   .object({ id: z.string(), exchangeNo: z.string(), holdUntil: z.string() })
   .meta({ id: 'ExchangeRequestResult' });
 
+/** "Notify me when it's back" (D-168). */
+export const stockAlertSchema = z
+  .object({
+    id: z.string(),
+    skuId: z.string(),
+    skuCode: z.string(),
+    productName: z.string(),
+    skuTitle: z.string(),
+    slug: z.string(),
+    pincode: z.string(),
+    status: z.enum(['waiting', 'notified', 'cancelled', 'expired']),
+    createdAt: z.string(),
+    notifiedAt: z.string().nullable(),
+  })
+  .meta({ id: 'StockAlert' });
+export const stockAlertInputSchema = z
+  .object({ skuId: z.uuid(), pincode: z.string().regex(/^[1-9]\d{5}$/) })
+  .meta({ id: 'StockAlertInput' });
+
 export const slotBookInputSchema = z.object({ startsAt: z.iso.datetime({ offset: true }) });
 
 export const paymentOptionsSchema = z

@@ -1,13 +1,15 @@
 import type { Metadata, Route } from 'next';
 import Link from 'next/link';
-import { getPreferences } from '@gk/core';
+import { getPreferences, myStockAlerts } from '@gk/core';
+import { cancelStockAlertAction } from '@/app/actions/stock-alerts';
+import { shortDate } from '@/lib/catalog-format';
+import { format, t } from '@/lib/i18n';
 import { Badge, Card, CardTitle } from '@gk/ui';
 import { savePreferencesAction } from '@/app/actions/preferences';
 import { ACCOUNT_ICONS } from '@/components/account/account-icons';
 import { AdminForm } from '@/components/admin/admin-form';
 import { BellIcon, ChevronRightIcon, UserIcon } from '@/components/icons';
 import { PushToggle } from '@/components/pwa/push-toggle';
-import { t } from '@/lib/i18n';
 import { requireUser } from '@/server/auth';
 import { db } from '@/server/db';
 import { webPushPublicKey } from '@/server/services';
@@ -50,10 +52,12 @@ const SHORTCUTS = [
 
 export default async function AccountPage() {
   const user = await requireUser('/account');
-  const [prefs, publicKey] = await Promise.all([
+  const [prefs, publicKey, alerts] = await Promise.all([
     getPreferences(db(), user.userId),
     webPushPublicKey(),
+    myStockAlerts(db(), user.userId),
   ]);
+  const SA = t.stockAlerts;
   const choices = [
     ['whatsapp', t.preferences.whatsapp, prefs.whatsapp],
     ['email', t.preferences.email, prefs.email],
@@ -134,6 +138,58 @@ export default async function AccountPage() {
           <PushToggle publicKey={publicKey} />
         </Card>
       </div>
+
+      {alerts.length > 0 && (
+        <Card className="space-y-3" data-testid="stock-alerts">
+          <CardTitle>{SA.title}</CardTitle>
+          <ul className="space-y-2 text-sm">
+            {alerts.map((a) => (
+              <li
+                key={a.id}
+                className="flex flex-wrap items-center justify-between gap-2 border-t border-ink-100 pt-2"
+              >
+                <div>
+                  <Link
+                    href={`/p/${a.slug}?sku=${encodeURIComponent(a.skuCode)}` as Route}
+                    className="font-medium text-brand-700 hover:underline"
+                  >
+                    {a.productName}
+                    {a.skuTitle !== a.productName ? ` · ${a.skuTitle}` : ''}
+                  </Link>
+                  <p className="text-ink-500">
+                    {a.notifiedAt
+                      ? format(SA.notifiedOn, { date: shortDate(a.notifiedAt.slice(0, 10)) })
+                      : format(SA.since, {
+                          date: shortDate(a.createdAt.slice(0, 10)),
+                          pincode: a.pincode,
+                        })}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge
+                    tone={
+                      a.status === 'waiting'
+                        ? 'info'
+                        : a.status === 'notified'
+                          ? 'success'
+                          : 'neutral'
+                    }
+                  >
+                    {SA.statuses[a.status]}
+                  </Badge>
+                  {a.status === 'waiting' && (
+                    <AdminForm
+                      action={cancelStockAlertAction.bind(null, a.id)}
+                      submitLabel={SA.stop}
+                      variant="secondary"
+                    />
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <Card className="space-y-3" data-testid="preferences">
         <CardTitle>{t.preferences.title}</CardTitle>

@@ -131,6 +131,12 @@ export const NOTIFICATION_TEMPLATES: DefaultTemplate[] = [
     sms: 'Gurukulam Store: the back-ordered items for order {{orderNo}} ({{shipmentNo}}) have arrived. We are packing them now and will tell you when they are on the way or ready. {{link}}',
   },
   {
+    key: 'stock.back',
+    subject: 'Back in stock: {{title}}',
+    sms: 'Gurukulam Store: {{title}} is back in stock. Order it here before it runs out again: {{link}}',
+    body: 'Hi {{name}}, good news: {{title}} is back in stock for your area. Stock can sell out again, so order soon: {{link}}',
+  },
+  {
     key: 'cart.reminder',
     subject: 'Your cart is waiting',
     sms: 'Gurukulam Store: you left {{items}} item(s) in your cart. They are still there for you: {{link}} . Reply STOP to opt out.',

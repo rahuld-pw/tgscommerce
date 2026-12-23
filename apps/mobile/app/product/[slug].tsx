@@ -5,6 +5,7 @@ import { Image, ScrollView, Text, View, useWindowDimensions } from 'react-native
 import { FulfilmentPicker, defaultChoice, type Choice } from '../../components/fulfilment-picker';
 import { LocationChip } from '../../components/location-chip';
 import { Recommendations } from '../../components/recommendations';
+import { StockAlert } from '../../components/stock-alert';
 import {
   Body,
   Button,
@@ -161,6 +162,9 @@ export default function Product() {
         disabled={!choice}
         onPress={() => add()}
       />
+      {sku && pincode && availability?.reason === 'out_of_stock' ? (
+        <StockAlert skuId={sku.id} pincode={pincode} />
+      ) : null}
       {msg?.ok ? (
         <Button
           title={t.cart.viewCart}

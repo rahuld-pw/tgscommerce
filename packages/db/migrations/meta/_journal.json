@@ -218,6 +218,13 @@
       "when": 1798036015641,
       "tag": "0030_size_exchanges",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798037441273,
+      "tag": "0031_stock_alerts",
+      "breakpoints": true
     }
   ]
 }

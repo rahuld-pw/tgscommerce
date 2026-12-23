@@ -1,5 +1,6 @@
 'use server';
 
+import { stockAlertsSoon } from '@/server/services';
 import { redirect } from 'next/navigation';
 import type { Route } from 'next';
 import {
@@ -51,6 +52,7 @@ export const receiveAction: Action = async (_p, fd) =>
       notes: nullable(fd, 'notes'),
       lines,
     });
+    stockAlertsSoon();
     return `Received ${r.lines} line(s)`;
   });
 
@@ -65,6 +67,7 @@ export const adjustAction: Action = async (_p, fd) =>
       delta: raw === '' ? Number.NaN : Number(raw),
       reason: req(fd, 'reason'),
     });
+    stockAlertsSoon();
     return `Saved. On hand is now ${after.onHand}.`;
   });
 
@@ -122,6 +125,7 @@ export const receiveTransferAction: Action = async (_p, fd) =>
         note: notes.get(itemId) || null,
       })),
     });
+    stockAlertsSoon();
     return r.discrepancies
       ? `Received with ${r.discrepancies} discrepancy note(s)`
       : t.inventory.status.received;
@@ -180,6 +184,7 @@ export const decideCountAction: Action = async (_p, fd) =>
       approve,
       reason: nullable(fd, 'reason'),
     });
+    stockAlertsSoon();
     return approve
       ? `${t.inventory.status.approved}: ${r.adjusted} stock change(s) posted`
       : t.inventory.status.rejected;

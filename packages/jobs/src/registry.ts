@@ -3,6 +3,7 @@ import {
   runBackorderFill,
   runPaymentCheck,
   runCartReminders,
+  runStockAlerts,
   expirePickups,
   expireExchanges,
   expireReservations,
@@ -155,6 +156,20 @@ export const jobs: JobDefinition[] = [
       const res = await runRefillReminders(db, { now });
       if (res.reminders) log.info(res, 'refill reminders queued');
       return res;
+    },
+  },
+  {
+    name: 'stock-alerts',
+    cron: '5,35 * * * *',
+    description:
+      'Tells customers waiting for a sold-out item that it is in stock again for their pincode, once per alert (D-168).',
+    async run({ db, now, log, notify }) {
+      const res = await runStockAlerts(db, { now });
+      if (!res.notified) return res;
+      // Send now: on Vercel Hobby the outbox job runs only once a day.
+      const sent = await sendOutbox(db, { ...notify(), limit: 200 });
+      log.info({ ...res, sent }, 'stock alerts sent');
+      return { ...res, sent: sent.sent };
     },
   },
   {

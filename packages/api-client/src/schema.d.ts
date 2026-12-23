@@ -3626,6 +3626,139 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/me/stock-alerts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Items I am waiting for, and recent alerts (D-168) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              alerts: components['schemas']['StockAlert'][];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /** Tell me when this sold-out item is in stock again for my pincode */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['StockAlertInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              id: string;
+              created: boolean;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/stock-alerts/{alertId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Stop waiting for an item */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          alertId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              ok: true;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/me/children/lists': {
     parameters: {
       query?: never;
@@ -6039,6 +6172,24 @@ export type components = {
       id: string;
       exchangeNo: string;
       holdUntil: string;
+    };
+    StockAlert: {
+      id: string;
+      skuId: string;
+      skuCode: string;
+      productName: string;
+      skuTitle: string;
+      slug: string;
+      pincode: string;
+      /** @enum {string} */
+      status: 'waiting' | 'notified' | 'cancelled' | 'expired';
+      createdAt: string;
+      notifiedAt: string | null;
+    };
+    StockAlertInput: {
+      /** Format: uuid */
+      skuId: string;
+      pincode: string;
     };
     PaymentOptions: {
       cod: {

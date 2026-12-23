@@ -4,7 +4,14 @@ import Link from 'next/link';
 import { ReturnIcon, ShieldIcon, StoreIcon, TruckIcon } from '@/components/icons';
 import type { Route } from 'next';
 import { notFound, redirect } from 'next/navigation';
-import { DomainError, getProductDetail, type ProductDetail, resolveAvailability } from '@gk/core';
+import {
+  DomainError,
+  getProductDetail,
+  type ProductDetail,
+  resolveAvailability,
+  watchingSkus,
+} from '@gk/core';
+import { currentUser } from '@/server/auth';
 import { VariantPicker } from '@/components/catalog/variant-picker';
 import { t } from '@/lib/i18n';
 import { db } from '@/server/db';
@@ -60,6 +67,19 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
         loc.pincode,
       )
     : null;
+  // Back-in-stock alerts (D-168) for sold-out sizes.
+  const user = await currentUser();
+  const alerts = {
+    signedIn: !!user,
+    watching: user
+      ? await watchingSkus(
+          db(),
+          user.userId,
+          product.skus.map((s) => s.id),
+        )
+      : [],
+    next: `/p/${slug}`,
+  };
   const bySku = Object.fromEntries((availability?.items ?? []).map((i) => [i.skuId, i]));
   const s = storage();
   const available = availability
@@ -166,6 +186,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
             availability={bySku}
             pincode={loc?.pincode ?? null}
             initialSkuId={product.skus.find((x) => x.skuCode === skuCode)?.id}
+            alerts={alerts}
           />
           <ul className="grid grid-cols-2 gap-2 border-t border-ink-300/50 pt-4 text-xs text-ink-700">
             {[
