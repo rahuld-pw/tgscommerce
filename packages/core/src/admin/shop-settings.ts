@@ -27,7 +27,7 @@ export interface ShopSettings {
 
 export const isUpiVpaOrBlank = (v: unknown): v is string => v === '' || isUpiVpa(v);
 const isPayeeName = (v: unknown): v is string =>
-  typeof v === 'string' && v.length <= 50 && !/[\u0000-\u001f]/.test(v);
+  typeof v === 'string' && v.length <= 50 && [...v].every((c) => c.charCodeAt(0) >= 32);
 
 /** Field → settings key, default and check. */
 const FIELDS = {
