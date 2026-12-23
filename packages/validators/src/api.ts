@@ -508,6 +508,15 @@ export const cartSchema = z
       toDelivery: cartSwitchOptionSchema.nullable(),
       toPickup: cartSwitchOptionSchema.nullable(),
     }),
+    /** Nearest paid delivery's distance from free delivery (D-153). */
+    freeDelivery: z
+      .object({
+        thresholdPaise: z.number().int(),
+        merchandisePaise: z.number().int(),
+        remainingPaise: z.number().int(),
+        feePaise: z.number().int(),
+      })
+      .nullable(),
   })
   .meta({ id: 'Cart' });
 

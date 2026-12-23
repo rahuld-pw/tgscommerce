@@ -4541,6 +4541,12 @@ export type components = {
         toDelivery: components['schemas']['CartSwitchOption'] | null;
         toPickup: components['schemas']['CartSwitchOption'] | null;
       };
+      freeDelivery: {
+        thresholdPaise: number;
+        merchandisePaise: number;
+        remainingPaise: number;
+        feePaise: number;
+      } | null;
     };
     CartResponse: {
       cart: components['schemas']['Cart'];

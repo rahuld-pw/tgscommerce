@@ -273,6 +273,7 @@ export default function CartScreen() {
         ))}
         {cart && cart.lines.length ? (
           <>
+            {cart.freeDelivery ? <FreeDeliveryBar hint={cart.freeDelivery} /> : null}
             <SwitchCard
               cart={cart}
               onSwitch={async (to) => {
@@ -402,5 +403,31 @@ export default function CartScreen() {
         </View>
       ) : null}
     </View>
+  );
+}
+
+/** "Add ₹120 more for free delivery" (D-153); amounts come from the server cart. */
+function FreeDeliveryBar({ hint }: { hint: NonNullable<Cart['freeDelivery']> }) {
+  const pct = Math.min(100, Math.round((hint.merchandisePaise / hint.thresholdPaise) * 100));
+  return (
+    <Card>
+      <View className="flex-row items-center gap-2">
+        <Icon name="bicycle-outline" size={18} color={colors.accent[600]} />
+        <Text className="flex-1 text-sm font-semibold text-ink-900">
+          {format(t.cart.freeDelivery.more, {
+            amount: formatInr(hint.remainingPaise),
+            fee: formatInr(hint.feePaise),
+          })}
+        </Text>
+      </View>
+      <View
+        className="h-2 overflow-hidden rounded-full bg-ink-100"
+        accessibilityRole="progressbar"
+        accessibilityLabel={t.cart.freeDelivery.label}
+        accessibilityValue={{ min: 0, max: 100, now: pct }}
+      >
+        <View className="h-full rounded-full bg-accent-500" style={{ width: `${pct}%` }} />
+      </View>
+    </Card>
   );
 }

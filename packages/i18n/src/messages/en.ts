@@ -666,6 +666,10 @@ export const en = {
     },
   },
   cart: {
+    freeDelivery: {
+      more: 'Add {amount} more for free delivery (save {fee})',
+      label: 'Progress to free delivery',
+    },
     decrease: 'One less',
     increase: 'One more',
     couponPlaceholder: 'Have a code?',

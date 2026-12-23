@@ -386,11 +386,16 @@ describe('shipping', () => {
     expect(shippingFee(rules, 'courier', 1500, 0).feePaise).toBe(12_000);
   });
   it('free above threshold, pickup free, unknown mode errors', () => {
-    expect(shippingFee(rules, 'own_delivery', 100, 49_899).feePaise).toBe(4000);
+    expect(shippingFee(rules, 'own_delivery', 100, 49_899)).toMatchObject({
+      feePaise: 4000,
+      freeAbovePaise: 49_900,
+    });
     expect(shippingFee(rules, 'own_delivery', 100, 49_900)).toMatchObject({
       feePaise: 0,
       freeByThreshold: true,
+      freeAbovePaise: null,
     });
+    expect(shippingFee([], 'pickup', 100, 0).freeAbovePaise).toBeNull();
     expect(shippingFee([], 'pickup', 100, 0).feePaise).toBe(0);
     expect(() => shippingFee([], 'courier', 100, 0)).toThrow(PricingError);
   });

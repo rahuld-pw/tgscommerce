@@ -20,6 +20,7 @@ export function cartDto(v: CartView): z.infer<typeof cartSchema> {
     shipments: v.shipments,
     pickupStores: v.pickupStores,
     switchOptions: v.switchOptions,
+    freeDelivery: v.freeDelivery,
     quote: v.quote ? cartQuoteView(v.quote) : null,
     lines: v.lines.map((l) => ({
       id: l.id,

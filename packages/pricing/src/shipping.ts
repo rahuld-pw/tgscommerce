@@ -24,6 +24,8 @@ export interface ShippingFee {
   feePaise: number;
   /** True when the rule's free-above threshold waived the fee. */
   freeByThreshold: boolean;
+  /** The matched rule's free-above threshold while it still charges a fee (D-153), else null. */
+  freeAbovePaise: number | null;
 }
 
 /**
@@ -48,7 +50,8 @@ export function shippingFee(
     )
     .sort((a, b) => b.priority - a.priority || b.weightFromG - a.weightFromG || cmp(a.id, b.id))[0];
   if (!rule) {
-    if (mode === 'pickup') return { ruleId: null, feePaise: 0, freeByThreshold: false };
+    if (mode === 'pickup')
+      return { ruleId: null, feePaise: 0, freeByThreshold: false, freeAbovePaise: null };
     throw new PricingError('no_shipping_rule', `${mode} ${weightG}g`);
   }
   let fee = rule.feePaise;
@@ -57,8 +60,13 @@ export function shippingFee(
     fee += extraSteps * rule.stepFeePaise;
   }
   if (fee > 0 && rule.freeAbovePaise !== null && merchandisePaise >= rule.freeAbovePaise)
-    return { ruleId: rule.id, feePaise: 0, freeByThreshold: true };
-  return { ruleId: rule.id, feePaise: fee, freeByThreshold: false };
+    return { ruleId: rule.id, feePaise: 0, freeByThreshold: true, freeAbovePaise: null };
+  return {
+    ruleId: rule.id,
+    feePaise: fee,
+    freeByThreshold: false,
+    freeAbovePaise: fee > 0 ? rule.freeAbovePaise : null,
+  };
 }
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);

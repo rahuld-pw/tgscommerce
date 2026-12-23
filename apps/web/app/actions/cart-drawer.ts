@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { removeCartItem, updateCartItem, viewCart } from '@gk/core';
+import { type FreeDeliveryHint, removeCartItem, updateCartItem, viewCart } from '@gk/core';
 import { productHref } from '@/components/catalog/product-card';
 import { format, t } from '@/lib/i18n';
 import { currentUser } from '@/server/auth';
@@ -32,6 +32,7 @@ export interface DrawerData {
   savingsPaise: number;
   totalPaise: number | null;
   ready: boolean;
+  freeDelivery: FreeDeliveryHint | null;
 }
 
 /**
@@ -47,6 +48,7 @@ export async function cartDrawerAction(): Promise<DrawerData> {
     savingsPaise: 0,
     totalPaise: null,
     ready: false,
+    freeDelivery: null,
   };
   if (!owner) return empty;
   const view = await viewCart(db(), owner, {
@@ -61,6 +63,7 @@ export async function cartDrawerAction(): Promise<DrawerData> {
     subtotalPaise: totals?.subtotalPaise ?? null,
     savingsPaise: (totals?.offerDiscountPaise ?? 0) + (totals?.couponDiscountPaise ?? 0),
     totalPaise: totals?.totalPaise ?? null,
+    freeDelivery: view.freeDelivery,
     lines: view.lines.map((l) => ({
       id: l.id,
       name: l.productName,

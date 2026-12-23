@@ -87,6 +87,11 @@ export interface QuoteShipment {
   ruleId: string | null;
   feePaise: number;
   freeByThreshold: boolean;
+  /**
+   * Still charged, but free once the shipment's goods reach this value (D-153); null when already
+   * free, waived by a coupon, or the rule has no threshold.
+   */
+  freeAbovePaise: number | null;
   /** Waived by a free-shipping coupon. */
   shippingDiscountPaise: number;
   chargedPaise: number;
@@ -281,6 +286,7 @@ function build(
       ruleId: fee.ruleId,
       feePaise: fee.feePaise,
       freeByThreshold: fee.freeByThreshold,
+      freeAbovePaise: shippingDiscountPaise > 0 ? null : fee.freeAbovePaise,
       shippingDiscountPaise,
       chargedPaise,
       gstRateBp,

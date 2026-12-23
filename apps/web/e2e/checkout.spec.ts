@@ -69,6 +69,11 @@ test('delivery with a new address and ship-together', async ({ page }) => {
   await page.goto('/');
   await choosePincode(page, '560094');
   await addShirt(page, /Deliver to me/);
+  // ₹350 of goods against free delivery from ₹499 (D-153).
+  await page.goto('/cart');
+  await expect(page.getByTestId('free-delivery').first()).toContainText(
+    'Add ₹149 more for free delivery',
+  );
   await page.goto('/p/water-bottle');
   // Pickup is preselected in a city with a store (D-125); this test is about delivery.
   await page

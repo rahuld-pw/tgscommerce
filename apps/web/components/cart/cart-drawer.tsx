@@ -1,5 +1,6 @@
 'use client';
 
+import { FreeDeliveryBar } from '@/components/cart/free-delivery-bar';
 import Link from 'next/link';
 import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
@@ -320,6 +321,7 @@ export function CartDrawer({ initialCount }: { initialCount: number }) {
 
               {lines.length > 0 && (
                 <footer className="space-y-3 border-t border-ink-300/60 bg-white px-4 pt-4 sm:px-5 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                  <FreeDeliveryBar hint={data?.freeDelivery ?? null} />
                   {data?.savingsPaise ? (
                     <p className="rounded-xl bg-success/10 px-3 py-2 text-sm font-semibold text-success">
                       {format(t.cart.savings, { amount: formatInr(data.savingsPaise) })}

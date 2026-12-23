@@ -66,6 +66,39 @@ export interface CartView {
     toDelivery: SwitchOption | null;
     toPickup: SwitchOption | null;
   };
+  /** How far the nearest paid delivery is from free delivery (D-153); null when none applies. */
+  freeDelivery: FreeDeliveryHint | null;
+}
+
+export interface FreeDeliveryHint {
+  /** Goods value at which that delivery becomes free. */
+  thresholdPaise: number;
+  /** Goods value of that delivery now. */
+  merchandisePaise: number;
+  remainingPaise: number;
+  /** The fee that would be saved. */
+  feePaise: number;
+}
+
+/**
+ * The delivery shipment closest to its free-delivery threshold (D-153). The quote's shipments carry
+ * the threshold only while a fee is still charged, so pickups, free deliveries and coupon-waived
+ * fees never show a bar.
+ */
+export function freeDeliveryHint(quote: CartQuote | null): FreeDeliveryHint | null {
+  let best: FreeDeliveryHint | null = null;
+  for (const s of quote?.shipments ?? []) {
+    if (s.mode === 'pickup' || s.freeAbovePaise === null || s.chargedPaise <= 0) continue;
+    const remainingPaise = Math.max(0, s.freeAbovePaise - s.merchandisePaise);
+    if (!best || remainingPaise < best.remainingPaise)
+      best = {
+        thresholdPaise: s.freeAbovePaise,
+        merchandisePaise: s.merchandisePaise,
+        remainingPaise,
+        feePaise: s.chargedPaise,
+      };
+  }
+  return best;
 }
 
 export interface SwitchOption {
@@ -132,6 +165,7 @@ const emptyView = (cart: Cart | null): CartView => ({
   quote: null,
   ready: false,
   switchOptions: { toDelivery: null, toPickup: null },
+  freeDelivery: null,
 });
 
 /** Shipments of a plan as quote requests (delivery taxed by the address state). */
@@ -327,6 +361,7 @@ export async function viewCart(
     quote: summary,
     ready: lines.length > 0 && lines.every((l) => !l.problem),
     switchOptions,
+    freeDelivery: freeDeliveryHint(summary),
   };
 }
 

@@ -4963,6 +4963,23 @@
             },
             "required": ["toDelivery", "toPickup"],
             "additionalProperties": false
+          },
+          "freeDelivery": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "thresholdPaise": { "type": "integer" },
+              "merchandisePaise": { "type": "integer" },
+              "remainingPaise": { "type": "integer" },
+              "feePaise": { "type": "integer" }
+            },
+            "required": [
+              "thresholdPaise",
+              "merchandisePaise",
+              "remainingPaise",
+              "feePaise"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -4977,7 +4994,8 @@
           "pickupStores",
           "quote",
           "ready",
-          "switchOptions"
+          "switchOptions",
+          "freeDelivery"
         ],
         "additionalProperties": false
       },

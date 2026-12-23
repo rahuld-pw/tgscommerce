@@ -7,6 +7,7 @@ import { removeCartItemAction } from '@/app/actions/cart';
 import { productHref } from '@/components/catalog/product-card';
 import { CouponForm, LineControls, ShipTogetherToggle } from '@/components/cart/line-controls';
 import { FulfilmentSwitch } from '@/components/cart/fulfilment-switch';
+import { FreeDeliveryBar } from '@/components/cart/free-delivery-bar';
 import { PriceSummary, ShipmentList } from '@/components/cart/summary';
 import { formatInr } from '@/lib/catalog-format';
 import { format, t } from '@/lib/i18n';
@@ -214,6 +215,7 @@ export default async function CartPage() {
         <aside className="space-y-4 lg:sticky lg:top-24">
           <section className="space-y-4 rounded-3xl bg-white p-5 shadow-card ring-1 ring-ink-300/60">
             <h2 className="font-display text-lg font-extrabold">{t.cart.summary}</h2>
+            <FreeDeliveryBar hint={view.freeDelivery} />
             <CouponForm code={view.couponCode} problem={problem ? couponMessage(problem) : null} />
             {view.quote && <PriceSummary quote={view.quote} />}
             {user ? (
