@@ -42,6 +42,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         { href: '/admin/categories', label: t.admin.categories, icon: 'layers' },
         { href: '/admin/schools', label: t.admin.schools, icon: 'school' },
         { href: '/admin/lists', label: t.admin.lists, icon: 'list' },
+        { href: '/admin/brands', label: t.brands.nav, icon: 'tag' },
         { href: '/admin/search', label: t.searchWords.nav, icon: 'list' },
         { href: '/admin/booklists', label: t.growth.nav.booklists, icon: 'school' },
       ],

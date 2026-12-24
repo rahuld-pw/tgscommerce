@@ -96,7 +96,8 @@ export async function saveProduct(_: FormState, fd: FormData): Promise<FormState
       id,
       ...productFields(fd),
       slug: await slugFor(ctx, 'product', fd, id),
-      brand: nullable(fd, 'brand'),
+      // The brand comes from the list (D-177); its name is copied onto the product.
+      brandId: fd.has('brandId') ? (str(fd, 'brandId') ?? null) : undefined,
       author: nullable(fd, 'author'),
       isbn: str(fd, 'isbn') ?? null,
       edition: nullable(fd, 'edition'),

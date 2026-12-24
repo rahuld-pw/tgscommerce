@@ -8,14 +8,17 @@ export function ProductForm({
   categories,
   schools,
   terms,
+  brands,
   p,
 }: {
   categories: { value: string; label: string }[];
+  /** Brands to choose from (D-177). */
+  brands: { value: string; label: string }[];
   schools: { value: string; label: string }[];
   terms: CatalogTerm[];
   p?: Parameters<typeof CommonProductFields>[0]['p'] & {
     id: string;
-    brand: string | null;
+    brandId: string | null;
     board: string | null;
     subject: string | null;
     language: string | null;
@@ -37,7 +40,12 @@ export function ProductForm({
       {p && <input type="hidden" name="id" value={p.id} />}
       <CommonProductFields p={p} categories={categories} />
       <Grid>
-        <Field name="brand" label={t.catalog.brand} defaultValue={p?.brand} />
+        <Select
+          name="brandId"
+          label={t.catalog.brand}
+          defaultValue={p?.brandId}
+          options={[{ value: '', label: t.brands.none }, ...brands]}
+        />
         <Field name="author" label={B.author} defaultValue={p?.author} />
         <Field name="isbn" label={B.isbn} defaultValue={p?.isbn} placeholder="978…" />
         <Field name="edition" label={B.edition} defaultValue={p?.edition} hint={B.editionHint} />

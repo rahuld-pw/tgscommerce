@@ -5,6 +5,7 @@ import {
   listProducts,
   logSearch,
   saveSearchSynonym,
+  searchGaps,
   searchReport,
   smartSearch,
 } from '../src';
@@ -62,6 +63,10 @@ describe('smart search (D-176)', () => {
     const r = await searchReport(admin, { days: 7 });
     expect(r.nothing.find((x) => x.query === 'glitter pens')).toMatchObject({ zeroResults: 2 });
     expect(r.top.some((x) => x.query.includes('9876543210'))).toBe(false);
+    const gaps = await searchGaps(admin);
+    expect(gaps.examples).toContain('glitter pens');
+    await logSearch(db, 'glitter pens', 3); // found something now: no longer a gap
+    expect((await searchGaps(admin)).examples).not.toContain('glitter pens');
 
     const staff = await actor('staff.gk-blr-n@gurukulam.test');
     await expect(searchReport(staff)).rejects.toThrow();

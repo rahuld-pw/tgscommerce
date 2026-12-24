@@ -17,6 +17,7 @@ import { invalidateCatalogMeta, invalidateServiceable, invalidateStock } from '.
 import { invalid, notFound } from '../errors';
 import { uuidArray } from '../sql';
 import { replaceProductTerms, syncTextTerms } from '../catalog/terms';
+import { resolveProductBrand } from '../catalog/brands';
 import { type AdminContext, adminTx, type Audit } from './tx';
 
 /** Catalogue edits change what listings show and what kits contain: drop the in-process caches. */
@@ -131,7 +132,8 @@ export async function writeProduct(
   audit: Audit,
   input: z.output<typeof productInputSchema>,
 ) {
-  const { id, grades, schoolIds, termIds, ...fields } = input;
+  const { id, grades, schoolIds, termIds, brandId, brand, ...rest } = input;
+  const fields = { ...rest, ...(await resolveProductBrand(tx, audit, brandId, brand)) };
   // Tags first from the form; from CSV, the board / subject / language text picks the tags.
   const tag = (tx: Tx, productId: string) =>
     termIds !== undefined

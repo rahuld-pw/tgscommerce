@@ -604,6 +604,7 @@ export type paths = {
           mode?: 'pickup' | 'delivery';
           type?: 'standard' | 'kit';
           own?: '1';
+          brand?: string;
           sort?: 'relevance' | 'price_asc' | 'price_desc' | 'name' | 'newest';
           page?: number;
           pageSize?: number;
@@ -5180,6 +5181,17 @@ export type components = {
         }[];
       }[];
     };
+    Brand: {
+      id: string;
+      name: string;
+      slug: string;
+      description: string;
+      logoKey: string | null;
+      website: string | null;
+      manufacturerName: string | null;
+      manufacturerAddress: string | null;
+      countryOfOrigin: string | null;
+    };
     ProductDetail: {
       id: string;
       slug: string;
@@ -5188,6 +5200,7 @@ export type components = {
       type: 'standard' | 'kit';
       description: string;
       brand: string | null;
+      brandInfo: components['schemas']['Brand'] | null;
       board: string | null;
       subject: string | null;
       language: string | null;
@@ -5228,6 +5241,7 @@ export type components = {
       type: 'standard' | 'kit';
       description: string;
       brand: string | null;
+      brandInfo: components['schemas']['Brand'] | null;
       board: string | null;
       subject: string | null;
       language: string | null;

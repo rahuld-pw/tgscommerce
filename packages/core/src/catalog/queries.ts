@@ -10,6 +10,7 @@ import {
 } from '../availability';
 import { notFound } from '../errors';
 import { type SearchNote, type SearchProvider, smartSearch } from './search';
+import { brandById, type BrandPublic } from './brands';
 import { type OfferBadge, offerPrices, toBadge } from '../pricing/quote';
 import type { CatalogTermKind } from '@gk/validators';
 import { productTermsOf } from './terms';
@@ -75,6 +76,8 @@ export interface ListFilters {
   type?: 'standard' | 'kit';
   /** Own-brand products only (D-130). */
   ownBrand?: boolean;
+  /** One brand, by slug (D-177). */
+  brand?: string;
   sort?: SortKey;
   page?: number;
   pageSize?: number;
@@ -168,6 +171,10 @@ export async function listProducts(
   }
   if (filters.type) conditions.push(sql`p.type = ${filters.type}`);
   if (filters.ownBrand) conditions.push(sql`p.private_label`);
+  if (filters.brand)
+    conditions.push(
+      sql`p.brand_id = (select b.id from brands b where b.slug = ${filters.brand} and b.active)`,
+    );
 
   // Which SKUs count: all active ones, or only those serviceable at the pincode (and mode).
   let skuFilter = sql`s.active`;
@@ -307,6 +314,8 @@ export interface ProductDetail {
   type: 'standard' | 'kit';
   description: string;
   brand: string | null;
+  /** The brand's page, logo and maker details (D-177), when it has an active brand. */
+  brandInfo: BrandPublic | null;
   board: string | null;
   subject: string | null;
   language: string | null;
@@ -344,7 +353,7 @@ export async function getProductDetail(
     .limit(1);
   if (!p) throw notFound('product');
   const pid = p.product.id;
-  const [skus, images, grades, schools, terms] = await Promise.all([
+  const [skus, images, grades, schools, terms, brandInfo] = await Promise.all([
     db
       .select()
       .from(schema.skus)
@@ -367,6 +376,7 @@ export async function getProductDetail(
       .where(sql`${schema.productSchools.productId} = ${pid} and ${schema.schools.active}`)
       .orderBy(schema.schools.name),
     productTermsOf(db, pid),
+    p.product.brandId ? brandById(db, p.product.brandId) : Promise.resolve(null),
   ]);
   if (skus.length === 0) throw notFound('product');
   const offers = await offerPrices(
@@ -389,6 +399,7 @@ export async function getProductDetail(
     type: p.product.type,
     description: p.product.description,
     brand: p.product.brand,
+    brandInfo,
     board: p.product.board,
     subject: p.product.subject,
     language: p.product.language,

@@ -17,7 +17,7 @@ export function factRows(p: Schemas['ProductDetail']): [string, string][] {
       .join(', ') || null;
   const tagged = p.terms.length > 0;
   const rows: [string, string | null][] = [
-    [t.catalog.brand, p.brand],
+    [t.catalog.brand, p.brandInfo?.name ?? p.brand],
     [t.catalog.author, p.author],
     [t.catalog.termKinds.publisher, names('publisher')],
     [t.catalog.edition, p.edition],
@@ -31,6 +31,14 @@ export function factRows(p: Schemas['ProductDetail']): [string, string][] {
     ],
     [t.catalog.classes, p.grades.length ? p.grades.map(gradeLabel).join(', ') : null],
     [t.catalog.termKinds.section, names('section')],
+    // Maker details (D-177), as on the web product page.
+    [
+      t.brands.madeBy,
+      [p.brandInfo?.manufacturerName, p.brandInfo?.manufacturerAddress]
+        .filter(Boolean)
+        .join(', ') || null,
+    ],
+    [t.brands.origin, p.brandInfo?.countryOfOrigin ?? null],
   ];
   return rows.filter((r): r is [string, string] => !!r[1]);
 }

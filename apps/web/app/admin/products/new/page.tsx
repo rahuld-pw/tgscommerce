@@ -1,4 +1,4 @@
-import { adminCategories, adminSchools, adminTerms } from '@gk/core';
+import { adminCategories, adminSchools, adminTerms, brandOptions } from '@gk/core';
 import { Card } from '@gk/ui';
 import { saveProduct } from '@/app/admin/actions';
 import { AdminForm } from '@/components/admin/admin-form';
@@ -8,10 +8,11 @@ import { pageAdmin } from '@/server/admin-page';
 
 export default async function NewProductPage() {
   const { ctx } = await pageAdmin();
-  const [cats, schools, terms] = await Promise.all([
+  const [cats, schools, terms, brands] = await Promise.all([
     adminCategories(ctx),
     adminSchools(ctx),
     adminTerms(ctx),
+    brandOptions(ctx.db),
   ]);
   return (
     <Card className="max-w-2xl">
@@ -19,6 +20,10 @@ export default async function NewProductPage() {
       <AdminForm action={saveProduct} submitLabel="Create">
         <ProductForm
           terms={terms}
+          brands={brands.map((b) => ({
+            value: b.id,
+            label: b.active ? b.name : `${b.name} (${t.brands.hidden})`,
+          }))}
           categories={cats.map((c) => ({ value: c.id, label: c.path }))}
           schools={schools.map((s) => ({ value: s.id, label: s.name }))}
         />

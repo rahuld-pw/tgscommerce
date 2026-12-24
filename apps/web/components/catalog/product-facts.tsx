@@ -4,6 +4,7 @@ import type { ProductDetail } from '@gk/core';
 import { type CatalogTermKind, gradeLabel } from '@gk/validators';
 import { t } from '@/lib/i18n';
 import { withParams } from '@/lib/search-params';
+import { storage } from '@/server/services';
 
 /**
  * The "Details" list on product and kit pages: brand, book details, class and the board /
@@ -40,8 +41,34 @@ export function ProductFacts({
   };
   // Products saved before tags existed (D-123) still show their free text.
   const hasTags = product.terms.length > 0;
+  const b = product.brandInfo;
+  // The brand links to its products, with its logo; maker details as the law asks (D-177).
+  const brandRow: React.ReactNode = b ? (
+    <Link
+      href={withParams('/search', { brand: b.slug, mode: 'any' }) as Route}
+      className="inline-flex items-center gap-2 text-brand-700 hover:underline"
+      data-testid="product-brand"
+    >
+      {b.logoKey && (
+        // eslint-disable-next-line @next/next/no-img-element -- small logo; next/image adds nothing here
+        <img
+          src={storage().publicUrl(b.logoKey)}
+          alt=""
+          width={24}
+          height={24}
+          className="size-6 rounded bg-white object-contain"
+        />
+      )}
+      {b.name}
+    </Link>
+  ) : (
+    product.brand
+  );
+  const maker = b?.manufacturerName
+    ? [b.manufacturerName, b.manufacturerAddress].filter(Boolean).join(', ')
+    : null;
   const rows: [string, React.ReactNode][] = [
-    [t.catalog.brand, product.brand],
+    [t.catalog.brand, brandRow],
     [t.catalog.author, product.author],
     termRow('publisher'),
     [t.catalog.edition, product.edition],
@@ -52,6 +79,8 @@ export function ProductFacts({
     hasTags ? termRow('medium') : [t.catalog.language, product.language],
     [t.catalog.classes, product.grades.length ? product.grades.map(gradeLabel).join(', ') : null],
     termRow('section'),
+    [t.brands.madeBy, maker],
+    [t.brands.origin, b?.countryOfOrigin ?? null],
     ...extra,
   ];
   const shown = rows.filter(([, v]) => v !== null && v !== undefined && v !== '');

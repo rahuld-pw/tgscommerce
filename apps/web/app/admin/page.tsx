@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { Route } from 'next';
 import type { SVGProps } from 'react';
-import { dashboardStats, listPaymentChecks, unreviewedTillShortfalls } from '@gk/core';
+import { dashboardStats, listPaymentChecks, searchGaps, unreviewedTillShortfalls } from '@gk/core';
 import {
   AlertIcon,
   ArrowRightIcon,
@@ -48,10 +48,11 @@ const TONES: Record<Tone, string> = {
 
 export default async function AdminDashboard() {
   const [{ ctx }, user] = await Promise.all([pageAdmin(), currentUser()]);
-  const [s, [lastCheck], tillShort] = await Promise.all([
+  const [s, [lastCheck], tillShort, gaps] = await Promise.all([
     dashboardStats(ctx),
     listPaymentChecks(ctx, { limit: 1 }),
     unreviewedTillShortfalls(ctx),
+    searchGaps(ctx),
   ]);
   const now = new Date();
   const hour = Number(HOUR.format(now));
@@ -112,6 +113,18 @@ export default async function AdminDashboard() {
           className="block rounded-2xl bg-red-50 p-4 text-sm text-danger ring-1 ring-red-600/20 hover:bg-red-100"
         >
           {t.till.admin.alert.replace('{n}', String(tillShort))}
+        </Link>
+      ) : null}
+      {gaps.count > 0 ? (
+        <Link
+          href={'/admin/search' as Route}
+          data-testid="search-gaps-alert"
+          className="block rounded-2xl bg-sky-50 p-4 text-sm text-sky-900 ring-1 ring-sky-600/20 hover:bg-sky-100"
+        >
+          {format(t.searchWords.alert, {
+            n: gaps.count,
+            examples: gaps.examples.map((q) => `“${q}”`).join(', '),
+          })}
         </Link>
       ) : null}
       {/* Hero: greeting and today's numbers. */}

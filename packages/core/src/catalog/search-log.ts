@@ -163,3 +163,26 @@ export async function deleteSearchSynonym(ctx: AdminContext, id: string): Promis
   });
   searchWordsChanged();
 }
+
+/**
+ * Dashboard notice (D-176): searches in the last `days` days that still find nothing and were
+ * tried at least `minSearches` times. Returns how many, and the most-searched few.
+ */
+export async function searchGaps(
+  ctx: AdminContext,
+  opts: { days?: number; minSearches?: number; examples?: number } = {},
+): Promise<{ count: number; examples: string[] }> {
+  assertCan(ctx.actor, 'catalog.write');
+  const days = opts.days ?? 7;
+  const min = opts.minSearches ?? 2;
+  const rows = (await ctx.db.execute(sql`
+    select query from (
+      select query, sum(searches)::int as searches,
+             (array_agg(last_results order by day desc))[1] as last
+        from ${schema.searchQueries}
+       where day > (now() at time zone 'Asia/Kolkata')::date - ${days}::int
+       group by query) q
+     where last = 0 and searches >= ${min}
+     order by searches desc, query`)) as unknown as { query: string }[];
+  return { count: rows.length, examples: rows.slice(0, opts.examples ?? 3).map((r) => r.query) };
+}

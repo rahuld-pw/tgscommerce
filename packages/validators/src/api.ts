@@ -218,6 +218,21 @@ export const catalogFiltersResponseSchema = z
   })
   .meta({ id: 'CatalogFilters' });
 
+/** A brand as shoppers see it (D-177): no supplier details. */
+export const brandPublicSchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    slug: z.string(),
+    description: z.string(),
+    logoKey: z.string().nullable(),
+    website: z.string().nullable(),
+    manufacturerName: z.string().nullable(),
+    manufacturerAddress: z.string().nullable(),
+    countryOfOrigin: z.string().nullable(),
+  })
+  .meta({ id: 'Brand' });
+
 export const productDetailSchema = z
   .object({
     id: z.string(),
@@ -226,6 +241,7 @@ export const productDetailSchema = z
     type: z.enum(['standard', 'kit']),
     description: z.string(),
     brand: z.string().nullable(),
+    brandInfo: brandPublicSchema.nullable(),
     board: z.string().nullable(),
     subject: z.string().nullable(),
     language: z.string().nullable(),

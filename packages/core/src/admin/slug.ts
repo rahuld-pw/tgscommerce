@@ -7,6 +7,7 @@ const TABLES = {
   category: schema.categories,
   product: schema.products,
   school: schema.schools,
+  brand: schema.brands,
 } as const;
 
 /**

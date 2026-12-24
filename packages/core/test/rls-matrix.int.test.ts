@@ -15,6 +15,7 @@ const CLASSES = {
   /** Catalogue and store directory: anyone may read (active rows). */
   public: [
     'booklists',
+    'brands',
     'booklist_items',
     'catalog_terms',
     'categories',
@@ -94,6 +95,7 @@ const CLASSES = {
   admin: [
     'audit_logs',
     'auth_handoffs',
+    'brand_suppliers',
     'coupon_scopes',
     'coupons',
     'invoice_sequences',

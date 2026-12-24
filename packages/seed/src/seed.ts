@@ -345,6 +345,22 @@ export async function seed({
   }
   say(`skus: ${skuCount} + kits: ${kits.length}`);
 
+  // Brands (D-177): one per brand name, linked to its products; demo maker details only once.
+  await db.execute(sql`
+    insert into brands (name, slug)
+    select distinct on (lower(trim(brand))) trim(brand),
+           trim(both '-' from regexp_replace(lower(trim(brand)), '[^a-z0-9]+', '-', 'g'))
+      from products where brand is not null and trim(brand) <> ''
+    on conflict do nothing`);
+  await db.execute(sql`
+    update products p set brand_id = b.id from brands b
+     where p.brand_id is null and lower(trim(p.brand)) = lower(b.name)`);
+  await db.execute(sql`
+    update brands set manufacturer_name = 'Gurukulam Educational Supplies',
+           manufacturer_address = 'Bengaluru, Karnataka, India', country_of_origin = 'India',
+           description = 'Our own notebooks, kits and school essentials.'
+     where slug in ('gurukulam', 'gurukulam-press') and manufacturer_name is null`);
+
   // ---------- Users and roles ----------
   const users: Record<string, string> = {};
   async function ensureUser(

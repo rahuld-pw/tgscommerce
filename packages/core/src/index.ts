@@ -75,3 +75,4 @@ export * from './fulfilment/counter';
 export * from './support/help';
 export * from './catalog/query-words';
 export * from './catalog/search-log';
+export * from './catalog/brands';

@@ -86,6 +86,11 @@ export const productInputSchema = z.object({
   description: z.string().trim().max(5000).default(''),
   categoryId: uuidSchema,
   brand: optionalText(120),
+  /**
+   * The brand (D-177). From the form: an id, or null for none. Left out (CSV import), the
+   * `brand` text picks the brand by name, adding it when there is none.
+   */
+  brandId: uuidSchema.nullish(),
   board: optionalText(40),
   subject: optionalText(80),
   language: optionalText(40),
@@ -332,6 +337,11 @@ export const productListQuerySchema = z.object({
   type: z.enum(['standard', 'kit']).optional(),
   /** `own=1`: own-brand products only (D-130). */
   own: z.enum(['1']).optional(),
+  /** A brand's slug (D-177). */
+  brand: z
+    .string()
+    .regex(/^[a-z0-9-]{1,80}$/)
+    .optional(),
   sort: z.enum(['relevance', 'price_asc', 'price_desc', 'name', 'newest']).optional(),
   page: intParam.min(1).max(1000).default(1),
   pageSize: intParam.min(1).max(60).default(24),
@@ -374,3 +384,50 @@ export const productRelationInputSchema = z.object({
   twoWay: z.boolean().default(false),
 });
 export type ProductRelationInput = z.input<typeof productRelationInputSchema>;
+
+/** A brand with its logo and maker details (D-177). Supplier details are staff-only. */
+export const brandInputSchema = z.object({
+  id: uuidSchema.optional(),
+  name: text(120),
+  slug: slugSchema,
+  description: z.string().trim().max(2000).default(''),
+  website: z
+    .string()
+    .trim()
+    .max(300)
+    .regex(/^https?:\/\/[^\s]+$/, { message: 'invalid_url' })
+    .nullish()
+    .or(z.literal('').transform(() => null)),
+  manufacturerName: optionalText(200),
+  manufacturerAddress: optionalText(500),
+  countryOfOrigin: optionalText(60),
+  active: z.boolean().default(true),
+  supplier: z
+    .object({
+      supplierName: optionalText(200),
+      contactName: optionalText(120),
+      phone: z
+        .string()
+        .trim()
+        .regex(/^\+?[0-9 -]{6,20}$/, { message: 'invalid_phone' })
+        .nullish()
+        .or(z.literal('').transform(() => null)),
+      email: z
+        .email()
+        .max(200)
+        .nullish()
+        .or(z.literal('').transform(() => null)),
+      gstin: z
+        .string()
+        .trim()
+        .toUpperCase()
+        .regex(/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, { message: 'invalid_gstin' })
+        .nullish()
+        .or(z.literal('').transform(() => null)),
+      address: optionalText(500),
+      leadTimeDays: z.number().int().min(0).max(365).nullish(),
+      notes: z.string().trim().max(2000).default(''),
+    })
+    .optional(),
+});
+export type BrandInput = z.input<typeof brandInputSchema>;

@@ -59,6 +59,7 @@ export function toListFilters(q: Omit<ProductListQuery, 'pincode'>): ListFilters
     mode: q.mode,
     type: q.type,
     ownBrand: q.own === '1',
+    brand: q.brand,
     sort: q.sort,
     page: q.page,
     pageSize: q.pageSize,

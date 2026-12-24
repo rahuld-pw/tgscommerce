@@ -22,8 +22,12 @@ test('admins see searches that found nothing and add a search word', async ({ pa
   const word = `zq${Date.now().toString(36)}`;
   await page.goto(`/search?q=${word}&mode=any`);
   await expect(page.getByTestId('search-note')).toContainText('Try fewer words');
+  await page.reload(); // searched twice: the dashboard notice counts it
 
-  await staffLogin(page, 'admin@gurukulam.test', '/admin/search');
+  await staffLogin(page, 'admin@gurukulam.test', '/admin');
+  await expect(page.getByTestId('search-gaps-alert')).toContainText('found nothing');
+  await page.getByTestId('search-gaps-alert').click();
+  await expect(page).toHaveURL(/\/admin\/search/);
   const row = page
     .getByTestId('search-nothing')
     .getByTestId('search-query-row')

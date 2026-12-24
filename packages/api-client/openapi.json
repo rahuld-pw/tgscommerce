@@ -576,6 +576,12 @@
             "schema": { "type": "string", "enum": ["1"] }
           },
           {
+            "name": "brand",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^[a-z0-9-]{1,80}$" }
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
@@ -5084,6 +5090,32 @@
         "required": ["facets"],
         "additionalProperties": false
       },
+      "Brand": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "slug": { "type": "string" },
+          "description": { "type": "string" },
+          "logoKey": { "nullable": true, "type": "string" },
+          "website": { "nullable": true, "type": "string" },
+          "manufacturerName": { "nullable": true, "type": "string" },
+          "manufacturerAddress": { "nullable": true, "type": "string" },
+          "countryOfOrigin": { "nullable": true, "type": "string" }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "description",
+          "logoKey",
+          "website",
+          "manufacturerName",
+          "manufacturerAddress",
+          "countryOfOrigin"
+        ],
+        "additionalProperties": false
+      },
       "ProductDetail": {
         "type": "object",
         "properties": {
@@ -5093,6 +5125,10 @@
           "type": { "type": "string", "enum": ["standard", "kit"] },
           "description": { "type": "string" },
           "brand": { "nullable": true, "type": "string" },
+          "brandInfo": {
+            "nullable": true,
+            "allOf": [{ "$ref": "#/components/schemas/Brand" }]
+          },
           "board": { "nullable": true, "type": "string" },
           "subject": { "nullable": true, "type": "string" },
           "language": { "nullable": true, "type": "string" },
@@ -5158,6 +5194,7 @@
           "type",
           "description",
           "brand",
+          "brandInfo",
           "board",
           "subject",
           "language",
@@ -5196,6 +5233,10 @@
           "type": { "type": "string", "enum": ["standard", "kit"] },
           "description": { "type": "string" },
           "brand": { "nullable": true, "type": "string" },
+          "brandInfo": {
+            "nullable": true,
+            "allOf": [{ "$ref": "#/components/schemas/Brand" }]
+          },
           "board": { "nullable": true, "type": "string" },
           "subject": { "nullable": true, "type": "string" },
           "language": { "nullable": true, "type": "string" },
@@ -5327,6 +5368,7 @@
           "type",
           "description",
           "brand",
+          "brandInfo",
           "board",
           "subject",
           "language",

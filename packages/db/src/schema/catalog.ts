@@ -47,7 +47,10 @@ export const products = pgTable(
     categoryId: uuid('category_id')
       .notNull()
       .references(() => categories.id),
+    /** The brand's name, kept in step with `brand_id` (search, CSV). */
     brand: text('brand'),
+    /** D-177; `brands` is declared below, hence the lazy reference. */
+    brandId: uuid('brand_id').references((): AnyPgColumn => brands.id, { onDelete: 'set null' }),
     /** Our own brand (D-130): badge, filter and margin report. */
     privateLabel: boolean('private_label').notNull().default(false),
     /** Offered as an add-on on the cart and checkout pages. */
@@ -76,6 +79,7 @@ export const products = pgTable(
   },
   (t) => [
     index('products_category_status_idx').on(t.categoryId, t.status),
+    index('products_brand_idx').on(t.brandId),
     index('products_search_idx').using('gin', t.searchVector),
     index('products_name_trgm_idx').using('gin', sql`${t.name} gin_trgm_ops`),
     check('products_gst_rate', sql`${t.gstRateBp} between 0 and 2800`),
@@ -294,3 +298,45 @@ export const productTerms = pgTable(
     index('product_terms_term_idx').on(t.termId),
   ],
 );
+
+/**
+ * Brands (D-177): name, logo and the manufacturer details shown on product pages (Legal
+ * Metrology asks shops to show who made or imported a product). Anyone may read active rows.
+ */
+export const brands = pgTable(
+  'brands',
+  {
+    id: id(),
+    name: text('name').notNull(),
+    slug: text('slug').notNull().unique(),
+    description: text('description').notNull().default(''),
+    logoKey: text('logo_key'),
+    website: text('website'),
+    manufacturerName: text('manufacturer_name'),
+    manufacturerAddress: text('manufacturer_address'),
+    countryOfOrigin: text('country_of_origin'),
+    active: boolean('active').notNull().default(true),
+    ...timestamps(),
+  },
+  (t) => [
+    uniqueIndex('brands_name_lower_idx').on(sql`lower(${t.name})`),
+    check('brands_name', sql`length(${t.name}) between 1 and 120`),
+    check('brands_website', sql`${t.website} is null or ${t.website} ~ '^https?://'`),
+  ],
+);
+
+/** Who we buy a brand from (D-177): staff-only contact and tax details. */
+export const brandSuppliers = pgTable('brand_suppliers', {
+  brandId: uuid('brand_id')
+    .primaryKey()
+    .references(() => brands.id, { onDelete: 'cascade' }),
+  supplierName: text('supplier_name'),
+  contactName: text('contact_name'),
+  phone: text('phone'),
+  email: text('email'),
+  gstin: text('gstin'),
+  address: text('address'),
+  leadTimeDays: smallint('lead_time_days'),
+  notes: text('notes').notNull().default(''),
+  ...timestamps(),
+});
