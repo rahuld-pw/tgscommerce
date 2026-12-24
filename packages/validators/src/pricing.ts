@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { paiseSchema, uuidSchema } from './common';
+import { gradeSchema, paiseSchema, uuidSchema } from './common';
 
 /**
  * Pricing inputs (Phase 4). Amounts are integer paise, percentages basis points; the admin forms
@@ -11,7 +11,7 @@ export const scopeInputSchema = z
   .object({
     scope: z.enum(scopeKinds),
     refId: uuidSchema.nullish(),
-    grade: z.number().int().min(-2).max(12).nullish(),
+    grade: gradeSchema.nullish(),
   })
   .transform((s) => ({
     scope: s.scope,

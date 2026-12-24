@@ -9,11 +9,13 @@ import { db } from '@/server/db';
 import { scopeFacets, scopedSchools, menuCategories } from '@/server/categories';
 import { currentLocation, shopMode } from '@/server/location';
 import { storage } from '@/server/services';
+import { classesReady } from '@/server/classes';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Search', robots: { index: false } };
 
 export default async function SearchPage({ searchParams }: PageProps<'/search'>) {
+  await classesReady();
   const loc = await currentLocation();
   const query = listingQuery(await searchParams, loc ? await shopMode() : undefined);
   const [result, menu, scope, brand] = await Promise.all([

@@ -38,10 +38,57 @@ export const appRoles = [
 export const appRoleSchema = z.enum(appRoles);
 export type AppRole = z.infer<typeof appRoleSchema>;
 
-/** Grades: -2 Nursery, -1 LKG, 0 UKG, 1..12 (DECISIONS D-013). */
-export const gradeSchema = z.number().int().min(-2).max(12);
-export const gradeLabel = (g: number): string =>
-  g === -2 ? 'Nursery' : g === -1 ? 'LKG' : g === 0 ? 'UKG' : `Class ${g}`;
+/**
+ * Class levels are numbers that give their order: by default -2 Nursery, -1 LKG, 0 UKG,
+ * 1..12 (DECISIONS D-013). Admins rename, hide and add levels anywhere in GRADE_MIN..GRADE_MAX
+ * (D-186); the names live in the `class_levels` setting and are loaded with `setClassLevels`.
+ */
+export const GRADE_MIN = -5;
+export const GRADE_MAX = 20;
+export const gradeSchema = z.number().int().min(GRADE_MIN).max(GRADE_MAX);
+
+export interface ClassLevel {
+  grade: number;
+  label: string;
+  active: boolean;
+}
+const builtinLabel = (g: number): string =>
+  g === -2 ? 'Nursery' : g === -1 ? 'LKG' : g === 0 ? 'UKG' : g > 0 ? `Class ${g}` : `Level ${g}`;
+export const DEFAULT_CLASS_LEVELS: readonly ClassLevel[] = Array.from({ length: 15 }, (_, i) => ({
+  grade: i - 2,
+  label: builtinLabel(i - 2),
+  active: true,
+}));
+
+export const classLevelSchema = z.object({
+  grade: gradeSchema,
+  label: z.string().trim().min(1).max(40),
+  active: z.boolean().default(true),
+});
+/** The `class_levels` setting: unique grades, sorted. */
+export const classLevelsSchema = z
+  .array(classLevelSchema)
+  .min(1)
+  .max(GRADE_MAX - GRADE_MIN + 1)
+  .refine((l) => new Set(l.map((x) => x.grade)).size === l.length, { message: 'duplicate_grade' })
+  .refine((l) => new Set(l.map((x) => x.label.toLowerCase())).size === l.length, {
+    message: 'duplicate_class_name',
+  })
+  .transform((l) => [...l].sort((a, b) => a.grade - b.grade));
+
+let levels: ClassLevel[] = [...DEFAULT_CLASS_LEVELS];
+let byGrade = new Map(levels.map((l) => [l.grade, l]));
+
+/** Use the admin's class names in this process (server: from the setting; app: from REST). */
+export function setClassLevels(next: readonly ClassLevel[]) {
+  levels = [...next].sort((a, b) => a.grade - b.grade);
+  byGrade = new Map(levels.map((l) => [l.grade, l]));
+}
+/** All levels, hidden ones too, in order. */
+export const classLevels = (): readonly ClassLevel[] => levels;
+/** Levels shoppers and staff can pick, in order. */
+export const activeGrades = (): number[] => levels.filter((l) => l.active).map((l) => l.grade);
+export const gradeLabel = (g: number): string => byGrade.get(g)?.label ?? builtinLabel(g);
 
 /**
  * Turn a name into a URL slug: lowercase ASCII words joined by single hyphens

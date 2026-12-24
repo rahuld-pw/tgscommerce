@@ -11,6 +11,7 @@ import { requirePanel } from '@/server/auth';
 import { db } from '@/server/db';
 import { partnerParams } from '@/server/partner';
 import { adminContext } from '@/server/services';
+import { classesReady } from '@/server/classes';
 
 export const metadata: Metadata = { title: t.growth.partner.title, robots: { index: false } };
 
@@ -19,6 +20,7 @@ export const metadata: Metadata = { title: t.growth.partner.title, robots: { ind
  * dashboard holds totals only, so it reads with the owner connection after this check.
  */
 export default async function PartnerPage({ searchParams }: PageProps<'/partner'>) {
+  await classesReady();
   const user = await requirePanel('partner', '/partner');
   const p = partnerParams(await searchParams);
   const admin = isAdmin(user);

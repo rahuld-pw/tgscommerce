@@ -10,10 +10,12 @@ import { listingQuery, toListFilters } from '@/lib/search-params';
 import { categoryTree, scopeFacets, scopedSchools, menuCategories } from '@/server/categories';
 import { db } from '@/server/db';
 import { currentLocation, shopMode } from '@/server/location';
+import { classesReady } from '@/server/classes';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: PageProps<'/c/[slug]'>): Promise<Metadata> {
+  await classesReady();
   const cat = await getCategoryBySlug(db(), (await params).slug);
   if (!cat) return { title: 'Category', robots: { index: false } };
   const description = format(t.seo.categoryDescription, { name: cat.name });

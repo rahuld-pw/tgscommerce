@@ -5,16 +5,16 @@ import { Button, Chips, ErrorBox, Field, H2, Muted, Notice, Screen } from '../co
 import { api, call, errorText } from '../lib/api';
 import { API_BASE_URL } from '../lib/config';
 import { format, t } from '../lib/i18n';
-import { gradeLabel } from '../lib/logic';
+import { activeGrades, gradeLabel } from '../lib/logic';
+import { useClassLevels } from '../lib/classes';
 import { useSession, type AppUser } from '../lib/session';
-
-const GRADES = Array.from({ length: 15 }, (_, i) => i - 2);
 
 /**
  * Customer sign-up (D-112): name, email and optionally the first student, then the emailed
  * code. The server creates the account only once the code is verified.
  */
 export default function Signup() {
+  useClassLevels();
   const { signIn } = useSession();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -158,7 +158,7 @@ export default function Signup() {
             <Chips
               options={[
                 { value: '', label: t.auth.chooseGrade },
-                ...GRADES.map((g) => ({ value: String(g), label: gradeLabel(g) })),
+                ...activeGrades().map((g) => ({ value: String(g), label: gradeLabel(g) })),
               ]}
               value={grade}
               onChange={setGrade}

@@ -1,13 +1,15 @@
-import { gradeLabel } from '@gk/validators';
+import { classLevels } from '@gk/validators';
 import { t } from '@/lib/i18n';
 import { Field, Grid, Select } from './fields';
 import { SlugField } from '@/components/admin/slug-field';
 
 type Option = { value: string; label: string };
-export const GRADE_OPTIONS: Option[] = Array.from({ length: 15 }, (_, i) => i - 2).map((g) => ({
-  value: String(g),
-  label: gradeLabel(g),
-}));
+/** Class levels for admin pickers, hidden ones marked (D-186). Await `classesReady()` first. */
+export const gradeOptions = (): Option[] =>
+  classLevels().map((l) => ({
+    value: String(l.grade),
+    label: l.active ? l.label : `${l.label} (hidden)`,
+  }));
 export const GST_OPTIONS: Option[] = ['0', '5', '12', '18', '28'].map((v) => ({
   value: v,
   label: `${v}%`,

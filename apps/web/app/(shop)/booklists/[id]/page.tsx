@@ -13,6 +13,7 @@ import { db } from '@/server/db';
 import { env } from '@/server/env';
 import { currentLocation } from '@/server/location';
 import { storage } from '@/server/services';
+import { classesReady } from '@/server/classes';
 
 const B = t.growth.booklists;
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -22,6 +23,7 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata({
   params,
 }: PageProps<'/booklists/[id]'>): Promise<Metadata> {
+  await classesReady();
   const { id } = await params;
   if (!UUID.test(id)) return {};
   const b = await booklistDetail(db(), id);

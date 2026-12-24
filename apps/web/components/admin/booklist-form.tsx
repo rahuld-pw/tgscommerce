@@ -1,6 +1,6 @@
 import { BOOKLIST_STATUSES, type BooklistSummary } from '@gk/core';
 import { Check, Field, Grid, Select } from '@/components/admin/fields';
-import { GRADE_OPTIONS } from '@/components/admin/product-fields';
+import { gradeOptions } from '@/components/admin/product-fields';
 import { t } from '@/lib/i18n';
 
 const B = t.growth.booklists;
@@ -27,7 +27,7 @@ export function BooklistFields({
           name="grade"
           label={B.grade}
           defaultValue={b ? String(b.grade) : '1'}
-          options={GRADE_OPTIONS}
+          options={gradeOptions()}
         />
         <Field
           name="academicYear"

@@ -9,8 +9,10 @@ import { KitForm } from '@/components/admin/kit-form';
 import { formatInr } from '@/lib/catalog-format';
 import { t } from '@/lib/i18n';
 import { pageAdmin } from '@/server/admin-page';
+import { classesReady } from '@/server/classes';
 
 export default async function EditKitPage({ params }: PageProps<'/admin/kits/[id]'>) {
+  await classesReady();
   const { id } = await params;
   const { ctx } = await pageAdmin();
   const data = await adminKit(ctx, id).catch((e: unknown) => {

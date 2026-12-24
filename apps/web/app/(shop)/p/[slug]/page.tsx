@@ -29,6 +29,7 @@ import { ProductRecommendations } from '@/components/catalog/recommendations';
 import { ProductFacts } from '@/components/catalog/product-facts';
 import { JsonLd } from '@/components/seo/json-ld';
 import { breadcrumbJsonLd, metaDescription, productJsonLd } from '@/server/seo';
+import { classesReady } from '@/server/classes';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,6 +43,7 @@ async function load(slug: string): Promise<ProductDetail> {
 }
 
 export async function generateMetadata({ params }: PageProps<'/p/[slug]'>): Promise<Metadata> {
+  await classesReady();
   const p = await load((await params).slug);
   const description = metaDescription(p.description, `${p.name} · ${p.category.name}`);
   const image = p.images[0] ? storage().publicUrl(p.images[0].key) : undefined;

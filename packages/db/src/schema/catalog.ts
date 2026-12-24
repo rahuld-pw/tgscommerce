@@ -117,7 +117,7 @@ export const productGrades = pgTable(
   (t) => [
     primaryKey({ columns: [t.productId, t.grade] }),
     index('product_grades_grade_idx').on(t.grade),
-    check('product_grades_grade', sql`${t.grade} between -2 and 12`),
+    check('product_grades_grade', sql`${t.grade} between -5 and 20`),
   ],
 );
 

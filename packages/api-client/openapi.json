@@ -247,7 +247,7 @@
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
-                  "grade": { "type": "integer", "minimum": -2, "maximum": 12 },
+                  "grade": { "type": "integer", "minimum": -5, "maximum": 20 },
                   "acceptTerms": { "type": "boolean", "enum": [true] }
                 },
                 "required": ["email", "otp", "fullName", "acceptTerms"]
@@ -483,7 +483,7 @@
             "name": "grade",
             "in": "query",
             "required": false,
-            "schema": { "type": "integer", "minimum": -2, "maximum": 12 }
+            "schema": { "type": "integer", "minimum": -5, "maximum": 20 }
           },
           {
             "name": "board",
@@ -909,7 +909,7 @@
             "name": "grade",
             "in": "query",
             "required": false,
-            "schema": { "type": "integer", "minimum": -2, "maximum": 12 }
+            "schema": { "type": "integer", "minimum": -5, "maximum": 20 }
           },
           {
             "name": "pincode",
@@ -1104,6 +1104,30 @@
                   "required": ["location"],
                   "additionalProperties": false
                 }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/catalog/classes": {
+      "get": {
+        "summary": "Class levels named by admins, in order; hidden ones have active false (D-186)",
+        "tags": ["catalog"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ClassLevels" }
               }
             }
           },
@@ -4278,8 +4302,8 @@
                   "grade": {
                     "nullable": true,
                     "type": "integer",
-                    "minimum": -2,
-                    "maximum": 12
+                    "minimum": -5,
+                    "maximum": 20
                   },
                   "section": {
                     "nullable": true,
@@ -4349,8 +4373,8 @@
                   "grade": {
                     "nullable": true,
                     "type": "integer",
-                    "minimum": -2,
-                    "maximum": 12
+                    "minimum": -5,
+                    "maximum": 20
                   },
                   "section": {
                     "nullable": true,
@@ -6125,6 +6149,26 @@
           "logoUrl": { "nullable": true, "type": "string" }
         },
         "required": ["shopName", "showName", "logoUrl"],
+        "additionalProperties": false
+      },
+      "ClassLevels": {
+        "type": "object",
+        "properties": {
+          "levels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "grade": { "type": "integer" },
+                "label": { "type": "string" },
+                "active": { "type": "boolean" }
+              },
+              "required": ["grade", "label", "active"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["levels"],
         "additionalProperties": false
       },
       "NearbyPickupStore": {

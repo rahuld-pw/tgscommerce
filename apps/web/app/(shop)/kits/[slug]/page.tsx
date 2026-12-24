@@ -14,6 +14,7 @@ import { currentLocation, shopMode } from '@/server/location';
 import { storage } from '@/server/services';
 import { JsonLd } from '@/components/seo/json-ld';
 import { breadcrumbJsonLd, metaDescription, productJsonLd } from '@/server/seo';
+import { classesReady } from '@/server/classes';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,6 +28,7 @@ async function load(slug: string): Promise<KitDetail> {
 }
 
 export async function generateMetadata({ params }: PageProps<'/kits/[slug]'>): Promise<Metadata> {
+  await classesReady();
   const k = await load((await params).slug);
   const description = metaDescription(
     k.description,

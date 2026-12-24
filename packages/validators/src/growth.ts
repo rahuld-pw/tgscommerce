@@ -1,10 +1,10 @@
 import { z } from 'zod';
-import { pincodeSchema, uuidSchema } from './common';
+import { gradeSchema, pincodeSchema, uuidSchema } from './common';
 import { productCardSchema } from './api';
 
 /** REST shapes for booklists, pre-orders, family, rewards and pickup slots (D-128 to D-135). */
 
-const grade = z.number().int().min(-2).max(12);
+const grade = gradeSchema;
 
 export const booklistSummarySchema = z
   .object({

@@ -271,7 +271,7 @@ const paths: Record<string, Record<string, Op>> = {
       tags: ['catalog'],
       path: ['slug'],
       query: z.object({
-        grade: z.number().int().min(-2).max(12).optional(),
+        grade: v.gradeSchema.optional(),
         pincode: v.pincodeSchema.optional(),
       }),
       response: v.schoolPageResponseSchema,
@@ -299,6 +299,13 @@ const paths: Record<string, Record<string, Op>> = {
       tags: ['location'],
       body: v.locationResolveSchema,
       response: z.object({ location: v.resolvedLocationSchema }),
+    },
+  },
+  '/catalog/classes': {
+    get: {
+      summary: 'Class levels named by admins, in order; hidden ones have active false (D-186)',
+      tags: ['catalog'],
+      response: v.classLevelsResponseSchema,
     },
   },
   '/site/brand': {

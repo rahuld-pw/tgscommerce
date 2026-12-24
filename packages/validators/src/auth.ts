@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { emailSchema, otpSchema, phoneSchema } from './common';
+import { emailSchema, GRADE_MAX, GRADE_MIN, gradeSchema, otpSchema, phoneSchema } from './common';
 
 export const requestOtpInput = z.object({ phone: phoneSchema });
 export const verifyOtpInput = z.object({ phone: phoneSchema, otp: otpSchema });
@@ -33,7 +33,7 @@ export const signupDetailsSchema = z.object({
     .union([z.uuid(), z.literal('')])
     .optional()
     .transform((v) => v || undefined),
-  grade: z.coerce.number().int().min(-2).max(12).optional(),
+  grade: z.coerce.number().int().min(GRADE_MIN).max(GRADE_MAX).optional(),
   acceptTerms: z.literal(true),
 });
 export type SignupDetails = z.infer<typeof signupDetailsSchema>;
@@ -45,7 +45,7 @@ export const signupVerifyInput = z.object({
   fullName: z.string().trim().min(2).max(100),
   studentName: z.string().trim().max(100).optional(),
   schoolId: z.uuid().optional(),
-  grade: z.number().int().min(-2).max(12).optional(),
+  grade: gradeSchema.optional(),
   acceptTerms: z.literal(true),
 });
 export type SignupVerifyInput = z.infer<typeof signupVerifyInput>;

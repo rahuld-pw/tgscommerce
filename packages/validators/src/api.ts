@@ -509,6 +509,12 @@ export const siteBrandResponseSchema = z
   })
   .meta({ id: 'SiteBrand' });
 
+export const classLevelsResponseSchema = z
+  .object({
+    levels: z.array(z.object({ grade: z.number().int(), label: z.string(), active: z.boolean() })),
+  })
+  .meta({ id: 'ClassLevels' });
+
 export const nearbyPickupStoreSchema = pickupStoreSchema
   .extend({ schoolName: z.string().nullable() })
   .meta({ id: 'NearbyPickupStore' });

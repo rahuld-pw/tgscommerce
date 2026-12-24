@@ -3,7 +3,7 @@ import Link from 'next/link';
 import type { Route } from 'next';
 import { childBooklists, listChildren, listMyOrders, listSchools } from '@gk/core';
 import { Card, CardTitle } from '@gk/ui';
-import { gradeLabel } from '@gk/validators';
+import { activeGrades, gradeLabel } from '@gk/validators';
 import { removeChildAction, saveChildAction } from '@/app/actions/growth';
 import { InlineForm } from '@/components/account/inline-form';
 import { EmptyState, PageHead } from '@/components/account/page-head';
@@ -12,10 +12,10 @@ import { format, t } from '@/lib/i18n';
 import { ChildReorder } from '@/components/account/child-reorder';
 import { requireUser } from '@/server/auth';
 import { db } from '@/server/db';
+import { classesReady } from '@/server/classes';
 
 const R = t.growth.reorder;
 const C = t.growth.children;
-const GRADES = Array.from({ length: 15 }, (_, i) => i - 2);
 const input =
   'h-11 w-full rounded-2xl border border-ink-300 bg-white px-3 text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none';
 
@@ -62,7 +62,7 @@ function ChildFields({
           className={input}
         >
           <option value="">—</option>
-          {GRADES.map((g) => (
+          {activeGrades().map((g) => (
             <option key={g} value={g}>
               {gradeLabel(g)}
             </option>
@@ -79,6 +79,7 @@ function ChildFields({
 
 /** Family account (D-135): children with school, class and section. */
 export default async function ChildrenPage() {
+  await classesReady();
   const user = await requireUser('/account/children');
   const [kids, schools, lists, orders] = await Promise.all([
     listChildren(db(), user.userId),

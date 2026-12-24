@@ -8,6 +8,7 @@ import { ActivityBar } from '../components/activity-bar';
 import { colors } from '@gk/ui-tokens';
 import { t } from '../lib/i18n';
 import { LocationProvider } from '../lib/location';
+import { useClassLevels } from '../lib/classes';
 import { routeForUrl } from '../lib/logic';
 import { notificationUrl, registerPush } from '../lib/push';
 import { SessionProvider, useSession } from '../lib/session';
@@ -30,6 +31,8 @@ function PushBridge() {
 }
 
 export default function RootLayout() {
+  // Class names set by admins show everywhere once loaded (D-186).
+  useClassLevels();
   return (
     <SafeAreaProvider>
       <SessionProvider>

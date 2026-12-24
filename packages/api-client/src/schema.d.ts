@@ -1157,6 +1157,51 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/catalog/classes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Class levels named by admins, in order; hidden ones have active false (D-186) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ClassLevels'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/site/brand': {
     parameters: {
       query?: never;
@@ -5808,6 +5853,13 @@ export type components = {
       shopName: string;
       showName: boolean;
       logoUrl: string | null;
+    };
+    ClassLevels: {
+      levels: {
+        grade: number;
+        label: string;
+        active: boolean;
+      }[];
     };
     NearbyPickupStore: {
       locationId: string;

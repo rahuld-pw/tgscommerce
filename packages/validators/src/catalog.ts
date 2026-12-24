@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { gradeSchema, paiseSchema, pincodeSchema, uuidSchema } from './common';
+import {
+  GRADE_MAX,
+  GRADE_MIN,
+  gradeSchema,
+  paiseSchema,
+  pincodeSchema,
+  uuidSchema,
+} from './common';
 
 /** URL slug: lowercase words separated by single hyphens. */
 export const slugSchema = z
@@ -332,7 +339,7 @@ export const productListQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
   category: slugSchema.optional(),
   school: slugSchema.optional(),
-  grade: intParam.min(-2).max(12).optional(),
+  grade: intParam.min(GRADE_MIN).max(GRADE_MAX).optional(),
   board: slugSchema.optional(),
   stream: slugSchema.optional(),
   subject: slugSchema.optional(),

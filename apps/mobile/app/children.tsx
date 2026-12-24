@@ -16,13 +16,13 @@ import {
 } from '../components/ui';
 import { api, call, errorText, type Schemas } from '../lib/api';
 import { format, t } from '../lib/i18n';
-import { gradeLabel } from '../lib/logic';
+import { activeGrades, gradeLabel } from '../lib/logic';
+import { useClassLevels } from '../lib/classes';
 import { useSession } from '../lib/session';
 import { useLoad } from '../lib/use-load';
 
 type Child = Schemas['Child'];
 const s = t.growth.children;
-const GRADES = Array.from({ length: 15 }, (_, i) => i - 2);
 
 function ChildForm({
   child,
@@ -35,6 +35,7 @@ function ChildForm({
   onDone: (msg: string) => void;
   onCancel?: () => void;
 }) {
+  useClassLevels();
   const [name, setName] = useState(child?.name ?? '');
   const [schoolId, setSchoolId] = useState(child?.schoolId ?? '');
   const [grade, setGrade] = useState(child?.grade != null ? String(child.grade) : '');
@@ -79,7 +80,7 @@ function ChildForm({
       <Chips
         options={[
           { value: '', label: '–' },
-          ...GRADES.map((g) => ({ value: String(g), label: gradeLabel(g) })),
+          ...activeGrades().map((g) => ({ value: String(g), label: gradeLabel(g) })),
         ]}
         value={grade}
         onChange={setGrade}

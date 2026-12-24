@@ -3,22 +3,24 @@ import { Badge, Card, CardTitle } from '@gk/ui';
 import { cancelRefillAction, saveRefillAction } from '@/app/admin/growth-actions';
 import { AdminForm } from '@/components/admin/admin-form';
 import { Field, Grid, Select } from '@/components/admin/fields';
-import { GRADE_OPTIONS } from '@/components/admin/product-fields';
+import { gradeOptions } from '@/components/admin/product-fields';
 import { format, t } from '@/lib/i18n';
 import { pageAdmin } from '@/server/admin-page';
+import { classesReady } from '@/server/classes';
 
 const R = t.growth.refills;
 const TONE = { scheduled: 'info', sent: 'success', cancelled: 'neutral' } as const;
 
 /** Mid-year refill reminders (D-133). */
 export default async function RefillsPage() {
+  await classesReady();
   const { ctx } = await pageAdmin();
   const [rows, cats, schools] = await Promise.all([
     listRefillReminders(ctx),
     adminCategories(ctx),
     adminSchools(ctx),
   ]);
-  const anyGrade = [{ value: '', label: R.anyGrade }, ...GRADE_OPTIONS];
+  const anyGrade = [{ value: '', label: R.anyGrade }, ...gradeOptions()];
   return (
     <div className="space-y-6">
       <div>

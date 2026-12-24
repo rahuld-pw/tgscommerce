@@ -281,6 +281,13 @@
       "when": 1798100906772,
       "tag": "0039_code_email_text",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798101832263,
+      "tag": "0040_class_levels",
+      "breakpoints": true
     }
   ]
 }

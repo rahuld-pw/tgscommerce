@@ -1,6 +1,6 @@
 import type { CatalogTerm } from '@gk/core';
 import { ChipChecks } from './chip-checks';
-import { gradeLabel } from '@gk/validators';
+import { gradeOptions } from './product-fields';
 import { t } from '@/lib/i18n';
 import { Field, Grid, rupees, Select } from './fields';
 import { CommonProductFields } from './product-fields';
@@ -73,13 +73,7 @@ export function KitForm({
           name="grade"
           label="Class"
           defaultValue={k?.grade != null ? String(k.grade) : ''}
-          options={[
-            { value: '', label: t.admin.none },
-            ...Array.from({ length: 15 }, (_, i) => i - 2).map((g) => ({
-              value: String(g),
-              label: gradeLabel(g),
-            })),
-          ]}
+          options={[{ value: '', label: t.admin.none }, ...gradeOptions()]}
         />
         <Select
           name="stockMode"

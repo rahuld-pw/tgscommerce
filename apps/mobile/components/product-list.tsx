@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { api, call, type Schemas } from '../lib/api';
 import { format, t } from '../lib/i18n';
-import { gradeLabel } from '../lib/logic';
+import { activeGrades, gradeLabel } from '../lib/logic';
+import { useClassLevels } from '../lib/classes';
 import { useLocation } from '../lib/location';
 import { useLoad } from '../lib/use-load';
 import { ProductCard } from './product-card';
@@ -26,6 +27,7 @@ export function ProductList({
   school?: string;
   header?: React.ReactNode;
 }) {
+  useClassLevels();
   const { pincode, mode } = useLocation();
   const pickup = !!pincode && mode === 'pickup';
   const [sort, setSort] = useState<Sort>(q ? 'relevance' : 'name');
@@ -119,7 +121,7 @@ export function ProductList({
           <Chips
             options={[
               { value: '', label: t.catalog.anyGrade },
-              ...Array.from({ length: 15 }, (_, i) => i - 2).map((g) => ({
+              ...activeGrades().map((g) => ({
                 value: String(g),
                 label: gradeLabel(g),
               })),

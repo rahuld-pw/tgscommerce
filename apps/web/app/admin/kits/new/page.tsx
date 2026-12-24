@@ -5,8 +5,10 @@ import { AdminForm } from '@/components/admin/admin-form';
 import { KitForm } from '@/components/admin/kit-form';
 import { t } from '@/lib/i18n';
 import { pageAdmin } from '@/server/admin-page';
+import { classesReady } from '@/server/classes';
 
 export default async function NewKitPage() {
+  await classesReady();
   const { ctx } = await pageAdmin();
   const [cats, schools, terms] = await Promise.all([
     adminCategories(ctx),

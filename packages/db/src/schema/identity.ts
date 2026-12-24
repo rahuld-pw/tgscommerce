@@ -85,7 +85,7 @@ export const studentProfiles = pgTable(
   },
   (t) => [
     index('student_profiles_user_idx').on(t.userId),
-    check('student_profiles_grade', sql`${t.grade} is null or ${t.grade} between -2 and 12`),
+    check('student_profiles_grade', sql`${t.grade} is null or ${t.grade} between -5 and 20`),
   ],
 );
 

@@ -10,6 +10,7 @@ import { format, t } from '@/lib/i18n';
 import { db } from '@/server/db';
 import { currentLocation } from '@/server/location';
 import { storage } from '@/server/services';
+import { classesReady } from '@/server/classes';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,6 +30,7 @@ async function load(
 export async function generateMetadata({
   params,
 }: PageProps<'/schools/[slug]'>): Promise<Metadata> {
+  await classesReady();
   const page = await load((await params).slug, null, null);
   const description = format(t.seo.schoolDescription, {
     school: page.school.name,

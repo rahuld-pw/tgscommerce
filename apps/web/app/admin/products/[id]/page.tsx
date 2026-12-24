@@ -27,8 +27,10 @@ import { ProductForm } from '@/components/admin/product-form';
 import { t } from '@/lib/i18n';
 import { pageAdmin } from '@/server/admin-page';
 import { storage } from '@/server/services';
+import { classesReady } from '@/server/classes';
 
 export default async function EditProductPage({ params }: PageProps<'/admin/products/[id]'>) {
+  await classesReady();
   const { id } = await params;
   const { ctx } = await pageAdmin();
   const data = await adminProduct(ctx, id).catch((e: unknown) => {

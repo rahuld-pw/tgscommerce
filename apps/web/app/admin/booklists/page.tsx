@@ -12,12 +12,14 @@ import { AdminForm } from '@/components/admin/admin-form';
 import { BooklistFields } from '@/components/admin/booklist-form';
 import { format, t } from '@/lib/i18n';
 import { pageAdmin } from '@/server/admin-page';
+import { classesReady } from '@/server/classes';
 
 const B = t.growth.booklists;
 const TONE = { draft: 'neutral', published: 'success', closed: 'warning' } as const;
 
 /** School booklists and pre-orders (D-128). */
 export default async function BooklistsAdminPage() {
+  await classesReady();
   const { ctx } = await pageAdmin();
   const [lists, schools, brand] = await Promise.all([
     adminBooklists(ctx),

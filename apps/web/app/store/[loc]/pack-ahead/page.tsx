@@ -6,6 +6,7 @@ import { AdminForm } from '@/components/admin/admin-form';
 import { PrintButton } from '@/components/panel/print-button';
 import { format, t } from '@/lib/i18n';
 import { orNotFound, pageStore } from '@/server/admin-page';
+import { classesReady } from '@/server/classes';
 
 const P = t.packAhead;
 
@@ -20,6 +21,7 @@ function BagState({ bag }: { bag: PackBag }) {
 
 /** Pack ahead for pre-orders (D-170): pick list and one bag per pre-order. */
 export default async function PackAheadPage({ params }: PageProps<'/store/[loc]/pack-ahead'>) {
+  await classesReady();
   const { loc } = await params;
   const { ctx } = await pageStore();
   const board = await orNotFound(packAheadBoard(ctx, loc));

@@ -11,6 +11,7 @@ import { BookIcon } from '@/components/icons';
 import { format, t } from '@/lib/i18n';
 import { requireUser } from '@/server/auth';
 import { db } from '@/server/db';
+import { classesReady } from '@/server/classes';
 
 const P = t.growth.preorders;
 const TONE = {
@@ -23,6 +24,7 @@ const TONE = {
 export const metadata: Metadata = { title: P.title, robots: { index: false } };
 
 export default async function PreordersPage() {
+  await classesReady();
   const user = await requireUser('/account/preorders');
   const rows = await myPreorders(db(), user.userId);
   const packs = await packedPreorders(

@@ -2,7 +2,12 @@ import Link from 'next/link';
 import type { Route } from 'next';
 import type { ListingFacets, ListResult, TermFacet } from '@gk/core';
 import { Button, buttonVariants } from '@gk/ui';
-import { CATALOG_TERM_KINDS, gradeLabel, type ProductListQuery } from '@gk/validators';
+import {
+  activeGrades,
+  CATALOG_TERM_KINDS,
+  gradeLabel,
+  type ProductListQuery,
+} from '@gk/validators';
 import { categoryLook } from '@/lib/category-look';
 import { format, t } from '@/lib/i18n';
 import { withParams } from '@/lib/search-params';
@@ -14,7 +19,6 @@ import { ProductCard } from './product-card';
 
 type Query = Omit<ProductListQuery, 'pincode'>;
 
-const GRADES = Array.from({ length: 15 }, (_, i) => i - 2);
 /** Quick price bands in rupees: [min, max]. */
 const BANDS: Array<[number | undefined, number | undefined]> = [
   [undefined, 100],
@@ -62,8 +66,8 @@ export function Listing({
   available?: Omit<ListingFacets, 'terms' | 'schoolSlugs'>;
 }) {
   const grades = available
-    ? GRADES.filter((g) => available.grades.includes(g) || g === query.grade)
-    : GRADES;
+    ? activeGrades().filter((g) => available.grades.includes(g) || g === query.grade)
+    : activeGrades();
   const showType = !available || (available.hasKits && available.hasItems) || !!query.type;
   const showOwn = !available || available.hasOwnBrand || query.own === '1';
   const pages = Math.max(1, Math.ceil(result.total / result.pageSize));

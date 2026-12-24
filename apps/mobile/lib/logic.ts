@@ -118,9 +118,29 @@ export function tenDigitPhone(input: string): string | null {
   return /^[6-9]\d{9}$/.test(d) ? d : null;
 }
 
-/** Class names as the web shows them (Nursery, LKG, UKG, Class 1–12). */
-export const gradeLabel = (g: number): string =>
-  g === -2 ? 'Nursery' : g === -1 ? 'LKG' : g === 0 ? 'UKG' : `Class ${g}`;
+export interface ClassLevel {
+  grade: number;
+  label: string;
+  active: boolean;
+}
+const builtinLabel = (g: number): string =>
+  g === -2 ? 'Nursery' : g === -1 ? 'LKG' : g === 0 ? 'UKG' : g > 0 ? `Class ${g}` : `Level ${g}`;
+let levels: ClassLevel[] = Array.from({ length: 15 }, (_, i) => ({
+  grade: i - 2,
+  label: builtinLabel(i - 2),
+  active: true,
+}));
+let byGrade = new Map(levels.map((l) => [l.grade, l]));
+
+/** Use the class names admins set (D-186), from `GET /catalog/classes`. */
+export function setClassLevels(next: ClassLevel[]) {
+  levels = [...next].sort((a, b) => a.grade - b.grade);
+  byGrade = new Map(levels.map((l) => [l.grade, l]));
+}
+/** Classes shoppers can pick, in order. */
+export const activeGrades = (): number[] => levels.filter((l) => l.active).map((l) => l.grade);
+/** Class names as the web shows them (Nursery, LKG, UKG, Class 1–12 unless renamed). */
+export const gradeLabel = (g: number): string => byGrade.get(g)?.label ?? builtinLabel(g);
 
 export type PaymentMode = 'prepaid' | 'cod' | 'pay_at_store';
 type PaymentOptions = {

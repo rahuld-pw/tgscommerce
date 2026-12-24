@@ -5,6 +5,7 @@ import { publishedBooklists } from '@gk/core';
 import { BooklistCard } from '@/components/growth/booklist-card';
 import { t } from '@/lib/i18n';
 import { db } from '@/server/db';
+import { classesReady } from '@/server/classes';
 
 const B = t.growth.booklists;
 
@@ -17,6 +18,7 @@ export const metadata: Metadata = {
 
 /** Every published school booklist, grouped by school. */
 export default async function BooklistsPage() {
+  await classesReady();
   const lists = await publishedBooklists(db());
   const bySchool = Map.groupBy(lists, (b) => b.schoolName);
   return (

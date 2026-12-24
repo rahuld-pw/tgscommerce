@@ -56,7 +56,7 @@ export const booklists = pgTable(
     uniqueIndex('booklists_share_code_uq').on(t.shareCode),
     uniqueIndex('booklists_school_grade_year').on(t.schoolId, t.grade, t.academicYear),
     check('booklists_status', sql`${t.status} in ('draft', 'published', 'closed')`),
-    check('booklists_grade', sql`${t.grade} between -2 and 12`),
+    check('booklists_grade', sql`${t.grade} between -5 and 20`),
     check(
       'booklists_early_bird',
       sql`${t.earlyBirdBp} is null or (${t.earlyBirdBp} > 0 and ${t.earlyBirdBp} <= 5000)`,

@@ -3,7 +3,7 @@ import { ChipChecks } from './chip-checks';
 import { t } from '@/lib/i18n';
 import { Check, Field, Grid, Select } from './fields';
 import { TermPicker } from './term-picker';
-import { CommonProductFields, GRADE_OPTIONS } from './product-fields';
+import { CommonProductFields, gradeOptions } from './product-fields';
 
 export function ProductForm({
   categories,
@@ -54,7 +54,7 @@ export function ProductForm({
           name="grades"
           label={t.catalog.classes}
           selected={p?.grades.map(String)}
-          options={GRADE_OPTIONS}
+          options={gradeOptions()}
         />
         <ChipChecks
           name="schoolIds"
