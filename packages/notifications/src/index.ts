@@ -7,6 +7,7 @@ import { CHANNELS, type Channel, type ChannelSender, type Notifier } from './typ
 
 export * from './types';
 export { render, renderEmailHtml, templateVars, escapeHtml, redact } from './render';
+export type { EmailLayout } from './render';
 export { createMsg91Sms, createMsg91WhatsApp, type Msg91Config } from './msg91';
 export { createResendEmail, createSmtpEmail, type ResendConfig } from './email';
 export { createExpoPush, type ExpoPushConfig } from './push';

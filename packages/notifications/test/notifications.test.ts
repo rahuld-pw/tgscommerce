@@ -50,7 +50,28 @@ describe('templates', () => {
   it('escapes variables in HTML email and links https URLs', () => {
     const html = renderEmailHtml('Hello {{n}}\n\nSee https://x.example/o', { n: '<b>&' }, 'T');
     expect(html).toContain('Hello &lt;b&gt;&amp;');
-    expect(html).toContain('<a href="https://x.example/o">');
+    expect(html).toContain('<a href="https://x.example/o"');
+  });
+  it('lays out codes, facts, items and a button, and drops non-https links', () => {
+    const html = renderEmailHtml('Hi', {}, 'Ready', {
+      shopName: 'Shop & Co',
+      code: { label: 'Your pickup code', value: '482913' },
+      image: { src: 'javascript:alert(1)', alt: 'QR' },
+      facts: [{ label: 'Store', value: '<North>' }],
+      items: {
+        title: 'In this parcel',
+        heading: { item: 'Item', qty: 'Qty', amount: 'Amount' },
+        rows: [{ name: 'Shirt', qty: 2, amount: 'Rs 700.00' }],
+        total: { label: 'Order total', value: 'Rs 700.00' },
+      },
+      button: { href: 'https://shop.example/orders/1', label: 'View your order' },
+    });
+    expect(html).toContain('482913');
+    expect(html).toContain('Shop &amp; Co');
+    expect(html).toContain('&lt;North&gt;');
+    expect(html).toContain('href="https://shop.example/orders/1"');
+    expect(html).toContain('Rs 700.00');
+    expect(html).not.toContain('javascript:');
   });
   it('redacts codes from error text', () => {
     expect(redact('bad body: your OTP is 482913', ['482913'])).toBe('bad body: your OTP is ******');

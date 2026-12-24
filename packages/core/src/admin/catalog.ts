@@ -493,12 +493,10 @@ export async function writeKit(tx: Tx, audit: Audit, input: z.output<typeof kitI
     .where(sql`${schema.skus.id} = ${skuId}`);
 
   // School + grade tags so the kit shows on the school page.
-  await replaceProductLinks(
-    tx,
-    productId,
-    input.grade != null ? [input.grade] : [],
-    input.schoolId ? [input.schoolId] : [],
-  );
+  await replaceProductLinks(tx, productId, input.grade != null ? [input.grade] : [], [
+    ...(input.schoolId ? [input.schoolId] : []),
+    ...(input.schoolIds ?? []),
+  ]);
   if (input.termIds !== undefined) await replaceProductTerms(tx, productId, input.termIds);
 
   await audit({

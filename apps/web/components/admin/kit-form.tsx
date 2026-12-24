@@ -1,4 +1,5 @@
 import type { CatalogTerm } from '@gk/core';
+import { ChipChecks } from './chip-checks';
 import { gradeLabel } from '@gk/validators';
 import { t } from '@/lib/i18n';
 import { Field, Grid, rupees, Select } from './fields';
@@ -24,6 +25,8 @@ export interface KitFormValues {
     contents: string[];
   };
   termIds: string[];
+  /** All schools the kit is for; the first is its main school (`kits.school_id`). */
+  schoolIds?: string[];
   components: { sku_code: string; quantity: number; optional: boolean }[];
 }
 
@@ -59,11 +62,12 @@ export function KitForm({
           defaultValue={k?.academicYear}
           placeholder="2027-28"
         />
-        <Select
-          name="schoolId"
-          label="School"
-          defaultValue={k?.schoolId}
-          options={[{ value: '', label: t.admin.none }, ...schools]}
+        <ChipChecks
+          name="schoolIds"
+          label={t.catalog.schools}
+          hint={t.admin.kitSchoolsHint}
+          selected={v?.schoolIds ?? (k?.schoolId ? [k.schoolId] : [])}
+          options={schools}
         />
         <Select
           name="grade"

@@ -5,7 +5,9 @@ import type { InvoiceDoc, ItemListDoc, PackingSlipDoc, Party } from './types';
 const A4: [number, number] = [595.28, 841.89];
 const M = 36;
 const GREY = rgb(0.45, 0.45, 0.45);
-const LINE = rgb(0.8, 0.8, 0.8);
+const LINE = rgb(0.85, 0.85, 0.85);
+const BRAND = rgb(0.624, 0.294, 0.035);
+const SHADE = rgb(0.973, 0.957, 0.937);
 
 /** Standard fonts only cover WinAnsi; replace anything else so drawing never throws. */
 const safe = (s: string) =>
@@ -49,6 +51,12 @@ class Writer {
       font: f,
       color: opts.color ?? rgb(0, 0, 0),
     });
+  }
+  /** The largest size (down to 6) at which `s` fits in `width`. */
+  fit(s: string, width: number, size: number, bold = false): number {
+    const f = bold ? this.bold : this.font;
+    const tw = f.widthOfTextAtSize(safe(s), size);
+    return tw <= width ? size : Math.max(6, Math.floor(((size * width) / tw) * 10) / 10);
   }
   /** Wrap to width; returns the lines. */
   wrap(s: string, width: number, size = 9): string[] {
@@ -117,53 +125,64 @@ export async function renderInvoicePdf(inv: InvoiceDoc): Promise<Uint8Array> {
   const { doc, w } = await open();
   doc.setTitle(`${inv.title} ${inv.invoiceNo}`);
   doc.setCreator('Gurukulam Store');
+  const R = A4[0] - M;
 
-  w.text(inv.title, M, { size: 16, bold: true });
-  w.text(`Invoice No: ${inv.invoiceNo}`, 0, { right: A4[0] - M, bold: true });
+  // Title band.
+  w.page.drawRectangle({ x: 0, y: A4[1] - 6, width: A4[0], height: 6, color: BRAND });
+  w.text(inv.title, M, { size: 16, bold: true, color: BRAND });
+  w.text(`Invoice No: ${inv.invoiceNo}`, 0, { right: R, bold: true });
   w.down(14);
-  w.text(`Date: ${inv.invoiceDate}`, 0, { right: A4[0] - M });
+  w.text(`Date: ${inv.invoiceDate}`, 0, { right: R });
   w.down(12);
-  w.text(`Order: ${inv.orderNo}   Shipment: ${inv.shipmentNo}`, 0, { right: A4[0] - M });
+  w.text(`Order: ${inv.orderNo}`, 0, { right: R });
   w.down(12);
-  w.text(`Place of supply: ${inv.placeOfSupply}`, 0, { right: A4[0] - M });
+  w.text(`Shipment: ${inv.shipmentNo}`, 0, { right: R });
+  w.down(12);
+  w.text(`Place of supply: ${inv.placeOfSupply}`, 0, { right: R });
   w.down(20);
   const h = Math.max(
     party(w, 'SOLD BY', inv.seller, M),
     party(w, 'BILL TO / SHIP TO', inv.buyer, 310),
   );
-  w.down(h + 20);
+  w.down(h + 22);
 
   const intra =
     inv.lines.some((l) => l.cgstPaise || l.sgstPaise) || !inv.lines.some((l) => l.igstPaise);
-  // Columns: #, description, HSN, qty, rate, discount, taxable, GST%, tax, total
+  // Each column has a start (`x`) and an end (`r`); numbers are right-aligned at `r` and shrink
+  // to fit, so large amounts never run into the next column.
   const cols = {
-    n: M,
-    desc: M + 18,
-    hsn: 250,
-    qty: 300,
-    rate: 350,
-    disc: 395,
-    taxable: 445,
-    gst: 478,
-    tax: 520,
-    total: A4[0] - M,
+    n: { x: M + 2, r: M + 16 },
+    desc: { x: M + 18, r: 190 },
+    hsn: { x: 194, r: 236 },
+    qty: { x: 238, r: 260 },
+    rate: { x: 262, r: 314 },
+    disc: { x: 316, r: 364 },
+    taxable: { x: 366, r: 422 },
+    gst: { x: 424, r: 448 },
+    tax: { x: 450, r: 502 },
+    total: { x: 504, r: R - 2 },
+  } as const;
+  type Col = keyof typeof cols;
+  const cell = (s: string, c: Col, o: { bold?: boolean; left?: boolean; size?: number } = {}) => {
+    const { x, r } = cols[c];
+    const size = w.fit(s, r - x, o.size ?? 8, o.bold);
+    w.text(s, x, { size, bold: o.bold, ...(o.left ? {} : { right: r }) });
   };
   const header = () => {
-    w.rule();
-    w.down(12);
-    w.text('#', cols.n, { bold: true, size: 8 });
-    w.text('Item', cols.desc, { bold: true, size: 8 });
-    w.text('HSN', cols.hsn, { bold: true, size: 8 });
-    w.text('Qty', 0, { bold: true, size: 8, right: cols.qty });
-    w.text('Rate', 0, { bold: true, size: 8, right: cols.rate });
-    w.text('Disc.', 0, { bold: true, size: 8, right: cols.disc });
-    w.text('Taxable', 0, { bold: true, size: 8, right: cols.taxable });
-    w.text('GST', 0, { bold: true, size: 8, right: cols.gst });
-    w.text(intra ? 'CGST+SGST' : 'IGST', 0, { bold: true, size: 8, right: cols.tax });
-    w.text('Total', 0, { bold: true, size: 8, right: cols.total });
-    w.down(6);
-    w.rule();
-    w.down(12);
+    w.ensure(40);
+    w.page.drawRectangle({ x: M, y: w.y - 8, width: R - M, height: 20, color: SHADE });
+    w.down(4);
+    cell('#', 'n', { bold: true, left: true });
+    cell('Item', 'desc', { bold: true, left: true });
+    cell('HSN', 'hsn', { bold: true, left: true });
+    cell('Qty', 'qty', { bold: true });
+    cell('Rate', 'rate', { bold: true });
+    cell('Disc.', 'disc', { bold: true });
+    cell('Taxable', 'taxable', { bold: true });
+    cell('GST', 'gst', { bold: true });
+    cell(intra ? 'CGST+SGST' : 'IGST', 'tax', { bold: true });
+    cell('Total', 'total', { bold: true });
+    w.down(22);
   };
   header();
   const rows = [
@@ -181,47 +200,77 @@ export async function renderInvoicePdf(inv: InvoiceDoc): Promise<Uint8Array> {
       : []),
   ];
   rows.forEach((l, i) => {
-    const desc = w.wrap(l.description, cols.hsn - cols.desc - 6, 8);
-    w.ensure(desc.length * 10 + 6);
-    w.text(String(i + 1), cols.n, { size: 8 });
-    w.text(l.hsn ?? '', cols.hsn, { size: 8 });
-    w.text(String(l.quantity), 0, { size: 8, right: cols.qty });
-    w.text(rupees(l.unitPricePaise), 0, { size: 8, right: cols.rate });
-    w.text(l.discountPaise ? rupees(l.discountPaise) : '-', 0, { size: 8, right: cols.disc });
-    w.text(rupees(l.taxablePaise), 0, { size: 8, right: cols.taxable });
-    w.text(pct(l.gstRateBp), 0, { size: 8, right: cols.gst });
-    w.text(rupees(l.cgstPaise + l.sgstPaise + l.igstPaise), 0, { size: 8, right: cols.tax });
-    w.text(rupees(l.totalPaise), 0, { size: 8, right: cols.total });
+    const desc = w.wrap(l.description, cols.desc.r - cols.desc.x, 8);
+    const rowH = desc.length * 10 + 8;
+    if (w.y - rowH < M + 24) {
+      w.ensure(rowH + 40);
+      header();
+    }
+    cell(String(i + 1), 'n', { left: true });
+    cell(l.hsn ?? '', 'hsn', { left: true });
+    cell(String(l.quantity), 'qty');
+    cell(rupees(l.unitPricePaise), 'rate');
+    cell(l.discountPaise ? rupees(l.discountPaise) : '-', 'disc');
+    cell(rupees(l.taxablePaise), 'taxable');
+    cell(pct(l.gstRateBp), 'gst');
+    cell(rupees(l.cgstPaise + l.sgstPaise + l.igstPaise), 'tax');
+    cell(rupees(l.totalPaise), 'total');
     desc.forEach((d, k) => {
-      w.text(d, cols.desc, { size: 8 });
+      w.text(d, cols.desc.x, { size: 8 });
       if (k < desc.length - 1) w.down(10);
     });
-    w.down(14);
+    w.down(8);
+    w.rule();
+    w.down(12);
   });
-  w.rule();
-  w.down(16);
+  w.down(6);
 
+  // Totals: labels and amounts in their own columns inside a shaded box on the right.
   const t = inv.totals;
-  const sumRow = (label: string, v: number, bold = false) => {
-    w.ensure(14);
-    w.text(label, 0, { right: cols.tax, bold });
-    w.text(`Rs. ${rupees(v)}`, 0, { right: cols.total, bold });
-    w.down(13);
-  };
-  sumRow('Taxable value', t.taxablePaise);
-  if (intra) {
-    sumRow('CGST', t.cgstPaise);
-    sumRow('SGST', t.sgstPaise);
-  } else sumRow('IGST', t.igstPaise);
-  sumRow('Invoice total (incl. GST)', t.totalPaise, true);
-  w.down(4);
-  for (const l of w.wrap(`Amount in words: ${amountInWords(t.totalPaise)}`, A4[0] - 2 * M)) {
+  const sums: [string, number, boolean][] = [
+    ['Taxable value', t.taxablePaise, false],
+    ...((intra
+      ? [
+          ['CGST', t.cgstPaise, false],
+          ['SGST', t.sgstPaise, false],
+        ]
+      : [['IGST', t.igstPaise, false]]) as [string, number, boolean][]),
+    ['Invoice total (incl. GST)', t.totalPaise, true],
+  ];
+  const boxH = sums.length * 15 + 8;
+  w.ensure(boxH + 10);
+  const boxX = 330;
+  w.page.drawRectangle({
+    x: boxX,
+    y: w.y - boxH + 10,
+    width: R - boxX,
+    height: boxH,
+    color: SHADE,
+  });
+  w.down(2);
+  sums.forEach(([label, v, bold], k) => {
+    if (k === sums.length - 1) {
+      w.page.drawLine({
+        start: { x: boxX + 8, y: w.y + 10 },
+        end: { x: R - 8, y: w.y + 10 },
+        thickness: 0.5,
+        color: LINE,
+      });
+    }
+    w.text(label, boxX + 10, { bold, size: bold ? 9.5 : 9 });
+    const amount = `Rs. ${rupees(v)}`;
+    w.text(amount, 0, { right: R - 10, bold, size: w.fit(amount, 110, bold ? 9.5 : 9, bold) });
+    w.down(15);
+  });
+  w.down(14);
+  for (const l of w.wrap(`Amount in words: ${amountInWords(t.totalPaise)}`, R - M)) {
+    w.ensure(12);
     w.text(l, M);
-    w.down(11);
+    w.down(12);
   }
   w.text(`Payment: ${inv.paymentMode}`, M, { color: GREY });
   w.down(24);
-  for (const l of w.wrap(inv.footer, A4[0] - 2 * M, 8)) {
+  for (const l of w.wrap(inv.footer, R - M, 8)) {
     w.ensure(10);
     w.text(l, M, { size: 8, color: GREY });
     w.down(10);

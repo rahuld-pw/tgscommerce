@@ -381,6 +381,8 @@ export const en = {
     category: 'Category',
     hsnCode: 'HSN code',
     hsnOptional: 'Optional. 4 to 8 digits when you add one.',
+    schoolsHint: 'Tick every school that uses this item.',
+    kitSchoolsHint: 'Tick every school this kit is for. The first one ticked is its main school.',
     price: 'Price (₹)',
     mrp: 'MRP (₹)',
     skus: 'SKUs / variants',

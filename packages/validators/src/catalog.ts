@@ -169,6 +169,9 @@ export const kitInputSchema = z
     hsnCode: optionalHsnSchema,
     gstRateBp: gstRateBpSchema,
     schoolId: uuidSchema.nullish(),
+    /** Every school the kit is for (D-185); `schoolId` is the main one. Left out (CSV), it is
+     * just `schoolId`. */
+    schoolIds: z.array(uuidSchema).max(200).optional(),
     grade: gradeSchema.nullish(),
     academicYear: z
       .string()

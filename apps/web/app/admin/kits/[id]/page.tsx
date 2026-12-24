@@ -52,6 +52,11 @@ export default async function EditKitPage({ params }: PageProps<'/admin/kits/[id
               mrpPaise: data.sku.mrpPaise,
               pricePaise: data.sku.pricePaise,
               kit: data.kit,
+              // Main school first, then the others (D-185).
+              schoolIds: [
+                ...(data.kit.schoolId ? [data.kit.schoolId] : []),
+                ...data.schoolIds.filter((id) => id !== data.kit.schoolId),
+              ],
               components: data.components,
               termIds: data.termIds,
             }}

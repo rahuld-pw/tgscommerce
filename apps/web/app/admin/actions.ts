@@ -229,7 +229,9 @@ export async function saveKit(_: FormState, fd: FormData): Promise<FormState> {
       ...productFields(fd),
       slug: await slugFor(ctx, 'product', fd, productId),
       skuCode: str(fd, 'skuCode') ?? '',
-      schoolId: nullable(fd, 'schoolId'),
+      // Several schools may share a kit (D-185); the first ticked is its main school.
+      schoolIds: list(fd, 'schoolIds'),
+      schoolId: list(fd, 'schoolIds')[0] ?? nullable(fd, 'schoolId'),
       grade: str(fd, 'grade') !== undefined ? Number(str(fd, 'grade')) : null,
       academicYear: nullable(fd, 'academicYear'),
       stockMode: (str(fd, 'stockMode') ?? 'virtual') as 'virtual' | 'preassembled' | 'packed',

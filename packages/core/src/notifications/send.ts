@@ -14,6 +14,7 @@ import {
 import { paymentLinkPath, paymentLinkTokenForNotice } from '../fulfilment/payment-links';
 import { decryptCode } from '../checkout/codes';
 import { codeQrToken } from '../fulfilment/code-qr';
+import { emailLayout } from './email-layout';
 import { textArray, uuidArray } from '../sql';
 
 /** Delay before retry n (1-based): 1 min, 5 min, 30 min, 2 h, 6 h (DECISIONS D-093). */
@@ -255,6 +256,21 @@ async function deliver(
   }
 
   const subject = render(template.subject ?? NOTIFICATION_BRAND, vars);
+  const html =
+    row.channel === 'email'
+      ? renderEmailHtml(
+          template.body,
+          vars,
+          subject,
+          await emailLayout(db, {
+            templateKey: row.template_key,
+            payload: row.payload ?? {},
+            vars,
+            appUrl: ctx.appUrl,
+            image: qrImage,
+          }),
+        )
+      : undefined;
   const msg: OutMessage = {
     id: row.id,
     channel: row.channel,
@@ -262,8 +278,7 @@ async function deliver(
     pushTokens,
     subject,
     body: render(template.body, vars),
-    html:
-      row.channel === 'email' ? renderEmailHtml(template.body, vars, subject, qrImage) : undefined,
+    html,
     templateId: template.provider_template_id ?? undefined,
     vars: templateVars(template.body).map((k) => [k, vars[k] ?? ''] as [string, string]),
     data,

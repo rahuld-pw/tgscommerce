@@ -1,4 +1,5 @@
 import type { CatalogTerm } from '@gk/core';
+import { ChipChecks } from './chip-checks';
 import { t } from '@/lib/i18n';
 import { Check, Field, Grid, Select } from './fields';
 import { TermPicker } from './term-picker';
@@ -49,18 +50,17 @@ export function ProductForm({
         <Field name="author" label={B.author} defaultValue={p?.author} />
         <Field name="isbn" label={B.isbn} defaultValue={p?.isbn} placeholder="978…" />
         <Field name="edition" label={B.edition} defaultValue={p?.edition} hint={B.editionHint} />
-        <Select
+        <ChipChecks
           name="grades"
           label={t.catalog.classes}
-          multiple
-          defaultValue={p?.grades.map(String)}
+          selected={p?.grades.map(String)}
           options={GRADE_OPTIONS}
         />
-        <Select
+        <ChipChecks
           name="schoolIds"
           label={t.catalog.schools}
-          multiple
-          defaultValue={p?.schoolIds}
+          hint={t.admin.schoolsHint}
+          selected={p?.schoolIds}
           options={schools}
         />
       </Grid>

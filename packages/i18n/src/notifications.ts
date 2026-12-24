@@ -189,6 +189,44 @@ export const NOTIFICATION_TEMPLATES: DefaultTemplate[] = [
 /** Subject line used by the email wrapper when a template has none. */
 export const NOTIFICATION_BRAND = 'Gurukulam Store';
 
+/** Words around the template text in HTML emails (D-185). */
+export const EMAIL_TEXT = {
+  order: 'Order {orderNo}',
+  facts: {
+    orderNo: 'Order number',
+    shipmentNo: 'Parcel',
+    storeName: 'Store',
+    collectBy: 'Collect by',
+    amount: 'Amount',
+  },
+  pickupCode: 'Your pickup code',
+  deliveryCode: 'Your delivery code',
+  pickupQr: 'Show this QR at the store counter',
+  deliveryQr: 'Let the delivery agent scan this QR',
+  items: 'In this order',
+  shipmentItems: 'In this parcel',
+  itemHeading: { item: 'Item', qty: 'Qty', amount: 'Amount' },
+  more: 'and {n} more',
+  total: 'Order total',
+  buttons: {
+    order: 'View your order',
+    pay: 'Pay now',
+    cart: 'Back to your cart',
+    open: 'Open {shop}',
+    help: 'Read the reply',
+    quote: 'Review the quote',
+    product: 'See it now',
+  },
+  helpTitle: 'Need help?',
+  helpEmail: 'Email: {email}',
+  helpPhone: 'Call: {phone}',
+  helpWhatsapp: 'WhatsApp: {whatsapp}',
+  helpHours: 'Hours: {hours}',
+  helpReply: 'Reply on your order page and our team will get back to you.',
+  footerWhy: 'You are getting this email about your account or orders at {shop}.',
+  footerPrefs: 'Change which messages you get at {url}',
+} as const;
+
 export interface DefaultTemplateRow {
   key: string;
   channel: 'sms' | 'whatsapp' | 'email' | 'push';
