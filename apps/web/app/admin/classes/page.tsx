@@ -91,13 +91,15 @@ export default async function ClassesPage() {
               <Select
                 name="grade"
                 label={C.where}
-                defaultValue={String(free.find((f) => f.grade > 12)?.grade ?? free[0]!.grade)}
+                defaultValue={String(free[free.length - 1]!.grade)}
                 options={free.map((f) => ({
                   value: String(f.grade),
-                  label: f.before
-                    ? format(C.before, { name: f.before }) +
-                      (f.after ? ` · ${format(C.after, { name: f.after })}` : '')
-                    : format(C.after, { name: f.after ?? '' }),
+                  label:
+                    f.before && f.after
+                      ? format(C.between, { a: f.after, b: f.before })
+                      : f.before
+                        ? format(C.before, { name: f.before })
+                        : format(C.after, { name: f.after ?? '' }),
                 }))}
               />
             </AdminForm>

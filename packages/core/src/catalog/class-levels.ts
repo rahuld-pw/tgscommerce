@@ -87,19 +87,28 @@ export async function saveClassLevels(ctx: AdminContext, input: unknown): Promis
 }
 
 /** Free positions for a new level, with a hint of where each sits ("before Nursery"). */
+/**
+ * One place per gap where a new class can go, in order: before the first class,
+ * between two classes that have a free number between them, after the last.
+ * `grade` is the free number next to the neighbouring class, so the new class
+ * sits right beside it (D-186).
+ */
 export function freeClassPositions(levels: readonly ClassLevel[], min: number, max: number) {
-  const used = new Set(levels.map((l) => l.grade));
+  const sorted = [...levels].sort((a, b) => a.grade - b.grade);
   const out: { grade: number; before: string | null; after: string | null }[] = [];
-  for (let g = min; g <= max; g++) {
-    if (used.has(g)) continue;
-    const after = [...levels].reverse().find((l) => l.grade < g);
-    const before = levels.find((l) => l.grade > g);
-    out.push({
-      grade: g,
-      after: after ? gradeLabelOf(levels, after.grade) : null,
-      before: before ? gradeLabelOf(levels, before.grade) : null,
-    });
+  const name = (l: ClassLevel) => gradeLabelOf(sorted, l.grade);
+  if (!sorted.length)
+    return min <= max ? [{ grade: Math.max(min, 1), before: null, after: null }] : out;
+  const first = sorted[0]!;
+  if (first.grade - 1 >= min)
+    out.push({ grade: first.grade - 1, before: name(first), after: null });
+  for (let i = 0; i + 1 < sorted.length; i++) {
+    const a = sorted[i]!;
+    const b = sorted[i + 1]!;
+    if (b.grade - a.grade > 1) out.push({ grade: a.grade + 1, before: name(b), after: name(a) });
   }
+  const last = sorted[sorted.length - 1]!;
+  if (last.grade + 1 <= max) out.push({ grade: last.grade + 1, before: null, after: name(last) });
   return out;
 }
 const gradeLabelOf = (levels: readonly ClassLevel[], g: number) =>

@@ -80,8 +80,17 @@ describe('class levels (D-186)', () => {
       ),
     ).rejects.toThrow(/at least one/);
 
-    const free = freeClassPositions(fewer, -5, 20);
-    expect(free.find((f) => f.grade === -4)).toMatchObject({ before: 'Playgroup', after: null });
-    expect(free.find((f) => f.grade === 13)).toMatchObject({ after: 'Class 12', before: null });
+    // One choice per gap, not one per free number.
+    expect(freeClassPositions(fewer, -5, 20)).toEqual([
+      { grade: -4, before: 'Playgroup', after: null },
+      { grade: 13, before: null, after: 'Class 12' },
+    ]);
+    expect(
+      freeClassPositions(
+        fewer.filter((l) => l.grade !== 5),
+        -5,
+        20,
+      ).map((f) => f.grade),
+    ).toEqual([-4, 5, 13]);
   });
 });

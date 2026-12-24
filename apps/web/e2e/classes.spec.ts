@@ -24,6 +24,11 @@ test('admins rename a class, add one and the shop and app use the names', async 
   await expect(page.getByText('Classes saved.')).toBeVisible();
 
   await page.getByLabel('Name', { exact: true }).fill('Playgroup');
+  // One choice per gap: before the first class and after the last.
+  await expect(page.getByLabel('Position').locator('option')).toHaveText([
+    'Before Pre-KG',
+    'After Class 12',
+  ]);
   await page.getByLabel('Position').selectOption({ label: 'Before Pre-KG' });
   await page.getByRole('button', { name: 'Add class' }).click();
   await expect(page.getByText('Class added.')).toBeVisible();

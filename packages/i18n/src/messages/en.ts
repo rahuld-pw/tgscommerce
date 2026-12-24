@@ -344,6 +344,7 @@ export const en = {
       where: 'Position',
       before: 'Before {name}',
       after: 'After {name}',
+      between: 'Between {a} and {b}',
       addButton: 'Add class',
       added: 'Class added.',
       noRoom: 'There is no free position left.',
