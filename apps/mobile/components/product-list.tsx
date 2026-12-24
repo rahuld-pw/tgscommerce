@@ -12,7 +12,7 @@ import { Text } from 'react-native';
 
 type TermKind = Schemas['CatalogFilters']['facets'][number]['kind'];
 
-type Sort = 'relevance' | 'price_asc' | 'price_desc' | 'name' | 'newest';
+type Sort = 'relevance' | 'price_asc' | 'price_desc' | 'name' | 'newest' | 'rating';
 
 /** Paged product grid for search, a category or a school's booklist. */
 export function ProductList({
@@ -78,6 +78,7 @@ export function ProductList({
           { value: 'price_asc', label: t.catalog.sortPriceAsc },
           { value: 'price_desc', label: t.catalog.sortPriceDesc },
           { value: 'newest', label: t.catalog.sortNewest },
+          { value: 'rating', label: t.catalog.sortRating },
         ]}
         value={sort}
         onChange={(v) => {

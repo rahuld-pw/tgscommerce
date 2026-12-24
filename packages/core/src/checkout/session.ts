@@ -32,6 +32,8 @@ export interface CheckoutDeps {
 
 /** prepaid (online), cod (cash on delivery), pay_at_store (cash or UPI at pickup, D-134). */
 export type PaymentMode = 'prepaid' | 'cod' | 'pay_at_store';
+/** Every order payment mode; `on_account` is only for institution bulk orders (D-180). */
+export type OrderPaymentMode = PaymentMode | 'on_account';
 
 export interface StartCheckoutInput {
   userId: string;
@@ -77,7 +79,7 @@ async function stateOf(deps: CheckoutDeps, s: Session): Promise<CheckoutState> {
     totalPaise: s.totalPaise,
     creditPaise: s.creditPaise,
     expiresAt: s.expiresAt.toISOString(),
-    paymentMode: s.paymentMode,
+    paymentMode: s.paymentMode as PaymentMode,
     payment:
       s.providerOrderId && s.paymentMode === 'prepaid'
         ? {

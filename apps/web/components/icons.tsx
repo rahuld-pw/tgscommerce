@@ -296,3 +296,13 @@ export const NavigateIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="m3 11 18-8-8 18-2-8-8-2Z" />
   </Svg>
 );
+export const HeartIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Svg {...p}>
+    <path d="M12 20s-7-4.4-9.2-8.6C1.3 8.4 3 5 6.4 5c2 0 3.6 1.2 4.6 2.7h2C14 6.2 15.6 5 17.6 5 21 5 22.7 8.4 21.2 11.4 19 15.6 12 20 12 20z" />
+  </Svg>
+);
+export const StarIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Svg {...p}>
+    <path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1-4.5-4.2 6.1-.8z" />
+  </Svg>
+);

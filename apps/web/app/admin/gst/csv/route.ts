@@ -5,7 +5,7 @@ import { readGstParams } from '@/server/gst';
 import { adminContext } from '@/server/services';
 
 export const dynamic = 'force-dynamic';
-const SECTIONS: GstSection[] = ['b2cs', 'b2cl', 'hsn', 'docs'];
+const SECTIONS: GstSection[] = ['b2b', 'b2cs', 'b2cl', 'hsn', 'docs'];
 
 /** One GSTR-1 table as CSV (`?month=YYYY-MM&gstin=…&section=b2cs|b2cl|hsn|docs`; `reports.read`). */
 export async function GET(req: Request) {

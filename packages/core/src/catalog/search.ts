@@ -105,8 +105,11 @@ async function runPlan(
   const rank = ts
     ? sql`ts_rank(p.search_vector, to_tsquery('simple', ${ts})) + word_similarity(${text}, p.name)`
     : sql`1`;
+  // Well-reviewed products rank a little higher (D-182): ±0.1 at most, from 3 reviews up.
+  const ratingBoost = sql`(case when p.rating_count >= 3
+                           then (p.rating_sum::float / p.rating_count - 3) * 0.05 else 0 end)`;
   return (await db.execute<{ id: string; rank: number }>(sql`
-    select p.id, (${rank} + ${gradeBoost} + ${exact})::float as rank
+    select p.id, (${rank} + ${gradeBoost} + ${exact} + ${ratingBoost})::float as rank
       from products p
      where p.status = 'active' and ${gradeOk} and (${match} or ${exact} > 0)
      order by rank desc, p.name asc

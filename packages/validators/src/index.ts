@@ -11,3 +11,5 @@ export * from './marketing';
 export * from './content';
 export * from './users';
 export * from './growth';
+export * from './trade';
+export * from './trade-api';

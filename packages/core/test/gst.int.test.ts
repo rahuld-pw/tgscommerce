@@ -53,10 +53,10 @@ describe('GST returns export (D-163)', () => {
     expect(mh.every((x) => x.interState && x.cgstPaise === 0)).toBe(true);
     expect(mh.some((x) => x.igstPaise > 0)).toBe(true);
 
-    // B2CS + B2CL and the HSN summary report the same taxable value and tax.
+    // B2B + B2CS + B2CL and the HSN summary report the same taxable value and tax.
     const sum = (rows: { taxablePaise: number; igstPaise: number; cgstPaise: number }[]) =>
       rows.reduce((a, x) => a + x.taxablePaise + x.igstPaise + x.cgstPaise, 0);
-    expect(sum(r.hsn)).toBe(sum([...r.b2cs, ...r.b2cl]));
+    expect(sum(r.hsn)).toBe(sum([...r.b2b, ...r.b2cs, ...r.b2cl]));
     expect(r.hsn.some((h) => h.uqc === 'NOS' && h.quantity >= 5)).toBe(true);
     expect(r.docs.reduce((a, d) => a + d.total, 0)).toBeGreaterThanOrEqual(2);
 

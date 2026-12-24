@@ -350,3 +350,38 @@ Format: each entry says what was decided, why, and whether it is **Confirmed** (
 - **Shop:** the brand on a product page links to `/search?brand=<slug>`, which shows the brand's logo, about text and maker details above its products. A hidden brand (not "Show in the shop") shows as plain text with no link or maker details. The app shows the same maker rows (`ProductDetail.brandInfo`).
 - **Existing data:** migration 0036 and the seed make one brand for each distinct brand text and link the products.
 - **Tables:** `brands` (RLS: anyone reads active rows; admins manage them), `brand_suppliers` (RLS: admins only).
+
+## D-178 Purchase orders to suppliers
+
+- **What:** a store manager (or admin) turns the reorder page into purchase orders: `/store/[loc]/purchase-orders` groups items under their reorder level by brand supplier (`brand_suppliers`), suggests the quantity to reach twice the reorder level, and creates one PO per supplier. Supplier name, email, phone and GSTIN are copied onto the PO, so later edits to the brand do not change orders already sent.
+- **Flow:** draft → sent (PDF from `renderItemListPdf`, mailto link; we do not email suppliers ourselves) → partly received → received, or cancelled. The expected date defaults to today + the supplier's lead time. Goods received go through the normal receipt path (`receiveLines`, ledger kind `receipt`, `purchase_receipts.po_id`), so stock, back-order fill and stock alerts behave as for any receipt. Receiving more than ordered is refused; a manager may close a part-received PO.
+- **Reports:** `/admin/purchase-orders` shows open POs and supplier performance (fill rate and on-time rate in basis points over 180 days). Late POs (past expected date, still open) show on the admin dashboard and the store's Today page.
+- **Tables:** `purchase_orders`, `purchase_order_items` (RLS: staff of the store and admins read; the server writes).
+
+## D-179 Stock write-offs and old editions
+
+- **What:** staff ask to write off damaged, lost, expired or old-edition stock (`/store/[loc]/write-offs`). A store manager approves or rejects; a manager's own request is approved at once. Approval writes a `damage` ledger move (`ref_type` `write_off`), so levels still rebuild from the ledger. Cost is snapshotted from the latest receipt for the monthly report (`/admin/write-offs`, units and value by reason and store).
+- **Old editions:** an item that was on an earlier published booklist for a school + class but is not on the newest one, and still has stock at the store, is listed as an old edition with a "Write off n" button.
+- **Limits:** a write-off cannot exceed free stock (on hand − reserved) at the time of approval.
+- **Table:** `stock_write_offs` (RLS: staff of the store and admins read; the server writes).
+
+## D-180 School and institution bulk orders
+
+- **Request:** a signed-in customer turns their cart into a quote request (`/bulk`): institution name, GSTIN (optional, checked), contact, needed-by date and quantities. Admins (`bulk.manage`) price each line (`/admin/bulk/[id]`), choose the pickup store and how long the quote is valid, and may allow paying on account.
+- **Prices:** agreed prices go through `quote()` as `agreedUnitPricePaise` with `noOffers`, so GST is still worked out by the pricing engine and the order lines keep a snapshot.
+- **Accept:** places a normal pickup order at the chosen store (stock reserved as usual). Payment is `pay_at_store`, or `on_account` when the admin allowed it and the institution has a credit account (`institution_accounts`: credit limit, credit days) with room for the total (unpaid accepted quotes count against the limit). `due_on` = accepted date + credit days. Admins record bank payments (provider `bank`); overdue quotes show on the dashboard. Quotes past `valid_until` expire lazily when read.
+- **GST:** the invoice carries the buyer's GSTIN and name; orders with a GSTIN go in a new B2B section of the GST return (`gstReturn`), not B2CS/B2CL.
+- **Tables:** `institution_accounts`, `bulk_quotes`, `bulk_quote_items` (RLS: the institution reads its own; admins read all; the server writes).
+
+## D-181 Wishlists per child
+
+- **What:** a heart on product pages saves a product to the family list or to one child's list (`/account/wishlist`, REST `/me/wishlist`). Each list can be shared: a share code (`/w/<code>`, noindex) shows the items with current prices and the parent's first name or the child's first name only, never a phone, email or address.
+- **Nudges:** job `wishlist-offers` (daily, 18:10 IST) finds saved items that a running offer campaign now covers and queues one `wishlist.offer` notice per user per campaign, only with marketing consent. `wishlist_items.nudged_campaign_id` stops repeats.
+- **Tables:** `wishlist_items`, `wishlist_shares` (RLS: owner reads; the server writes and serves shared views).
+
+## D-182 Ratings and reviews
+
+- **Who:** only a customer with a delivered order line for the product (any channel, counter sales included) may review it; one review per product per customer. Bodies need at least 10 characters if given; links are refused. The author shows as "First L.".
+- **Moderation:** new and edited reviews are `pending` until an admin (`reviews.manage`, `/admin/reviews`) publishes or rejects them (a reason is required and shown to the author). Only approved reviews count: `products.rating_count` / `rating_sum` change on approve, reject, edit and delete in the same transaction. Audited as `review.approve` / `review.reject`.
+- **Shop:** stars and count under the product name, a review section with sort and pages, JSON-LD `aggregateRating` when there is at least one review, a "Top rated" sort, and a small search boost for well-rated products. The app shows the same (`/products/{slug}/reviews`).
+- **Table:** `product_reviews` (RLS: anyone reads approved rows; the author and admins read theirs/all; the server writes).

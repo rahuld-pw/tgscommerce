@@ -1,6 +1,6 @@
 import { PDFDocument, type PDFFont, type PDFPage, rgb, StandardFonts } from 'pdf-lib';
 import { amountInWords, rupees } from './money';
-import type { InvoiceDoc, PackingSlipDoc, Party } from './types';
+import type { InvoiceDoc, ItemListDoc, PackingSlipDoc, Party } from './types';
 
 const A4: [number, number] = [595.28, 841.89];
 const M = 36;
@@ -277,6 +277,65 @@ export async function renderPackingSlipPdf(slip: PackingSlipDoc): Promise<Uint8A
   w.rule();
   w.down(16);
   for (const n of slip.notes) {
+    for (const l of w.wrap(n, A4[0] - 2 * M)) {
+      w.ensure(11);
+      w.text(l, M);
+      w.down(11);
+    }
+  }
+  return doc.save();
+}
+
+/** Purchase order or bulk quote: two parties, priced lines and a total. */
+export async function renderItemListPdf(d: ItemListDoc): Promise<Uint8Array> {
+  const { doc, w } = await open();
+  doc.setTitle(`${d.title} ${d.number}`);
+  const R = A4[0] - M;
+  w.text(d.title, M, { size: 16, bold: true });
+  w.text(d.number, 0, { right: R, bold: true, size: 12 });
+  w.down(16);
+  w.text(d.date, M);
+  for (const m of d.meta) {
+    w.text(m, 0, { right: R });
+    w.down(11);
+  }
+  w.down(14);
+  const h1 = party(w, d.fromLabel, d.from, M);
+  const h2 = party(w, d.toLabel, d.to, A4[0] / 2);
+  w.down(Math.max(h1, h2) + 20);
+  w.rule();
+  w.down(12);
+  const colQty = R - 170;
+  const colUnit = R - 90;
+  w.text('Code', M, { bold: true, size: 8 });
+  w.text('Item', M + 100, { bold: true, size: 8 });
+  w.text('Qty', 0, { bold: true, size: 8, right: colQty });
+  w.text(d.unitLabel, 0, { bold: true, size: 8, right: colUnit });
+  w.text('Amount', 0, { bold: true, size: 8, right: R });
+  w.down(6);
+  w.rule();
+  w.down(14);
+  for (const l of d.lines) {
+    const title = w.wrap(l.title, colQty - (M + 100) - 40);
+    w.ensure(12 * title.length + 2);
+    w.text(l.code, M, { size: 8 });
+    w.text(String(l.quantity), 0, { size: 9, right: colQty });
+    w.text(rupees(l.unitPaise), 0, { size: 9, right: colUnit });
+    w.text(rupees(l.totalPaise), 0, { size: 9, right: R });
+    for (const t of title) {
+      w.text(t, M + 100, { size: 9 });
+      w.down(12);
+    }
+    w.down(2);
+  }
+  w.rule();
+  w.down(16);
+  w.text(d.totalLabel, 0, { right: colUnit, bold: true });
+  w.text(rupees(d.totalPaise), 0, { right: R, bold: true });
+  w.down(12);
+  w.text(amountInWords(d.totalPaise), 0, { right: R, size: 8, color: GREY });
+  w.down(22);
+  for (const n of d.notes) {
     for (const l of w.wrap(n, A4[0] - 2 * M)) {
       w.ensure(11);
       w.text(l, M);

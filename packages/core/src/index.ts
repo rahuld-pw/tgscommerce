@@ -76,3 +76,5 @@ export * from './support/help';
 export * from './catalog/query-words';
 export * from './catalog/search-log';
 export * from './catalog/brands';
+export * from './bulk/quotes';
+export * from './catalog/reviews';

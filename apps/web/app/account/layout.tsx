@@ -29,6 +29,8 @@ export default async function AccountLayout({ children }: { children: ReactNode 
     { href: '/account/rewards', label: G.rewards.title, icon: 'rewards' },
     { href: '/account/children', label: G.children.title, icon: 'children' },
     { href: '/account/preorders', label: G.preorders.title, icon: 'preorders' },
+    { href: '/account/wishlist', label: t.wishlist.nav, icon: 'wishlist' },
+    { href: '/account/bulk', label: t.bulk.mine, icon: 'bulk' },
   ];
   const name = user?.fullName?.trim() || null;
   const contact = user ? [user.phone, user.email].filter(Boolean).join(' · ') : '';

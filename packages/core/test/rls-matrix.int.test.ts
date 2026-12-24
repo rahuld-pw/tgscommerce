@@ -36,6 +36,7 @@ const CLASSES = {
     'product_schools',
     'product_terms',
     'products',
+    'product_reviews',
     'schools',
     'shipping_fee_rules',
     'skus',
@@ -47,6 +48,9 @@ const CLASSES = {
     'auth_sessions',
     'checkout_sessions',
     'coupon_redemptions',
+    'institution_accounts',
+    'bulk_quotes',
+    'bulk_quote_items',
     'loyalty_ledger',
     'notifications',
     'preorders',
@@ -56,6 +60,8 @@ const CLASSES = {
     'stock_alerts',
     'store_credits',
     'user_roles',
+    'wishlist_items',
+    'wishlist_shares',
   ],
   /** Orders and everything under them: the customer, staff of the location, the agent. */
   order: [
@@ -90,6 +96,9 @@ const CLASSES = {
     'stock_count_items',
     'till_closes',
     'preorder_packs',
+    'purchase_orders',
+    'purchase_order_items',
+    'stock_write_offs',
   ],
   /** Central configuration and logs: admins only. */
   admin: [
@@ -339,6 +348,7 @@ describe('RLS reads', () => {
         const others: Record<string, ReturnType<typeof sql>> = {
           cart_items: sql`cart_id not in (select id from carts where user_id = ${o.stranger})`,
           preorder_items: sql`preorder_id not in (select id from preorders where user_id = ${o.stranger})`,
+          bulk_quote_items: sql`quote_id not in (select id from bulk_quotes where user_id = ${o.stranger})`,
           referrals: sql`referrer_id <> ${o.stranger} and referee_id <> ${o.stranger}`,
         };
         out[t] = await count(tx, t, others[t] ?? sql`${sql.identifier(col)} <> ${o.stranger}`);
@@ -386,6 +396,8 @@ describe('RLS reads', () => {
         'purchase_receipts',
         'stock_counts',
         'till_closes',
+        'purchase_orders',
+        'stock_write_offs',
         'queue_tokens',
         'size_exchanges',
         'preorder_packs',

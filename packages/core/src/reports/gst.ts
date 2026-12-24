@@ -105,6 +105,16 @@ export interface B2clRow extends GstTax {
   placeOfSupply: string;
   ratePct: number;
 }
+/** Invoices to registered buyers (institution bulk orders with a GSTIN, D-180). */
+export interface B2bRow extends GstTax {
+  receiverGstin: string;
+  receiverName: string;
+  invoiceNo: string;
+  invoiceDate: string;
+  invoiceValuePaise: number;
+  placeOfSupply: string;
+  ratePct: number;
+}
 export interface HsnRow extends GstTax {
   hsn: string;
   description: string;
@@ -125,6 +135,7 @@ export interface GstReturn {
   gstin: string;
   sellerState: string | null;
   gstins: string[];
+  b2b: B2bRow[];
   b2cs: B2csRow[];
   b2cl: B2clRow[];
   hsn: HsnRow[];
@@ -178,8 +189,11 @@ export async function gstReturn(
   // ---- invoices issued in the month for this GSTIN
   const invoices = (await db.execute(sql`
     select i.id, i.invoice_no, i.shipment_id, i.place_of_supply_state as pos, i.totals,
-           i.issued_at, i.voided_at, s.status::text as shipment_status
+           i.issued_at, i.voided_at, s.status::text as shipment_status,
+           bq.gstin as buyer_gstin, bq.institution_name as buyer_name
       from ${schema.invoices} i join ${schema.shipments} s on s.id = i.shipment_id
+      left join lateral (select q.gstin, q.institution_name from ${schema.bulkQuotes} q
+                          where q.order_id = s.order_id and q.gstin is not null limit 1) bq on true
      where i.seller_gstin = ${gstin} and i.issued_at >= ${from} and i.issued_at < ${to}
      order by i.invoice_no`)) as unknown as {
     id: string;
@@ -193,6 +207,8 @@ export async function gstReturn(
     issued_at: string | Date;
     voided_at: string | null;
     shipment_status: string;
+    buyer_gstin: string | null;
+    buyer_name: string | null;
   }[];
   // Cancelled before supply (cancelled, expired, returned to origin) or voided: not a supply.
   const cancelled = (i: (typeof invoices)[number]) =>
@@ -224,6 +240,8 @@ export async function gstReturn(
 
   const b2cs = new Map<string, B2csRow>();
   const b2cl: B2clRow[] = [];
+  const b2b: B2bRow[] = [];
+  const b2bInvoices = new Set<string>();
   const hsn = new Map<string, HsnRow>();
   const gross = { ...ZERO(), valuePaise: 0 };
   const b2clInvoices = new Set<string>();
@@ -284,7 +302,7 @@ export async function gstReturn(
     const value = Number(inv.totals.totalPaise);
     gross.valuePaise += value;
     const inter = posKey !== sellerPos;
-    const isB2cl = inter && value > B2CL_LIMIT_PAISE;
+    const isB2cl = !inv.buyer_gstin && inter && value > B2CL_LIMIT_PAISE;
     if (isB2cl) b2clInvoices.add(inv.id);
     const byRate = new Map<number, GstTax>();
     for (const l of invLines) {
@@ -308,8 +326,20 @@ export async function gstReturn(
       byRate.set(ship.gstRateBp, r);
       toHsn(SHIPPING_SAC, 'Delivery charges', ship.gstRateBp, 1, Number(ship.chargedPaise), t);
     }
+    if (inv.buyer_gstin) b2bInvoices.add(inv.id);
     for (const [rateBp, t] of byRate) {
-      if (isB2cl)
+      if (inv.buyer_gstin)
+        b2b.push({
+          receiverGstin: inv.buyer_gstin,
+          receiverName: inv.buyer_name ?? '',
+          invoiceNo: inv.invoice_no,
+          invoiceDate: new Date(inv.issued_at).toISOString(),
+          invoiceValuePaise: value,
+          placeOfSupply: posKey,
+          ratePct: rateBp / 100,
+          ...t,
+        });
+      else if (isB2cl)
         b2cl.push({
           invoiceNo: inv.invoice_no,
           invoiceDate: new Date(inv.issued_at).toISOString(),
@@ -355,6 +385,13 @@ export async function gstReturn(
     pos: string;
     invoice_total: number;
   }[];
+  const isB2bInvoice = async (invoiceId: string) =>
+    (
+      (await db.execute(sql`
+        select 1 from ${schema.invoices} i join ${schema.shipments} s on s.id = i.shipment_id
+          join ${schema.bulkQuotes} q on q.order_id = s.order_id
+         where i.id = ${invoiceId} and q.gstin is not null limit 1`)) as unknown as unknown[]
+    ).length > 0;
   const returns = { ...ZERO(), valuePaise: 0 };
   for (const r of rets) {
     const share = Number(r.value) > 0 ? Math.min(1, Number(r.refund) / Number(r.value)) : 0;
@@ -367,6 +404,12 @@ export async function gstReturn(
     add(returns, t);
     returns.valuePaise += Number(r.refund);
     const pos = placeOfSupply(r.pos) ?? sellerPos ?? '97-Other Territory';
+    if (b2bInvoices.has(r.invoice_id) || (await isB2bInvoice(r.invoice_id))) {
+      warnings.push(
+        `Return against B2B invoice ${r.invoice_no}: report it as a credit note (CDNR) by hand.`,
+      );
+      continue;
+    }
     if (
       b2clInvoices.has(r.invoice_id) ||
       (pos !== sellerPos && Number(r.invoice_total) > B2CL_LIMIT_PAISE)
@@ -431,6 +474,7 @@ export async function gstReturn(
     gstin,
     sellerState: sellerPos,
     gstins,
+    b2b,
     b2cs: [...b2cs.values()].sort(sortPos),
     b2cl,
     hsn: [...hsn.values()].sort((a, b) => a.hsn.localeCompare(b.hsn) || a.ratePct - b.ratePct),
@@ -440,7 +484,7 @@ export async function gstReturn(
   };
 }
 
-export type GstSection = 'b2cs' | 'b2cl' | 'hsn' | 'docs';
+export type GstSection = 'b2b' | 'b2cs' | 'b2cl' | 'hsn' | 'docs';
 const rupees = (p: number) => (p / 100).toFixed(2);
 const gstDate = (iso: string) =>
   new Date(iso)
@@ -455,6 +499,39 @@ const gstDate = (iso: string) =>
 /** One GSTR-1 table as CSV, in the GST offline tool's column layout. */
 export function gstCsv(r: GstReturn, section: GstSection): string {
   switch (section) {
+    case 'b2b':
+      return Papa.unparse({
+        fields: [
+          'GSTIN/UIN of Recipient',
+          'Receiver Name',
+          'Invoice Number',
+          'Invoice date',
+          'Invoice Value',
+          'Place Of Supply',
+          'Reverse Charge',
+          'Applicable % of Tax Rate',
+          'Invoice Type',
+          'E-Commerce GSTIN',
+          'Rate',
+          'Taxable Value',
+          'Cess Amount',
+        ],
+        data: r.b2b.map((x) => [
+          x.receiverGstin,
+          x.receiverName,
+          x.invoiceNo,
+          gstDate(x.invoiceDate),
+          rupees(x.invoiceValuePaise),
+          x.placeOfSupply,
+          'N',
+          '',
+          'Regular B2B',
+          '',
+          x.ratePct,
+          rupees(x.taxablePaise),
+          '0.00',
+        ]),
+      });
     case 'b2cs':
       return Papa.unparse({
         fields: [

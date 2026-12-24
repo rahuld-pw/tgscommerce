@@ -61,15 +61,20 @@ export async function createRefund(
         select 1 from ${schema.payments} where order_id = ${r.order.id}
            and provider <> 'store' and status in ('captured', 'partially_refunded') limit 1`)) as unknown as unknown[]
     ).length > 0;
-  if (!paidOnline && (r.order.paymentMode === 'cod' || r.order.paymentMode === 'pay_at_store')) {
-    // Cash / UPI taken by us: pay back by hand, and only if it was collected.
+  const offline =
+    r.order.paymentMode === 'cod' ||
+    r.order.paymentMode === 'pay_at_store' ||
+    r.order.paymentMode === 'on_account';
+  if (!paidOnline && offline) {
+    // Cash / UPI / bank transfer taken by us (D-180 for on-account orders): pay back by hand,
+    // and only if it was collected.
     const collected =
       opts.codCollected ||
-      (r.order.paymentMode === 'pay_at_store' &&
+      (r.order.paymentMode !== 'cod' &&
         (
           (await fx.tx.execute(sql`
             select 1 from ${schema.payments} where order_id = ${r.order.id}
-               and provider = 'store' and status = 'captured' limit 1`)) as unknown as unknown[]
+               and provider in ('store', 'bank') and status = 'captured' limit 1`)) as unknown as unknown[]
         ).length > 0);
     if (!collected) return null;
     const [row] = await fx.tx

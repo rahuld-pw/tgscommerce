@@ -342,7 +342,7 @@ export const productListQuerySchema = z.object({
     .string()
     .regex(/^[a-z0-9-]{1,80}$/)
     .optional(),
-  sort: z.enum(['relevance', 'price_asc', 'price_desc', 'name', 'newest']).optional(),
+  sort: z.enum(['relevance', 'price_asc', 'price_desc', 'name', 'newest', 'rating']).optional(),
   page: intParam.min(1).max(1000).default(1),
   pageSize: intParam.min(1).max(60).default(24),
   pincode: pincodeSchema.optional(),

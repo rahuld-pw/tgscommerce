@@ -51,6 +51,9 @@ export const products = pgTable(
     brand: text('brand'),
     /** D-177; `brands` is declared below, hence the lazy reference. */
     brandId: uuid('brand_id').references((): AnyPgColumn => brands.id, { onDelete: 'set null' }),
+    /** Approved reviews (D-182): count and sum of stars, kept by the review service. */
+    ratingCount: integer('rating_count').notNull().default(0),
+    ratingSum: integer('rating_sum').notNull().default(0),
     /** Our own brand (D-130): badge, filter and margin report. */
     privateLabel: boolean('private_label').notNull().default(false),
     /** Offered as an add-on on the cart and checkout pages. */

@@ -605,7 +605,7 @@ export type paths = {
           type?: 'standard' | 'kit';
           own?: '1';
           brand?: string;
-          sort?: 'relevance' | 'price_asc' | 'price_desc' | 'name' | 'newest';
+          sort?: 'relevance' | 'price_asc' | 'price_desc' | 'name' | 'newest' | 'rating';
           page?: number;
           pageSize?: number;
           pincode?: string;
@@ -3914,6 +3914,334 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/products/{slug}/reviews': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Approved reviews, the rating summary and whether I may review it (D-182) */
+    get: {
+      parameters: {
+        query?: {
+          sort?: 'newest' | 'highest' | 'lowest';
+          page?: number;
+        };
+        header?: never;
+        path: {
+          slug: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProductReviews'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /** Write or change my review (buyers who received it); it waits for moderation */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          slug: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ReviewInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              id: string;
+              /** @enum {string} */
+              status: 'pending';
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/reviews/{reviewId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete my review */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          reviewId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              ok: true;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/wishlist': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My saved items, one list per child (D-181) */
+    get: {
+      parameters: {
+        query?: {
+          pincode?: string;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              groups: components['schemas']['WishlistGroup'][];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /** Save a product, for the family or one child */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            productId: string;
+            /** Format: uuid */
+            childId?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              saved: true;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/wishlist/{itemId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove a saved item */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          itemId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** @enum {boolean} */
+              ok: true;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/wishlist/share': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Share link for a list (the family list without childId) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['WishlistShareInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['WishlistShare'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/me/stock-alerts': {
     parameters: {
       query?: never;
@@ -5201,6 +5529,10 @@ export type components = {
       description: string;
       brand: string | null;
       brandInfo: components['schemas']['Brand'] | null;
+      rating: {
+        average: number;
+        count: number;
+      } | null;
       board: string | null;
       subject: string | null;
       language: string | null;
@@ -5242,6 +5574,10 @@ export type components = {
       description: string;
       brand: string | null;
       brandInfo: components['schemas']['Brand'] | null;
+      rating: {
+        average: number;
+        count: number;
+      } | null;
       board: string | null;
       subject: string | null;
       language: string | null;
@@ -5646,7 +5982,7 @@ export type components = {
       shippingPaise: number;
       taxPaise: number;
       /** @enum {string} */
-      paymentMode: 'prepaid' | 'cod' | 'pay_at_store';
+      paymentMode: 'prepaid' | 'cod' | 'pay_at_store' | 'on_account';
       paymentStatus: string | null;
       couponCode: string | null;
       /** @description Paid with a gift card or credit note (D-158). */
@@ -5882,7 +6218,7 @@ export type components = {
       deliverySlotEnd: string | null;
       openBox: boolean;
       /** @enum {string} */
-      paymentMode: 'prepaid' | 'cod' | 'pay_at_store';
+      paymentMode: 'prepaid' | 'cod' | 'pay_at_store' | 'on_account';
       version: number;
     };
     AgentDrop: {
@@ -5929,7 +6265,7 @@ export type components = {
       deliverySlotEnd: string | null;
       openBox: boolean;
       /** @enum {string} */
-      paymentMode: 'prepaid' | 'cod' | 'pay_at_store';
+      paymentMode: 'prepaid' | 'cod' | 'pay_at_store' | 'on_account';
       version: number;
       address: {
         name: string;
@@ -5989,7 +6325,7 @@ export type components = {
       deliverySlotEnd: string | null;
       openBox: boolean;
       /** @enum {string} */
-      paymentMode: 'prepaid' | 'cod' | 'pay_at_store';
+      paymentMode: 'prepaid' | 'cod' | 'pay_at_store' | 'on_account';
       version: number;
       duePaise: number;
       address: {
@@ -6587,6 +6923,80 @@ export type components = {
     };
     HelpReply: {
       message: string;
+    };
+    WishlistGroup: {
+      childId: string | null;
+      childName: string | null;
+      items: {
+        id: string;
+        slug: string;
+        name: string;
+        /** @enum {string} */
+        type: 'standard' | 'kit';
+        categoryName: string;
+        imageKey: string | null;
+        pricePaise: number;
+        mrpPaise: number;
+        variantCount: number;
+        quickAddSkuId: string | null;
+        ownBrand: boolean;
+        badge: components['schemas']['AvailabilityBadge'] | null;
+        offer: components['schemas']['OfferBadge'] | null;
+        wishlistItemId: string;
+        savedAt: string;
+      }[];
+      shareCode: string | null;
+    };
+    WishlistShare: {
+      code: string;
+      url: string;
+    };
+    WishlistShareInput: {
+      /** Format: uuid */
+      childId?: string | null;
+    };
+    RatingSummary: {
+      count: number;
+      average: number | null;
+      histogram: number[];
+    };
+    Review: {
+      id: string;
+      rating: number;
+      title: string;
+      body: string;
+      authorName: string;
+      createdAt: string;
+    };
+    MyReview: {
+      id: string;
+      rating: number;
+      title: string;
+      body: string;
+      authorName: string;
+      createdAt: string;
+      /** @enum {string} */
+      status: 'pending' | 'approved' | 'rejected';
+      rejectReason: string | null;
+    };
+    ReviewEligibility: {
+      canReview: boolean;
+      /** @enum {string|null} */
+      reason: 'sign_in' | 'not_received' | null;
+      mine: components['schemas']['MyReview'] | null;
+    };
+    ProductReviews: {
+      summary: components['schemas']['RatingSummary'];
+      items: components['schemas']['Review'][];
+      total: number;
+      page: number;
+      pageSize: number;
+      me: components['schemas']['ReviewEligibility'];
+    };
+    ReviewInput: {
+      rating: number;
+      title?: string;
+      body?: string;
     };
   };
   responses: never;

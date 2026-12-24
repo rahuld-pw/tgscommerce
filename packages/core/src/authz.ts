@@ -20,6 +20,8 @@ export type Permission =
   | 'payments.check'
   | 'tills.review'
   | 'help.manage'
+  | 'bulk.manage'
+  | 'reviews.manage'
   | 'reports.read'
   | 'audit.read'
   | 'notifications.manage'
@@ -47,6 +49,9 @@ const RULES: Record<Permission, (u: HasRoles) => boolean> = {
   'tills.review': isAdmin,
   // Help requests from every store (D-174); store staff answer their own store's.
   'help.manage': isAdmin,
+  // Bulk quotes and institution credit (D-180); review moderation (D-182).
+  'bulk.manage': isAdmin,
+  'reviews.manage': isAdmin,
   'reports.read': isAdmin,
   'audit.read': isAdmin,
   'notifications.manage': isAdmin,

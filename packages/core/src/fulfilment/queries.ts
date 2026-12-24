@@ -37,7 +37,7 @@ export interface FulfilmentRow {
   deliverySlotStart: string | null;
   deliverySlotEnd: string | null;
   openBox: boolean;
-  paymentMode: 'prepaid' | 'cod' | 'pay_at_store';
+  paymentMode: 'prepaid' | 'cod' | 'pay_at_store' | 'on_account';
   version: number;
 }
 
@@ -114,7 +114,7 @@ async function rows(tx: Tx, where: ReturnType<typeof sql>, f: Filter): Promise<F
         ? new Date(r.delivery_slot_end as string).toISOString()
         : null,
       openBox: !!r.open_box,
-      paymentMode: r.payment_mode as 'prepaid' | 'cod' | 'pay_at_store',
+      paymentMode: r.payment_mode as FulfilmentRow['paymentMode'],
       version: Number(r.version),
     };
   });

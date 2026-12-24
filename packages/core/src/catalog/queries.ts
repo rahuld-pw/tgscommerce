@@ -59,7 +59,7 @@ export async function getCategoryBySlug(db: Executor, slug: string) {
 
 // ---------------------------------------------------------------- listing
 
-export type SortKey = 'relevance' | 'price_asc' | 'price_desc' | 'name' | 'newest';
+export type SortKey = 'relevance' | 'price_asc' | 'price_desc' | 'name' | 'newest' | 'rating';
 
 export interface ListFilters {
   q?: string;
@@ -207,7 +207,10 @@ export async function listProducts(
           ? sql`m.price_paise desc, p.name asc`
           : sort === 'newest'
             ? sql`p.created_at desc`
-            : sql`p.name asc`;
+            : sort === 'rating'
+              ? sql`(case when p.rating_count > 0 then p.rating_sum::float / p.rating_count end) desc nulls last,
+                    p.rating_count desc, p.name asc`
+              : sql`p.name asc`;
 
   const where = sql.join(conditions, sql` and `);
   const base = sql`
@@ -316,6 +319,8 @@ export interface ProductDetail {
   brand: string | null;
   /** The brand's page, logo and maker details (D-177), when it has an active brand. */
   brandInfo: BrandPublic | null;
+  /** Approved reviews (D-182); null when there are none. */
+  rating: { average: number; count: number } | null;
   board: string | null;
   subject: string | null;
   language: string | null;
@@ -400,6 +405,13 @@ export async function getProductDetail(
     description: p.product.description,
     brand: p.product.brand,
     brandInfo,
+    rating:
+      p.product.ratingCount > 0
+        ? {
+            average: Math.round((p.product.ratingSum / p.product.ratingCount) * 10) / 10,
+            count: p.product.ratingCount,
+          }
+        : null,
     board: p.product.board,
     subject: p.product.subject,
     language: p.product.language,

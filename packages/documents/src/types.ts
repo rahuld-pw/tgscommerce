@@ -63,3 +63,21 @@ export interface PackingSlipDoc {
   items: PackingItem[];
   notes: string[];
 }
+
+/** A priced list of items for another party: purchase orders (D-178) and bulk quotes (D-180). */
+export interface ItemListDoc {
+  title: string;
+  number: string;
+  date: string;
+  /** Lines under the number, e.g. "Expected by 2027-01-10". */
+  meta: string[];
+  from: Party;
+  to: Party;
+  fromLabel: string;
+  toLabel: string;
+  lines: { code: string; title: string; quantity: number; unitPaise: number; totalPaise: number }[];
+  unitLabel: string;
+  totalPaise: number;
+  totalLabel: string;
+  notes: string[];
+}

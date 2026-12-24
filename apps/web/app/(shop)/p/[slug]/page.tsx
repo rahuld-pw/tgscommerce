@@ -7,11 +7,16 @@ import { notFound, redirect } from 'next/navigation';
 import {
   DomainError,
   getProductDetail,
+  listChildren,
   type ProductDetail,
   resolveAvailability,
   sizeSuggestions,
   watchingSkus,
+  wishlistsWith,
 } from '@gk/core';
+import { ProductReviews } from '@/components/reviews/product-reviews';
+import { RatingLine } from '@/components/reviews/stars';
+import { WishlistButton } from '@/components/wishlist/wishlist-button';
 import { currentUser } from '@/server/auth';
 import { VariantPicker } from '@/components/catalog/variant-picker';
 import { t } from '@/lib/i18n';
@@ -81,7 +86,13 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
       : [],
     next: `/p/${slug}`,
   };
-  const sizeHints = user ? await sizeSuggestions(db(), user.userId, product.id) : [];
+  const [sizeHints, savedFor, kids] = user
+    ? await Promise.all([
+        sizeSuggestions(db(), user.userId, product.id),
+        wishlistsWith(db(), user.userId, product.id),
+        listChildren(db(), user.userId),
+      ])
+    : [[], [], []];
   const bySku = Object.fromEntries((availability?.items ?? []).map((i) => [i.skuId, i]));
   const s = storage();
   const available = availability
@@ -103,6 +114,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
             imageUrls: product.images.map((i) => s.publicUrl(i.key)),
             skus: product.skus,
             available,
+            rating: product.rating,
           }),
           breadcrumbJsonLd([
             [product.category.name, `/c/${product.category.slug}`],
@@ -165,6 +177,16 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
           <h1 className="font-display text-2xl leading-tight font-extrabold text-ink-900 sm:text-3xl">
             {product.name}
           </h1>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <RatingLine rating={product.rating} />
+            <WishlistButton
+              productId={product.id}
+              slug={product.slug}
+              signedIn={!!user}
+              savedFor={savedFor}
+              childOptions={kids.map((k) => ({ id: k.id, name: k.name }))}
+            />
+          </div>
           {product.schools.length > 0 && (
             <p className="text-sm text-ink-500">
               {t.catalog.schools}:{' '}
@@ -225,6 +247,15 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
           <ProductFacts product={product} />
         </div>
       </section>
+      <Suspense fallback={null}>
+        <ProductReviews
+          productId={product.id}
+          slug={product.slug}
+          userId={user?.userId ?? null}
+          sort={typeof sp.rsort === 'string' ? sp.rsort : undefined}
+          page={typeof sp.rpage === 'string' ? Math.max(1, Number(sp.rpage) || 1) : undefined}
+        />
+      </Suspense>
       <Suspense fallback={null}>
         <ProductRecommendations
           productId={product.id}

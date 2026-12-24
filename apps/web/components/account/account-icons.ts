@@ -1,4 +1,12 @@
-import { BookIcon, BoxIcon, GiftIcon, HomeIcon, SchoolIcon } from '@/components/icons';
+import {
+  BookIcon,
+  BoxIcon,
+  GiftIcon,
+  HeartIcon,
+  HomeIcon,
+  ReceiptIcon,
+  SchoolIcon,
+} from '@/components/icons';
 
 /** Icons for the account menu and shortcut tiles; shared by server and client code. */
 export const ACCOUNT_ICONS = {
@@ -7,6 +15,8 @@ export const ACCOUNT_ICONS = {
   rewards: GiftIcon,
   children: SchoolIcon,
   preorders: BookIcon,
+  wishlist: HeartIcon,
+  bulk: ReceiptIcon,
 } as const;
 
 export type AccountLink = { href: string; label: string; icon: keyof typeof ACCOUNT_ICONS };

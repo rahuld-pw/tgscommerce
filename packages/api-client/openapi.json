@@ -587,7 +587,14 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": ["relevance", "price_asc", "price_desc", "name", "newest"]
+              "enum": [
+                "relevance",
+                "price_asc",
+                "price_desc",
+                "name",
+                "newest",
+                "rating"
+              ]
             }
           },
           {
@@ -3641,6 +3648,306 @@
         }
       }
     },
+    "/products/{slug}/reviews": {
+      "get": {
+        "summary": "Approved reviews, the rating summary and whether I may review it (D-182)",
+        "tags": ["catalog"],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["newest", "highest", "lowest"]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 500 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ProductReviews" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Write or change my review (buyers who received it); it waits for moderation",
+        "tags": ["catalog"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ReviewInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string" },
+                    "status": { "type": "string", "enum": ["pending"] }
+                  },
+                  "required": ["id", "status"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/reviews/{reviewId}": {
+      "delete": {
+        "summary": "Delete my review",
+        "tags": ["account"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "reviewId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "ok": { "type": "boolean", "enum": [true] } },
+                  "required": ["ok"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/wishlist": {
+      "get": {
+        "summary": "My saved items, one list per child (D-181)",
+        "tags": ["account"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "pincode",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "groups": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/WishlistGroup" }
+                    }
+                  },
+                  "required": ["groups"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Save a product, for the family or one child",
+        "tags": ["account"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "productId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "childId": {
+                    "nullable": true,
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                },
+                "required": ["productId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "saved": { "type": "boolean", "enum": [true] }
+                  },
+                  "required": ["saved"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/wishlist/{itemId}": {
+      "delete": {
+        "summary": "Remove a saved item",
+        "tags": ["account"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "ok": { "type": "boolean", "enum": [true] } },
+                  "required": ["ok"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/wishlist/share": {
+      "post": {
+        "summary": "Share link for a list (the family list without childId)",
+        "tags": ["account"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/WishlistShareInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WishlistShare" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me/stock-alerts": {
       "get": {
         "summary": "Items I am waiting for, and recent alerts (D-168)",
@@ -5129,6 +5436,16 @@
             "nullable": true,
             "allOf": [{ "$ref": "#/components/schemas/Brand" }]
           },
+          "rating": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "average": { "type": "number" },
+              "count": { "type": "integer" }
+            },
+            "required": ["average", "count"],
+            "additionalProperties": false
+          },
           "board": { "nullable": true, "type": "string" },
           "subject": { "nullable": true, "type": "string" },
           "language": { "nullable": true, "type": "string" },
@@ -5195,6 +5512,7 @@
           "description",
           "brand",
           "brandInfo",
+          "rating",
           "board",
           "subject",
           "language",
@@ -5236,6 +5554,16 @@
           "brandInfo": {
             "nullable": true,
             "allOf": [{ "$ref": "#/components/schemas/Brand" }]
+          },
+          "rating": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "average": { "type": "number" },
+              "count": { "type": "integer" }
+            },
+            "required": ["average", "count"],
+            "additionalProperties": false
           },
           "board": { "nullable": true, "type": "string" },
           "subject": { "nullable": true, "type": "string" },
@@ -5369,6 +5697,7 @@
           "description",
           "brand",
           "brandInfo",
+          "rating",
           "board",
           "subject",
           "language",
@@ -6153,7 +6482,7 @@
           "taxPaise": { "type": "integer" },
           "paymentMode": {
             "type": "string",
-            "enum": ["prepaid", "cod", "pay_at_store"]
+            "enum": ["prepaid", "cod", "pay_at_store", "on_account"]
           },
           "paymentStatus": { "nullable": true, "type": "string" },
           "couponCode": { "nullable": true, "type": "string" },
@@ -6682,7 +7011,7 @@
           "openBox": { "type": "boolean" },
           "paymentMode": {
             "type": "string",
-            "enum": ["prepaid", "cod", "pay_at_store"]
+            "enum": ["prepaid", "cod", "pay_at_store", "on_account"]
           },
           "version": { "type": "integer" }
         },
@@ -6765,7 +7094,7 @@
           "openBox": { "type": "boolean" },
           "paymentMode": {
             "type": "string",
-            "enum": ["prepaid", "cod", "pay_at_store"]
+            "enum": ["prepaid", "cod", "pay_at_store", "on_account"]
           },
           "version": { "type": "integer" },
           "address": {
@@ -6880,7 +7209,7 @@
           "openBox": { "type": "boolean" },
           "paymentMode": {
             "type": "string",
-            "enum": ["prepaid", "cod", "pay_at_store"]
+            "enum": ["prepaid", "cod", "pay_at_store", "on_account"]
           },
           "version": { "type": "integer" },
           "duePaise": { "type": "integer" },
@@ -8278,6 +8607,199 @@
           "message": { "type": "string", "minLength": 1, "maxLength": 2000 }
         },
         "required": ["message"],
+        "additionalProperties": false
+      },
+      "WishlistGroup": {
+        "type": "object",
+        "properties": {
+          "childId": { "nullable": true, "type": "string" },
+          "childName": { "nullable": true, "type": "string" },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "slug": { "type": "string" },
+                "name": { "type": "string" },
+                "type": { "type": "string", "enum": ["standard", "kit"] },
+                "categoryName": { "type": "string" },
+                "imageKey": { "nullable": true, "type": "string" },
+                "pricePaise": { "type": "integer" },
+                "mrpPaise": { "type": "integer" },
+                "variantCount": { "type": "integer" },
+                "quickAddSkuId": { "nullable": true, "type": "string" },
+                "ownBrand": { "type": "boolean" },
+                "badge": {
+                  "nullable": true,
+                  "allOf": [
+                    { "$ref": "#/components/schemas/AvailabilityBadge" }
+                  ]
+                },
+                "offer": {
+                  "nullable": true,
+                  "allOf": [{ "$ref": "#/components/schemas/OfferBadge" }]
+                },
+                "wishlistItemId": { "type": "string" },
+                "savedAt": { "type": "string" }
+              },
+              "required": [
+                "id",
+                "slug",
+                "name",
+                "type",
+                "categoryName",
+                "imageKey",
+                "pricePaise",
+                "mrpPaise",
+                "variantCount",
+                "quickAddSkuId",
+                "ownBrand",
+                "badge",
+                "offer",
+                "wishlistItemId",
+                "savedAt"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "shareCode": { "nullable": true, "type": "string" }
+        },
+        "required": ["childId", "childName", "items", "shareCode"],
+        "additionalProperties": false
+      },
+      "WishlistShare": {
+        "type": "object",
+        "properties": {
+          "code": { "type": "string" },
+          "url": { "type": "string" }
+        },
+        "required": ["code", "url"],
+        "additionalProperties": false
+      },
+      "WishlistShareInput": {
+        "type": "object",
+        "properties": {
+          "childId": {
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RatingSummary": {
+        "type": "object",
+        "properties": {
+          "count": { "type": "integer" },
+          "average": { "nullable": true, "type": "number" },
+          "histogram": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                { "type": "integer" },
+                { "type": "integer" },
+                { "type": "integer" },
+                { "type": "integer" },
+                { "type": "integer" }
+              ]
+            },
+            "minItems": 5,
+            "maxItems": 5
+          }
+        },
+        "required": ["count", "average", "histogram"],
+        "additionalProperties": false
+      },
+      "Review": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "rating": { "type": "integer" },
+          "title": { "type": "string" },
+          "body": { "type": "string" },
+          "authorName": { "type": "string" },
+          "createdAt": { "type": "string" }
+        },
+        "required": [
+          "id",
+          "rating",
+          "title",
+          "body",
+          "authorName",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "MyReview": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "rating": { "type": "integer" },
+          "title": { "type": "string" },
+          "body": { "type": "string" },
+          "authorName": { "type": "string" },
+          "createdAt": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "approved", "rejected"]
+          },
+          "rejectReason": { "nullable": true, "type": "string" }
+        },
+        "required": [
+          "id",
+          "rating",
+          "title",
+          "body",
+          "authorName",
+          "createdAt",
+          "status",
+          "rejectReason"
+        ],
+        "additionalProperties": false
+      },
+      "ReviewEligibility": {
+        "type": "object",
+        "properties": {
+          "canReview": { "type": "boolean" },
+          "reason": {
+            "nullable": true,
+            "type": "string",
+            "enum": ["sign_in", "not_received"]
+          },
+          "mine": {
+            "nullable": true,
+            "allOf": [{ "$ref": "#/components/schemas/MyReview" }]
+          }
+        },
+        "required": ["canReview", "reason", "mine"],
+        "additionalProperties": false
+      },
+      "ProductReviews": {
+        "type": "object",
+        "properties": {
+          "summary": { "$ref": "#/components/schemas/RatingSummary" },
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Review" }
+          },
+          "total": { "type": "integer" },
+          "page": { "type": "integer" },
+          "pageSize": { "type": "integer" },
+          "me": { "$ref": "#/components/schemas/ReviewEligibility" }
+        },
+        "required": ["summary", "items", "total", "page", "pageSize", "me"],
+        "additionalProperties": false
+      },
+      "ReviewInput": {
+        "type": "object",
+        "properties": {
+          "rating": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "title": { "type": "string", "maxLength": 120 },
+          "body": { "type": "string", "maxLength": 2000 }
+        },
+        "required": ["rating"],
         "additionalProperties": false
       }
     },

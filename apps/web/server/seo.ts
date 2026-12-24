@@ -69,6 +69,8 @@ interface ProductLdInput {
   skus: { skuCode: string; pricePaise: number; offer: { pricePaise: number } | null }[];
   /** True / false when the shopper's pincode is known; null leaves availability out. */
   available: boolean | null;
+  /** Approved reviews (D-182); left out with none. */
+  rating?: { average: number; count: number } | null;
 }
 
 /** Product structured data with INR offers (lowest and highest SKU price after offers). */
@@ -113,6 +115,15 @@ export function productJsonLd(p: ProductLdInput) {
     image: p.imageUrls.length ? p.imageUrls.map((u) => absoluteUrl(u)) : undefined,
     url,
     offers,
+    aggregateRating: p.rating?.count
+      ? {
+          '@type': 'AggregateRating',
+          ratingValue: p.rating.average.toFixed(1),
+          reviewCount: p.rating.count,
+          bestRating: 5,
+          worstRating: 1,
+        }
+      : undefined,
   };
 }
 

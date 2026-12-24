@@ -1,7 +1,16 @@
 import Link from 'next/link';
 import type { Route } from 'next';
 import type { SVGProps } from 'react';
-import { dashboardStats, listPaymentChecks, searchGaps, unreviewedTillShortfalls } from '@gk/core';
+import {
+  dashboardStats,
+  latePurchaseOrders,
+  listPaymentChecks,
+  openBulkRequests,
+  overdueBulkCount,
+  pendingReviewCount,
+  searchGaps,
+  unreviewedTillShortfalls,
+} from '@gk/core';
 import {
   AlertIcon,
   ArrowRightIcon,
@@ -48,12 +57,44 @@ const TONES: Record<Tone, string> = {
 
 export default async function AdminDashboard() {
   const [{ ctx }, user] = await Promise.all([pageAdmin(), currentUser()]);
-  const [s, [lastCheck], tillShort, gaps] = await Promise.all([
-    dashboardStats(ctx),
-    listPaymentChecks(ctx, { limit: 1 }),
-    unreviewedTillShortfalls(ctx),
-    searchGaps(ctx),
-  ]);
+  const [s, [lastCheck], tillShort, gaps, latePos, bulkOpen, bulkOverdue, reviews] =
+    await Promise.all([
+      dashboardStats(ctx),
+      listPaymentChecks(ctx, { limit: 1 }),
+      unreviewedTillShortfalls(ctx),
+      searchGaps(ctx),
+      latePurchaseOrders(ctx),
+      openBulkRequests(ctx),
+      overdueBulkCount(ctx),
+      pendingReviewCount(ctx),
+    ]);
+  const notices: [string, Route, string, string][] = [
+    [
+      format(t.bulk.alertOverdue, { n: bulkOverdue }),
+      '/admin/bulk?tab=due' as Route,
+      'bulk-overdue-alert',
+      'bg-red-50 text-danger ring-red-600/20 hover:bg-red-100',
+    ],
+    [
+      format(t.bulk.alertOpen, { n: bulkOpen }),
+      '/admin/bulk' as Route,
+      'bulk-open-alert',
+      'bg-sky-50 text-sky-900 ring-sky-600/20 hover:bg-sky-100',
+    ],
+    [
+      format(t.purchaseOrders.alert, { n: latePos }),
+      '/admin/purchase-orders' as Route,
+      'late-po-alert',
+      'bg-amber-50 text-warning ring-amber-600/20 hover:bg-amber-100',
+    ],
+    [
+      format(t.reviews.alert, { n: reviews }),
+      '/admin/reviews' as Route,
+      'reviews-alert',
+      'bg-sky-50 text-sky-900 ring-sky-600/20 hover:bg-sky-100',
+    ],
+  ];
+  const counts = [bulkOverdue, bulkOpen, latePos, reviews];
   const now = new Date();
   const hour = Number(HOUR.format(now));
   const name = user?.fullName?.trim().split(/\s+/)[0] || t.nav.admin;
@@ -127,6 +168,18 @@ export default async function AdminDashboard() {
           })}
         </Link>
       ) : null}
+      {notices.map(([text, href, id, cls], i) =>
+        counts[i]! > 0 ? (
+          <Link
+            key={id}
+            href={href}
+            data-testid={id}
+            className={`block rounded-2xl p-4 text-sm ring-1 ${cls}`}
+          >
+            {text}
+          </Link>
+        ) : null,
+      )}
       {/* Hero: greeting and today's numbers. */}
       <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-ink-900 via-accent-900 to-accent-700 p-6 text-white shadow-lift sm:p-8">
         <div

@@ -94,6 +94,13 @@ export default function Account() {
             onPress={() => router.push('/children')}
           />
           <ActionTile
+            testID="account-wishlist"
+            icon="heart"
+            title={t.wishlist.title}
+            tone={TILE_TONES[2]}
+            onPress={() => router.push('/wishlist')}
+          />
+          <ActionTile
             icon="time"
             title={t.growth.preorders.title}
             tone={TILE_TONES[5]}

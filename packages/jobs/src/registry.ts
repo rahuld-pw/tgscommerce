@@ -4,6 +4,7 @@ import {
   runPaymentCheck,
   runCartReminders,
   runStockAlerts,
+  runWishlistOffers,
   expirePickups,
   expireExchanges,
   expirePacks,
@@ -172,6 +173,19 @@ export const jobs: JobDefinition[] = [
       // Send now: on Vercel Hobby the outbox job runs only once a day.
       const sent = await sendOutbox(db, { ...notify(), limit: 200 });
       log.info({ ...res, sent }, 'stock alerts sent');
+      return { ...res, sent: sent.sent };
+    },
+  },
+  {
+    name: 'wishlist-offers',
+    cron: '10 18 * * *',
+    description:
+      'Tells parents once per offer when a product they saved is on offer (marketing consent applies, D-181).',
+    async run({ db, now, log, notify }) {
+      const res = await runWishlistOffers(db, { now });
+      if (!res.users) return res;
+      const sent = await sendOutbox(db, { ...notify(), limit: 200 });
+      log.info({ ...res, sent }, 'wishlist offers queued');
       return { ...res, sent: sent.sent };
     },
   },

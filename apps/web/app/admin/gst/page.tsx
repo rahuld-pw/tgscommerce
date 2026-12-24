@@ -77,6 +77,41 @@ export default async function GstPage({ searchParams }: PageProps<'/admin/gst'>)
         </Card>
       ) : null}
 
+      <Section id="b2b" href={csv('b2b')} empty={!r.b2b.length}>
+        <thead>
+          <tr>
+            <th>{C.receiverGstin}</th>
+            <th>{C.receiverName}</th>
+            <th>{C.invoiceNo}</th>
+            <th>{C.date}</th>
+            <th>{C.value}</th>
+            <th>{C.pos}</th>
+            <th>{C.rate}</th>
+            <th>{C.taxable}</th>
+            <th>{C.igst}</th>
+            <th>{C.cgst}</th>
+            <th>{C.sgst}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {r.b2b.map((x) => (
+            <tr key={`${x.invoiceNo}-${x.ratePct}`}>
+              <td>{x.receiverGstin}</td>
+              <td>{x.receiverName}</td>
+              <td>{x.invoiceNo}</td>
+              <td>{istDate(x.invoiceDate)}</td>
+              <td>{inr(x.invoiceValuePaise)}</td>
+              <td>{x.placeOfSupply}</td>
+              <td>{x.ratePct}</td>
+              <td>{inr(x.taxablePaise)}</td>
+              <td>{inr(x.igstPaise)}</td>
+              <td>{inr(x.cgstPaise)}</td>
+              <td>{inr(x.sgstPaise)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </Section>
+
       <Section id="b2cs" href={csv('b2cs')} empty={!r.b2cs.length}>
         <thead>
           <tr>

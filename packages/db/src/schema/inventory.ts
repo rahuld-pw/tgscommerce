@@ -132,6 +132,8 @@ export const purchaseReceipts = pgTable(
       .notNull()
       .references(() => locations.id),
     supplierName: text('supplier_name').notNull(),
+    /** Received against a purchase order (D-178); no FK object here to avoid an import cycle. */
+    poId: uuid('po_id'),
     invoiceNo: text('invoice_no'),
     invoiceDate: date('invoice_date'),
     receivedBy: uuid('received_by').references(() => profiles.id),

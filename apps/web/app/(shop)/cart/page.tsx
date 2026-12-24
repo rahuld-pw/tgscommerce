@@ -238,6 +238,13 @@ export default async function CartPage() {
               </Link>
             )}
             <SecureNote />
+            <Link
+              href={'/bulk' as Route}
+              className="block text-center text-sm font-medium text-brand-700 hover:underline"
+              data-testid="bulk-link"
+            >
+              {t.bulk.cartLink}
+            </Link>
           </section>
         </aside>
       </div>

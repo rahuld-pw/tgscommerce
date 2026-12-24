@@ -134,6 +134,11 @@ export interface QuoteLineRequest {
   quantity: number;
   deselectedComponentIds?: readonly string[];
   shipmentKey?: string | null;
+  /**
+   * A price agreed with an institution (bulk quote, D-180): GST-inclusive per unit, used instead
+   * of the shelf price. Only server code sets it, from a quote an admin made.
+   */
+  agreedUnitPricePaise?: number;
 }
 
 export interface QuoteShipmentRequest {
@@ -156,6 +161,8 @@ export interface QuoteCartInput {
   shipments?: readonly QuoteShipmentRequest[];
   /** Pricing instant; defaults to the request time. */
   now?: Date;
+  /** Skip offer campaigns (bulk quotes carry their own prices, D-180). */
+  noOffers?: boolean;
 }
 
 export interface CartQuoteLine {
@@ -204,8 +211,11 @@ export async function quoteCart(db: Executor, input: QuoteCartInput): Promise<Ca
       throw new DomainError('sku_unavailable', `SKU ${l.skuId} is not available`, 422, {
         skuId: l.skuId,
       });
-    if (!Number.isInteger(l.quantity) || l.quantity < 1 || l.quantity > 999)
-      throw invalid('quantity must be 1..999');
+    const bulk = l.agreedUnitPricePaise !== undefined;
+    if (bulk && (!Number.isSafeInteger(l.agreedUnitPricePaise) || l.agreedUnitPricePaise! < 0))
+      throw invalid('agreed price must be whole paise');
+    if (!Number.isInteger(l.quantity) || l.quantity < 1 || l.quantity > (bulk ? 10_000 : 999))
+      throw invalid(bulk ? 'quantity must be 1..10000' : 'quantity must be 1..999');
     const deselected = [...new Set(l.deselectedComponentIds ?? [])];
     const unit = s.isKit ? kitUnit(s, kits, deselected) : unitOf(s, deselected);
     const lineId = l.lineId ?? String(i);
@@ -221,8 +231,8 @@ export async function quoteCart(db: Executor, input: QuoteCartInput): Promise<Ca
       ...s,
       lineId,
       quantity: l.quantity,
-      unitPricePaise: unit.pricePaise,
-      unitMrpPaise: unit.mrpPaise,
+      unitPricePaise: l.agreedUnitPricePaise ?? unit.pricePaise,
+      unitMrpPaise: Math.max(unit.mrpPaise, l.agreedUnitPricePaise ?? 0),
       shipmentKey: l.shipmentKey ?? null,
     };
   });
@@ -264,7 +274,7 @@ export async function quoteCart(db: Executor, input: QuoteCartInput): Promise<Ca
   const q = quote({
     now,
     lines,
-    campaigns,
+    campaigns: input.noOffers ? [] : campaigns,
     resolution,
     coupon: couponReq,
     shipments,

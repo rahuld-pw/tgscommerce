@@ -11,3 +11,4 @@ export * from './marketing';
 export * from './growth';
 export * from './support';
 export * from './search';
+export * from './trade';

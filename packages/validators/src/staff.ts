@@ -56,7 +56,7 @@ export const fulfilmentRowSchema = z
     deliverySlotStart: z.string().nullable(),
     deliverySlotEnd: z.string().nullable(),
     openBox: z.boolean(),
-    paymentMode: z.enum(['prepaid', 'cod', 'pay_at_store']),
+    paymentMode: z.enum(['prepaid', 'cod', 'pay_at_store', 'on_account']),
     version: int,
   })
   .meta({ id: 'FulfilmentRow' });

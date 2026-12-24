@@ -144,7 +144,7 @@ export interface OrderDetail extends OrderSummary {
   couponDiscountPaise: number;
   shippingPaise: number;
   taxPaise: number;
-  paymentMode: 'prepaid' | 'cod' | 'pay_at_store';
+  paymentMode: 'prepaid' | 'cod' | 'pay_at_store' | 'on_account';
   paymentStatus: string | null;
   couponCode: string | null;
   /** Paid with a gift card or credit note (D-158). */
@@ -555,6 +555,13 @@ export async function invoiceDocument(
       address: AddressSnapshot | null;
     };
     const a = buyer.address;
+    // Institution bulk orders (D-180) carry the buyer's GSTIN.
+    const [bulk] = (await tx.execute(sql`
+      select gstin, institution_name from ${schema.bulkQuotes}
+       where order_id = ${o.id} and gstin is not null limit 1`)) as unknown as {
+      gstin: string;
+      institution_name: string;
+    }[];
     return {
       title: 'Tax Invoice',
       invoiceNo: inv.invoiceNo,
@@ -575,6 +582,7 @@ export async function invoiceDocument(
           : ['Collected at store'],
         phone: buyer.phone,
         state: a?.state ?? inv.placeOfSupplyState,
+        gstin: bulk?.gstin ?? null,
       },
       lines: items.map((i) => ({
         description: itemTitle(i.productName, i.skuTitle),
@@ -612,7 +620,9 @@ export async function invoiceDocument(
           ? 'Cash on delivery'
           : o.paymentMode === 'pay_at_store'
             ? 'Pay at store'
-            : 'Prepaid (online)',
+            : o.paymentMode === 'on_account'
+              ? 'On account (credit)'
+              : 'Prepaid (online)',
       footer:
         'Prices are inclusive of GST. This is a computer-generated invoice and needs no signature.',
     };

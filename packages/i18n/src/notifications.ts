@@ -143,6 +143,18 @@ export const NOTIFICATION_TEMPLATES: DefaultTemplate[] = [
     sms: 'Gurukulam Store: the back-ordered items for order {{orderNo}} ({{shipmentNo}}) have arrived. We are packing them now and will tell you when they are on the way or ready. {{link}}',
   },
   {
+    key: 'bulk.quoted',
+    subject: 'Your quote {{title}} is ready',
+    sms: 'Gurukulam Store: your bulk order quote {{title}} is ready, total {{amount}}. Review and accept it here: {{link}}',
+    body: 'Hi {{name}}, we have priced your bulk order request. Quote {{title}} comes to {{amount}} (GST included). {{message}} Review and accept it here: {{link}}',
+  },
+  {
+    key: 'wishlist.offer',
+    subject: 'On offer now: {{title}}',
+    sms: 'Gurukulam Store: {{title}} from your saved list is on offer now ({{message}}). See it here: {{link}}',
+    body: 'Hi {{name}}, something you saved is on offer: {{title}} ({{message}}). Offers end, so have a look soon: {{link}}',
+  },
+  {
     key: 'stock.back',
     subject: 'Back in stock: {{title}}',
     sms: 'Gurukulam Store: {{title}} is back in stock. Order it here before it runs out again: {{link}}',

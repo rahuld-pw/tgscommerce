@@ -24,7 +24,8 @@ export type LedgerRef =
   | 'return'
   | 'exchange'
   | 'preorder'
-  | 'adjustment';
+  | 'adjustment'
+  | 'write_off';
 
 /** One stock change at one (sku, location). Deltas default to 0. */
 export interface Move {

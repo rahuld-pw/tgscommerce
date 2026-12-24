@@ -437,6 +437,7 @@ export function Listing({
               <option value="price_asc">{t.catalog.sortPriceAsc}</option>
               <option value="price_desc">{t.catalog.sortPriceDesc}</option>
               <option value="newest">{t.catalog.sortNewest}</option>
+              <option value="rating">{t.catalog.sortRating}</option>
             </AutoSubmitSelect>
             <form id="listing-sort" method="get" action={basePath} className="contents">
               {Object.entries(keep).map(([k, v]) =>

@@ -800,6 +800,66 @@ const paths: Record<string, Record<string, Op>> = {
       response: z.object({ ok: z.literal(true) }),
     },
   },
+  '/products/{slug}/reviews': {
+    get: {
+      summary: 'Approved reviews, the rating summary and whether I may review it (D-182)',
+      tags: ['catalog'],
+      path: ['slug'],
+      query: v.reviewsQuerySchema,
+      response: v.productReviewsResponseSchema,
+    },
+    post: {
+      summary: 'Write or change my review (buyers who received it); it waits for moderation',
+      tags: ['catalog'],
+      auth: true,
+      path: ['slug'],
+      body: v.reviewBodySchema,
+      response: z.object({ id: z.string(), status: z.literal('pending') }),
+    },
+  },
+  '/me/reviews/{reviewId}': {
+    delete: {
+      summary: 'Delete my review',
+      tags: ['account'],
+      auth: true,
+      path: ['reviewId'],
+      response: z.object({ ok: z.literal(true) }),
+    },
+  },
+  '/me/wishlist': {
+    get: {
+      summary: 'My saved items, one list per child (D-181)',
+      tags: ['account'],
+      auth: true,
+      query: z.object({ pincode: z.string().optional() }),
+      response: z.object({ groups: z.array(v.wishlistGroupSchema) }),
+    },
+    post: {
+      summary: 'Save a product, for the family or one child',
+      tags: ['account'],
+      auth: true,
+      body: v.wishlistAddSchema,
+      response: z.object({ saved: z.literal(true) }),
+    },
+  },
+  '/me/wishlist/{itemId}': {
+    delete: {
+      summary: 'Remove a saved item',
+      tags: ['account'],
+      auth: true,
+      path: ['itemId'],
+      response: z.object({ ok: z.literal(true) }),
+    },
+  },
+  '/me/wishlist/share': {
+    post: {
+      summary: 'Share link for a list (the family list without childId)',
+      tags: ['account'],
+      auth: true,
+      body: v.wishlistShareInputSchema,
+      response: v.wishlistShareSchema,
+    },
+  },
   '/me/stock-alerts': {
     get: {
       summary: 'Items I am waiting for, and recent alerts (D-168)',

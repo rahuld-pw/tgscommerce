@@ -260,6 +260,13 @@
       "when": 1798089004309,
       "tag": "0036_brands",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798091069865,
+      "tag": "0037_trade",
+      "breakpoints": true
     }
   ]
 }

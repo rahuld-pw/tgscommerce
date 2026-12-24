@@ -1,6 +1,13 @@
 import Link from 'next/link';
 import type { Route } from 'next';
-import { canAtLocation, DELIVERY_DAYS, getDeliveryWindows, storeDay } from '@gk/core';
+import {
+  canAtLocation,
+  DELIVERY_DAYS,
+  getDeliveryWindows,
+  latePurchaseOrders,
+  pendingWriteOffs,
+  storeDay,
+} from '@gk/core';
 import { Card, CardTitle } from '@gk/ui';
 import { saveDeliveryWindowsAction, saveStoreCapacityAction } from '@/app/actions/inventory';
 import { AdminForm } from '@/components/admin/admin-form';
@@ -24,7 +31,11 @@ export default async function StoreTodayPage({ params }: PageProps<'/store/[loc]
   const { ctx } = await pageStore();
   const day = await storeDay(ctx.db, loc);
   const manager = canAtLocation(ctx.actor, loc, 'manager');
-  const windows = manager ? await getDeliveryWindows(ctx, loc) : null;
+  const [windows, waitingWriteOffs, latePos] = await Promise.all([
+    manager ? getDeliveryWindows(ctx, loc) : null,
+    manager ? pendingWriteOffs(ctx, loc) : 0,
+    latePurchaseOrders(ctx, { locationId: loc }),
+  ]);
   const D = t.deliverySlots;
   const pct = day.dailyPackTarget
     ? Math.min(100, Math.round((day.packedToday / day.dailyPackTarget) * 100))
@@ -50,6 +61,24 @@ export default async function StoreTodayPage({ params }: PageProps<'/store/[loc]
   return (
     <div className="space-y-6" data-testid="store-today">
       <h1 className="text-2xl font-semibold">{S.today}</h1>
+      {waitingWriteOffs > 0 && (
+        <Link
+          href={`/store/${loc}/write-offs` as Route}
+          data-testid="write-offs-alert"
+          className="block rounded-2xl bg-amber-50 p-4 text-sm text-warning ring-1 ring-amber-600/20"
+        >
+          {format(t.writeOffs.alert, { n: waitingWriteOffs })}
+        </Link>
+      )}
+      {latePos > 0 && (
+        <Link
+          href={`/store/${loc}/purchase-orders` as Route}
+          data-testid="late-po-alert"
+          className="block rounded-2xl bg-amber-50 p-4 text-sm text-warning ring-1 ring-amber-600/20"
+        >
+          {format(t.purchaseOrders.alert, { n: latePos })}
+        </Link>
+      )}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((s) => {
           const body = (

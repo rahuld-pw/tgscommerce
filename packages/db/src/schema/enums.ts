@@ -78,7 +78,13 @@ export const orderStatus = pgEnum('order_status', [
   'cancelled',
   'returned',
 ]);
-export const paymentMode = pgEnum('payment_mode', ['prepaid', 'cod', 'pay_at_store']);
+export const paymentMode = pgEnum('payment_mode', [
+  'prepaid',
+  'cod',
+  'pay_at_store',
+  /** Institution bulk orders paid later on credit (D-180). */
+  'on_account',
+]);
 export const fulfilmentMode = pgEnum('fulfilment_mode', ['pickup', 'own_delivery', 'courier']);
 export const shipmentStatus = pgEnum('shipment_status', [
   'awaiting_transfer',

@@ -10,7 +10,7 @@ import {
 } from '@gk/validators';
 import { invalid, notFound } from '../errors';
 import type { AdminContext } from '../admin/tx';
-import { assertAtLocation, inventoryTx, loadSkus, resolveStockLines } from './ledger';
+import { assertAtLocation, inventoryTx, type InvTx, loadSkus, resolveStockLines } from './ledger';
 
 export async function assertLocation(tx: Tx, id: string) {
   const [loc] = await tx
@@ -29,73 +29,116 @@ export async function receiveStock(ctx: AdminContext, raw: ReceiveInput) {
   const input = receiveInputSchema.parse(raw);
   assertAtLocation(ctx.actor, input.locationId, 'manager');
   return inventoryTx(ctx, async (inv) => {
-    const { tx, actorId, move, audit } = inv;
-    await assertLocation(tx, input.locationId);
-    const lines = await resolveStockLines(tx, input.lines);
-    const [receipt] = await tx
-      .insert(schema.purchaseReceipts)
-      .values({
-        locationId: input.locationId,
-        supplierName: input.supplierName,
-        invoiceNo: input.invoiceNo ?? null,
-        invoiceDate: input.invoiceDate ?? null,
-        notes: input.notes ?? null,
-        receivedBy: actorId,
-      })
-      .returning();
-    await tx.insert(schema.purchaseReceiptItems).values(
-      lines.map((l) => ({
-        receiptId: receipt!.id,
+    await assertLocation(inv.tx, input.locationId);
+    const lines = await resolveStockLines(inv.tx, input.lines);
+    return receiveLines(inv, {
+      locationId: input.locationId,
+      supplierName: input.supplierName,
+      invoiceNo: input.invoiceNo ?? null,
+      invoiceDate: input.invoiceDate ?? null,
+      notes: input.notes ?? null,
+      poId: null,
+      lines: lines.map((l) => ({
         skuId: l.sku.id,
+        skuCode: l.sku.code,
         quantity: l.quantity,
         unitCostPaise: l.unitCostPaise,
       })),
-    );
-    const after = await move(
-      lines.map((l) => ({
-        skuId: l.sku.id,
-        locationId: input.locationId,
-        type: 'receipt' as const,
-        onHand: l.quantity,
-        refType: 'receipt' as const,
-        refId: receipt!.id,
-        reason: input.supplierName,
-      })),
-    );
-    // New stock goes to waiting back-orders first, oldest first (D-160).
-    await fillBackorders(inv, {
-      locationIds: [input.locationId],
-      skuIds: lines.map((l) => l.sku.id),
     });
-    // Weighted-average cost: (old avg × units before + cost × received) ÷ units after.
-    for (const [i, l] of lines.entries()) {
-      const before = Math.max(after[i]!.onHand - l.quantity, 0);
-      await tx.execute(sql`
-        insert into ${schema.skuLocationCosts} (sku_id, location_id, avg_cost_paise)
-        values (${l.sku.id}, ${input.locationId}, ${l.unitCostPaise})
-        on conflict (sku_id, location_id) do update
-          set avg_cost_paise = round(
-                (${schema.skuLocationCosts.avgCostPaise}::numeric * ${before} + ${l.unitCostPaise}::numeric * ${l.quantity})
-                / nullif(${before + l.quantity}, 0))::int,
-              updated_at = now()`);
-    }
-    await audit({
-      action: 'inventory.receive',
-      entityType: 'purchase_receipt',
-      entityId: receipt!.id,
-      after: {
-        locationId: input.locationId,
-        supplierName: input.supplierName,
-        invoiceNo: input.invoiceNo ?? null,
-        lines: lines.map((l) => ({
-          sku: l.sku.code,
-          quantity: l.quantity,
-          unitCostPaise: l.unitCostPaise,
-        })),
-      },
-    });
-    return { receiptId: receipt!.id, lines: lines.length };
   });
+}
+
+export interface ReceiveLine {
+  skuId: string;
+  skuCode: string;
+  quantity: number;
+  unitCostPaise: number;
+}
+
+/**
+ * Book a supplier receipt inside an inventory transaction: receipt rows, `receipt` ledger moves,
+ * waiting back-orders filled first, weighted-average cost, audit. The caller checks roles.
+ */
+export async function receiveLines(
+  inv: InvTx,
+  r: {
+    locationId: string;
+    supplierName: string;
+    invoiceNo: string | null;
+    invoiceDate: string | null;
+    notes: string | null;
+    poId: string | null;
+    lines: ReceiveLine[];
+  },
+) {
+  const { tx, actorId, move, audit } = inv;
+  const lines = r.lines.filter((l) => l.quantity > 0);
+  if (!lines.length) throw invalid('nothing to receive');
+  const [receipt] = await tx
+    .insert(schema.purchaseReceipts)
+    .values({
+      locationId: r.locationId,
+      supplierName: r.supplierName,
+      poId: r.poId,
+      invoiceNo: r.invoiceNo,
+      invoiceDate: r.invoiceDate,
+      notes: r.notes,
+      receivedBy: actorId,
+    })
+    .returning();
+  await tx.insert(schema.purchaseReceiptItems).values(
+    lines.map((l) => ({
+      receiptId: receipt!.id,
+      skuId: l.skuId,
+      quantity: l.quantity,
+      unitCostPaise: l.unitCostPaise,
+    })),
+  );
+  const after = await move(
+    lines.map((l) => ({
+      skuId: l.skuId,
+      locationId: r.locationId,
+      type: 'receipt' as const,
+      onHand: l.quantity,
+      refType: 'receipt' as const,
+      refId: receipt!.id,
+      reason: r.supplierName,
+    })),
+  );
+  // New stock goes to waiting back-orders first, oldest first (D-160).
+  await fillBackorders(inv, {
+    locationIds: [r.locationId],
+    skuIds: lines.map((l) => l.skuId),
+  });
+  // Weighted-average cost: (old avg × units before + cost × received) ÷ units after.
+  for (const [i, l] of lines.entries()) {
+    const before = Math.max(after[i]!.onHand - l.quantity, 0);
+    await tx.execute(sql`
+      insert into ${schema.skuLocationCosts} (sku_id, location_id, avg_cost_paise)
+      values (${l.skuId}, ${r.locationId}, ${l.unitCostPaise})
+      on conflict (sku_id, location_id) do update
+        set avg_cost_paise = round(
+              (${schema.skuLocationCosts.avgCostPaise}::numeric * ${before} + ${l.unitCostPaise}::numeric * ${l.quantity})
+              / nullif(${before + l.quantity}, 0))::int,
+            updated_at = now()`);
+  }
+  await audit({
+    action: 'inventory.receive',
+    entityType: 'purchase_receipt',
+    entityId: receipt!.id,
+    after: {
+      locationId: r.locationId,
+      supplierName: r.supplierName,
+      invoiceNo: r.invoiceNo,
+      poId: r.poId,
+      lines: lines.map((l) => ({
+        sku: l.skuCode,
+        quantity: l.quantity,
+        unitCostPaise: l.unitCostPaise,
+      })),
+    },
+  });
+  return { receiptId: receipt!.id, lines: lines.length };
 }
 
 /** Manual correction or write-off (damage). Store manager or admin; reason required. */

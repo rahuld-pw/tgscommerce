@@ -7,6 +7,8 @@ import { LocationChip } from '../../components/location-chip';
 import { Recommendations } from '../../components/recommendations';
 import { SizeGuide } from '../../components/size-guide';
 import { StockAlert } from '../../components/stock-alert';
+import { Reviews, Stars } from '../../components/reviews';
+import { WishlistHeart } from '../../components/wishlist-heart';
 import {
   Body,
   Button,
@@ -122,6 +124,19 @@ export default function Product() {
         </View>
       )}
       <H1>{product.name}</H1>
+      <View className="flex-row flex-wrap items-center justify-between gap-2">
+        {product.rating ? (
+          <View className="flex-row items-center gap-1.5">
+            <Stars value={product.rating.average} />
+            <Text className="text-sm text-ink-700">
+              {product.rating.average.toFixed(1)} ({product.rating.count})
+            </Text>
+          </View>
+        ) : (
+          <View />
+        )}
+        <WishlistHeart productId={product.id} />
+      </View>
       <Price
         paise={sku.offer?.pricePaise ?? sku.pricePaise}
         mrpPaise={sku.mrpPaise}
@@ -197,6 +212,7 @@ export default function Product() {
           <Row label={t.catalog.schools} value={product.schools.map((s) => s.name).join(', ')} />
         ) : null}
       </Card>
+      <Reviews slug={slug} />
       <Recommendations slug={slug} pincode={pincode} categoryName={product.category.name} />
     </Screen>
   );
