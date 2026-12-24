@@ -5,3 +5,4 @@ export * from './counts';
 export * from './kits';
 export * from './reservations';
 export * from './queries';
+export * from './balance';

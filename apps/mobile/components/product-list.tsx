@@ -152,6 +152,10 @@ export function ProductList({
           ))
         : null}
       {r.data ? <Muted>{format(t.catalog.results, { n: r.data.total })}</Muted> : null}
+      {r.data?.searchNote?.corrected ? (
+        <Muted>{format(t.searchWords.showingFor, { q: r.data.searchNote.corrected })}</Muted>
+      ) : null}
+      {r.data?.searchNote?.loose ? <Muted>{t.searchWords.loose}</Muted> : null}
       {r.error ? <ErrorBox message={r.error} onRetry={r.reload} /> : null}
       <View className="flex-row flex-wrap justify-between gap-y-3">
         {items.map((p) => (

@@ -9,7 +9,7 @@ import {
   serviceableSkus,
 } from '../availability';
 import { notFound } from '../errors';
-import { postgresSearch, type SearchProvider } from './search';
+import { type SearchNote, type SearchProvider, smartSearch } from './search';
 import { type OfferBadge, offerPrices, toBadge } from '../pricing/quote';
 import type { CatalogTermKind } from '@gk/validators';
 import { productTermsOf } from './terms';
@@ -107,6 +107,8 @@ export interface ListResult {
   pageSize: number;
   /** True when results were limited to what can reach the pincode. */
   locationFiltered: boolean;
+  /** How a search was read (D-176): typo fixes, a class, close matches. */
+  searchNote?: SearchNote | null;
 }
 
 interface ListOptions {
@@ -129,11 +131,14 @@ export async function listProducts(
   const conditions = [sql`p.status = 'active'`];
 
   let rankedIds: string[] | null = null;
+  let searchNote: SearchNote | null = null;
   if (filters.q?.trim()) {
-    const hits = await (opts.search ?? postgresSearch).search(db, filters.q);
+    let hits;
+    if (opts.search) hits = await opts.search.search(db, filters.q);
+    else ({ hits, note: searchNote } = await smartSearch(db, filters.q));
     rankedIds = hits.map((h) => h.productId);
     if (rankedIds.length === 0)
-      return { items: [], total: 0, page, pageSize, locationFiltered: !!opts.pincode };
+      return { items: [], total: 0, page, pageSize, locationFiltered: !!opts.pincode, searchNote };
     conditions.push(sql`p.id = any(${uuidArray(rankedIds)})`);
   }
   if (filters.ids) {
@@ -174,7 +179,8 @@ export async function listProducts(
         filters.mode === 'pickup' ? m.pickup : filters.mode === 'delivery' ? m.delivery : true,
       )
       .map(([id]) => id);
-    if (ids.length === 0) return { items: [], total: 0, page, pageSize, locationFiltered };
+    if (ids.length === 0)
+      return { items: [], total: 0, page, pageSize, locationFiltered, searchNote };
     skuFilter = sql`s.active and s.id = any(${uuidArray(ids)})`;
   }
 
@@ -278,6 +284,7 @@ export async function listProducts(
     page,
     pageSize,
     locationFiltered,
+    searchNote,
   };
 }
 

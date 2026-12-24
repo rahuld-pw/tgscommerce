@@ -48,6 +48,7 @@ export default async function LocationLayout({
         { href: `${base}/reorder`, label: t.inventory.reorder, icon: 'alert' },
         { href: `${base}/pack-ahead`, label: t.packAhead.nav, icon: 'kit' },
         { href: `${base}/transfers`, label: t.inventory.transfers, icon: 'transfer' },
+        { href: `${base}/balance`, label: t.balance.nav, icon: 'layers' },
         { href: `${base}/counts`, label: t.inventory.counts, icon: 'list' },
         { href: `${base}/receive`, label: t.inventory.receive, icon: 'upload' },
         { href: `${base}/kits`, label: t.inventory.kits, icon: 'kit' },

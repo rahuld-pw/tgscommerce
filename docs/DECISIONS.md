@@ -323,3 +323,20 @@ Format: each entry says what was decided, why, and whether it is **Confirmed** (
 - **Names:** customers see the store's name on staff messages; staff see each other's first names.
 - **Performance:** the store performance report counts help requests and the median hours to the first reply.
 - **Tables:** `help_requests`, `help_messages` (RLS: own, store staff, admins read; writes only through the server).
+
+## D-175 Stock balancing between stores
+
+- **What:** suggests transfers between school stores in the same city when one store is running low and another has spare of the same item. Admins see every city (`/admin/transfers/balance`); a store manager sees moves into or out of their store (`/store/[loc]/balance`). Staff who are not managers cannot see it.
+- **Need** at a store = sales per day over the look-back (default 28 days, 7–120) × days of cover wanted (default 21, 3–90) + units owed to back-orders − free stock − stock already coming in (dispatched, approved or requested transfers). **Spare** = free stock − max(cover, keep at least 2); a store with back-orders has no spare.
+- **Order:** back-orders first, then the store with the least cover; senders with the most spare first. Same city only (stock moves by van, not courier); the central warehouse is not a sender, because restocking from it is the reorder page's job.
+- **Accepting** a move re-checks it and creates a normal transfer (`requestTransfer`, note "Stock balancing"), for at most the suggested quantity per item. It is approved straight away (stock reserved at the sender) when the person manages the sender or is an admin; otherwise the sender approves it. Suggestions only read; nothing moves until someone accepts.
+- **No new tables:** it reads the ledger (`sale` movements), `inventory_levels`, `shipment_items` in `awaiting_stock` and open transfers.
+
+## D-176 Search that finds what parents type
+
+- **Classes:** "class 5", "std V", "5th", "5th std", "grade-10", "class10", "LKG", "UKG", "nursery" become a class filter (products tagged with another class are left out; untagged ones such as pens stay) and a ranking boost. The page says "In Class 5".
+- **Words:** built-in pairs for common short words (maths → mathematics, evs, sst, rubber → eraser, copy → notebook, tiffin → lunch box …) plus admin pairs in `search_synonyms` (`/admin/search`, `catalog.write`, audited). Plurals match their singular when the catalogue has it.
+- **Typos:** a word the catalogue does not know (and that is not the start of a known word) is fixed to the closest catalogue word by trigram similarity (≥ 0.4, words of 4+ letters, no digits). The page says "Showing results for …". Catalogue words come from `ts_stat` over active products (cached 5 min).
+- **Every word must match**; if nothing does and there were several words, close matches (any word) are shown with a note. An exact SKU code, barcode or ISBN goes first.
+- **Search log:** `search_queries` keeps the normalised words per IST day with counts (searches, found nothing, results last time). No user, IP or session; queries that look like a phone number or email are not kept. Page 1 of web and REST searches only, written after the response. Kept 400 days (`data-retention`). `/admin/search` shows top searches and searches that found nothing, with "Add a search word".
+- **API:** `ProductList.searchNote {corrected, grade, loose}`; the app shows the same notes. Swapping the search provider (`SearchProvider`) stays possible; a custom provider gives no note.

@@ -101,6 +101,8 @@ const CLASSES = {
     'payment_checks',
     'payment_links',
     'refill_reminders',
+    'search_queries',
+    'search_synonyms',
     'settings',
     'sku_location_costs',
     'stock_reservations',

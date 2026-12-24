@@ -1,4 +1,5 @@
-import { listProducts } from '@gk/core';
+import { after } from 'next/server';
+import { listProducts, logSearch } from '@gk/core';
 import { productListQuerySchema } from '@gk/validators';
 import { handleApiError, parseQuery } from '@/server/api';
 import { locationAware } from '@/server/catalog-api';
@@ -15,6 +16,7 @@ export async function GET(req: Request) {
     if (q instanceof Response) return q;
     const { pincode, respond } = await locationAware(url);
     const result = await listProducts(db(), toListFilters(q), { pincode });
+    if (q.q && (q.page ?? 1) === 1) after(() => logSearch(db(), q.q!, result.total));
     return respond({ ...result, pincode });
   } catch (e) {
     return handleApiError(e);

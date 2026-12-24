@@ -19,6 +19,8 @@ export const RETENTION_DAYS = {
   guestCarts: 90,
   /** Devices that have not checked in. */
   pushTokens: 270,
+  /** Search log (D-176): normalised words per day, no person; enough for a year-on-year view. */
+  searchQueries: 400,
   /** Short-lived rows: handoff codes, dev OTPs, rate-limit windows. */
   shortLived: 1,
 } as const;
@@ -55,6 +57,8 @@ const TARGETS = {
       select ctid from dev_otps where expires_at < ${cut('shortLived')} limit ${BATCH})`,
   loginOtps: (cut: Cutoff) => sql`delete from login_otps where identifier in (
       select identifier from login_otps where expires_at < ${cut('shortLived')} limit ${BATCH})`,
+  searchQueries: (cut: Cutoff) => sql`delete from search_queries where ctid in (
+      select ctid from search_queries where day < (${cut('searchQueries')})::date limit ${BATCH})`,
   rateLimits: (cut: Cutoff) => sql`delete from rate_limits where ctid in (
       select ctid from rate_limits where window_start < ${cut('shortLived')} limit ${BATCH})`,
 } satisfies Record<string, (cut: Cutoff) => SQL>;

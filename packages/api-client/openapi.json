@@ -4972,6 +4972,17 @@
           "page": { "type": "integer" },
           "pageSize": { "type": "integer" },
           "locationFiltered": { "type": "boolean" },
+          "searchNote": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "corrected": { "nullable": true, "type": "string" },
+              "grade": { "nullable": true, "type": "integer" },
+              "loose": { "type": "boolean" }
+            },
+            "required": ["corrected", "grade", "loose"],
+            "additionalProperties": false
+          },
           "pincode": { "nullable": true, "type": "string" }
         },
         "required": [

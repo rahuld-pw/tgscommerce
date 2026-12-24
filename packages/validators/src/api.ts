@@ -173,6 +173,14 @@ export const productListResponseSchema = z
     page: z.number().int(),
     pageSize: z.number().int(),
     locationFiltered: z.boolean(),
+    /** How a search was read (D-176). */
+    searchNote: z
+      .object({
+        corrected: z.string().nullable(),
+        grade: z.number().int().nullable(),
+        loose: z.boolean(),
+      })
+      .nullish(),
     pincode: z.string().nullable(),
   })
   .meta({ id: 'ProductList' });

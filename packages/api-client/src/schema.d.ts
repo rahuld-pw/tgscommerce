@@ -5145,6 +5145,11 @@ export type components = {
       page: number;
       pageSize: number;
       locationFiltered: boolean;
+      searchNote?: {
+        corrected: string | null;
+        grade: number | null;
+        loose: boolean;
+      } | null;
       pincode: string | null;
     };
     Sku: {

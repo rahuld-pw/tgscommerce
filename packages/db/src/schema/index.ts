@@ -10,3 +10,4 @@ export * from './system';
 export * from './marketing';
 export * from './growth';
 export * from './support';
+export * from './search';

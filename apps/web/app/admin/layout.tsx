@@ -42,6 +42,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         { href: '/admin/categories', label: t.admin.categories, icon: 'layers' },
         { href: '/admin/schools', label: t.admin.schools, icon: 'school' },
         { href: '/admin/lists', label: t.admin.lists, icon: 'list' },
+        { href: '/admin/search', label: t.searchWords.nav, icon: 'list' },
         { href: '/admin/booklists', label: t.growth.nav.booklists, icon: 'school' },
       ],
     },
@@ -67,6 +68,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       links: [
         { href: '/admin/inventory', label: t.inventory.title, icon: 'warehouse' },
         { href: '/admin/transfers', label: t.inventory.transfers, icon: 'transfer' },
+        { href: '/admin/transfers/balance', label: t.balance.nav, icon: 'layers' },
         { href: '/admin/locations', label: t.admin.locations, icon: 'pin' },
         { href: '/admin/import', label: t.admin.importExport, icon: 'upload' },
       ],
