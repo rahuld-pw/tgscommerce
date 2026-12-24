@@ -16,6 +16,7 @@ import { isBool, isNonNegativeInt, readSetting } from '../settings';
 import { type AddressSnapshot, type CheckoutLine, placeOrder, type StoredPlan } from './order';
 import { planCart } from './plan';
 import { holdCredit, reholdCredit, releaseCreditHolds } from '../credits';
+import { type PayerContact, payerContact } from './contact';
 
 /**
  * Checkout (SPEC §8, PLAN §D.5): `open → payment_pending → paid | expired | failed`.
@@ -92,6 +93,18 @@ async function stateOf(deps: CheckoutDeps, s: Session): Promise<CheckoutState> {
     orderId: order?.id ?? null,
     orderNo: order?.no ?? null,
   };
+}
+
+/** Name, phone and email for the payment form of a checkout session (see `payerContact`). */
+export async function checkoutContact(
+  db: Database,
+  userId: string,
+  sessionId: string,
+): Promise<PayerContact> {
+  const [s] = (await db.execute(sql`
+    select address_snapshot->>'phone' as phone from ${schema.checkoutSessions}
+     where id = ${sessionId} and user_id = ${userId}`)) as unknown as { phone: string | null }[];
+  return payerContact(db, userId, s?.phone);
 }
 
 export async function getCheckout(

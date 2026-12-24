@@ -67,7 +67,8 @@ export const products = pgTable(
     author: text('author'),
     isbn: text('isbn'),
     edition: text('edition'),
-    hsnCode: text('hsn_code').notNull(),
+    /** Optional (D-184). */
+    hsnCode: text('hsn_code'),
     /** GST rate in basis points (500 = 5%). */
     gstRateBp: integer('gst_rate_bp').notNull(),
     openBoxDefault: boolean('open_box_default').notNull().default(false),

@@ -78,7 +78,7 @@ function productFields(fd: FormData) {
     status: (str(fd, 'status') ?? 'draft') as 'draft',
     description: str(fd, 'description') ?? '',
     categoryId: str(fd, 'categoryId') ?? '',
-    hsnCode: str(fd, 'hsnCode') ?? '',
+    hsnCode: str(fd, 'hsnCode') ?? null,
     gstRateBp: percentBp(fd, 'gstPercent') ?? Number.NaN,
   };
 }

@@ -623,7 +623,7 @@ describe('checkout → payment → order', () => {
 });
 
 describe('customer orders and documents', () => {
-  it('lists own orders, reveals the pickup code to the owner only, builds documents', async () => {
+  it('lists own orders, reveals the pickup code to the owner once ready, builds documents', async () => {
     const { actor, getMyOrder, invoiceDocument, listMyOrders, packingSlipDocument } =
       await import('../src').then(async (m) => ({
         ...m,
@@ -654,6 +654,13 @@ describe('customer orders and documents', () => {
       shipments: [{ mode: 'pickup', status: 'confirmed' }],
     });
 
+    // Not shown while the order is only confirmed (D-183) …
+    const early = await getMyOrder(db, c.userId, r.orderNo!, PEPPER);
+    expect(early.shipmentDetails[0]!.pickupCode).toBeNull();
+    // … but once the parcel is ready at the store.
+    await db.execute(
+      sql`update shipments set status = 'ready_for_pickup' where id = ${early.shipmentDetails[0]!.id}`,
+    );
     const detail = await getMyOrder(db, c.userId, r.orderNo!, PEPPER);
     const ship = detail.shipmentDetails[0]!;
     expect(ship.pickupCode).toMatch(/^\d{6}$/);

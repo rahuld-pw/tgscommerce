@@ -28,7 +28,7 @@ export function CommonProductFields({
     status: string;
     description: string;
     categoryId: string;
-    hsnCode: string;
+    hsnCode: string | null;
     gstRateBp: number;
   } | null;
   categories: Option[];
@@ -54,9 +54,9 @@ export function CommonProductFields({
       <Grid>
         <Field
           name="hsnCode"
-          label="HSN code"
-          defaultValue={p?.hsnCode}
-          required
+          label={t.admin.hsnCode}
+          hint={t.admin.hsnOptional}
+          defaultValue={p?.hsnCode ?? ''}
           inputMode="numeric"
         />
         <Select

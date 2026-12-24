@@ -300,7 +300,13 @@ export async function transition(
     before: { status: from, version: s.version },
     after: { status: to, reason: input.reason ?? null, as: ok[0] },
   });
-  if (!input.quiet) await queueNotice(fx, order, row, `shipment.${to}`);
+  if (!input.quiet) {
+    await queueNotice(fx, order, row, `shipment.${to}`);
+    // The pickup code goes out once the parcel is ready, never earlier (D-183). The sender
+    // decrypts it at send time; it is never stored in clear.
+    if (to === 'ready_for_pickup' && row.mode === 'pickup')
+      await queueNotice(fx, order, row, 'pickup.code', {}, { always: true });
+  }
   await refreshOrderStatus(fx, order);
   locked.shipment = row;
   return row;

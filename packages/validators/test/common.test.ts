@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseServerEnv, phoneSchema, pincodeSchema, slugify } from '../src';
+import { optionalHsnSchema, parseServerEnv, phoneSchema, pincodeSchema, slugify } from '../src';
 
 describe('phoneSchema', () => {
   it.each(['9876543210', '+919876543210', '09876543210', '98765 43210', '919876543210'])(
@@ -71,5 +71,15 @@ describe('slugify', () => {
     expect(slugify('  Café   Notebooks!! ')).toBe('cafe-notebooks');
     expect(slugify('नमस्ते')).toBe('');
     expect(slugify('a'.repeat(100)).length).toBe(80);
+  });
+});
+
+describe('optionalHsnSchema (D-184)', () => {
+  it('takes blank as no HSN and still checks a given one', () => {
+    expect(optionalHsnSchema.parse('')).toBeNull();
+    expect(optionalHsnSchema.parse('  ')).toBeNull();
+    expect(optionalHsnSchema.parse(undefined)).toBeUndefined();
+    expect(optionalHsnSchema.parse(' 4901 ')).toBe('4901');
+    expect(optionalHsnSchema.safeParse('49A1').success).toBe(false);
   });
 });

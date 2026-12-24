@@ -385,3 +385,15 @@ Format: each entry says what was decided, why, and whether it is **Confirmed** (
 - **Moderation:** new and edited reviews are `pending` until an admin (`reviews.manage`, `/admin/reviews`) publishes or rejects them (a reason is required and shown to the author). Only approved reviews count: `products.rating_count` / `rating_sum` change on approve, reject, edit and delete in the same transaction. Audited as `review.approve` / `review.reject`.
 - **Shop:** stars and count under the product name, a review section with sort and pages, JSON-LD `aggregateRating` when there is at least one review, a "Top rated" sort, and a small search boost for well-rated products. The app shows the same (`/products/{slug}/reviews`).
 - **Table:** `product_reviews` (RLS: anyone reads approved rows; the author and admins read theirs/all; the server writes).
+
+## D-183 Customer phone to Razorpay; when pickup and delivery codes are shared
+
+- **Razorpay prefill:** customers sign in by email (D-166), so the account often has no phone. The pay page and payment links now prefill Razorpay with the account phone, else the delivery address phone, else the newest saved address phone, normalised to `+91XXXXXXXXXX` (`payerContact` / `e164India`, `checkoutContact`, `paymentLinkPhone`). Empty fields are left out of the prefill.
+- **Pickup code:** still made at order time (so staff can verify it as soon as the parcel is ready, D-068), but shown on the order page (web and app) and sent (`pickup.code`) only when the shipment moves to `ready_for_pickup`. Before that the order page says the code will come when the order is ready.
+- **Delivery code:** unchanged: made and sent when our own agent takes the parcel out for delivery, and shown only while `out_for_delivery`. Courier shipments (Shiprocket/Delhivery) get no code from us, because the courier's agent cannot check it; the courier runs its own delivery check.
+- **QR in emails:** email apps do not show inline SVG or data images, so code emails carry an `<img>` pointing at `GET /api/v1/codes/qr?t=<token>`. The token is an HMAC-signed (CODE_PEPPER) shipment id + kind + expiry (15 days), never the code; the route returns a PNG only while that code is unused, unexpired and the shipment is in its live status (`ready_for_pickup` / `out_for_delivery`), otherwise 404. The token is redacted from logs like the code. Migration 0039 updates the built-in email text of `pickup.code` and `delivery.otp` where an admin has not edited it.
+
+## D-184 HSN code is optional
+
+- Products, kits, SKUs and CSV imports accept a blank HSN (`optionalHsnSchema`: blank → null; a value must still be 4 to 8 digits). Migration 0038 drops NOT NULL on `products.hsn_code` and `order_items.hsn_code`; orders snapshot null when neither the SKU nor the product has one.
+- Invoices print an empty HSN cell; courier bookings send an empty HSN; the GSTR-1 HSN summary groups such lines on a blank-HSN row per GST rate, which the accountant should fill in before filing (businesses above the turnover limits must report HSN).

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { DomainError, paymentLinkView, startLinkPayment } from '@gk/core';
+import { DomainError, paymentLinkPhone, paymentLinkView, startLinkPayment } from '@gk/core';
 import { Button } from '@gk/ui';
 import { fakeLinkPayAction } from '@/app/actions/payment-links';
 import { SecureNote } from '@/components/cart/checkout-steps';
@@ -96,7 +96,7 @@ export default async function PayLinkPage({ params, searchParams }: PageProps<'/
             amountPaise={start.amountPaise}
             label={format(L.pay, { amount })}
             shopName={(await siteBrand()).name}
-            prefill={{}}
+            prefill={{ contact: await paymentLinkPhone(db(), env().CODE_PEPPER, token) }}
           />
         )}
         {!closed && start && deps.payments.name === 'fake' && (

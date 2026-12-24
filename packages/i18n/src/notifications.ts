@@ -42,6 +42,7 @@ export const NOTIFICATION_TEMPLATES: DefaultTemplate[] = [
     key: 'pickup.code',
     subject: 'Pickup code for order {{orderNo}}',
     sms: 'Gurukulam Store: your pickup code for order {{orderNo}} is {{code}}. Show it at {{storeName}} when you collect. Do not share it with anyone else.',
+    body: 'Hi {{name}}, order {{orderNo}} is ready at {{storeName}}. Your pickup code is {{code}}. Show this code, or the QR code below, at the store counter when you collect. Do not share it with anyone else. Order details: {{link}}',
     push: false,
   },
   {
@@ -53,6 +54,7 @@ export const NOTIFICATION_TEMPLATES: DefaultTemplate[] = [
     key: 'delivery.otp',
     subject: 'Delivery code for order {{orderNo}}',
     sms: 'Gurukulam Store: share code {{code}} with the delivery agent only when you receive order {{orderNo}}.',
+    body: 'Hi {{name}}, order {{orderNo}} is out for delivery. Your delivery code is {{code}}. Share this code, or let the agent scan the QR code below, only when you receive the parcel. Order details: {{link}}',
     push: false,
   },
   {

@@ -18,5 +18,4 @@ export function etaRange(min: string | null, max: string | null): string {
 }
 
 /** What the pickup QR encodes: the store scans it instead of typing the code. */
-export const pickupQrPayload = (shipmentNo: string, code: string) =>
-  `GKPICKUP:${shipmentNo}:${code}`;
+export { pickupQrPayload } from '@gk/core';

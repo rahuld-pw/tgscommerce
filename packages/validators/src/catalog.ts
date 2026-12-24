@@ -27,6 +27,11 @@ export const hsnSchema = z
   .string()
   .trim()
   .regex(/^\d{4,8}$/, { message: 'invalid_hsn' });
+/** HSN is optional (D-184): blank means none; a value must still be 4–8 digits. */
+export const optionalHsnSchema = z.preprocess(
+  (v) => (typeof v === 'string' && v.trim() === '' ? null : v),
+  hsnSchema.nullish(),
+);
 
 // ------------------------------------------------------------------ catalogue lists (D-123)
 
@@ -103,7 +108,7 @@ export const productInputSchema = z.object({
    * out (CSV import), that text is matched to tags instead.
    */
   termIds: termIdsSchema,
-  hsnCode: hsnSchema,
+  hsnCode: optionalHsnSchema,
   gstRateBp: gstRateBpSchema,
   openBoxDefault: z.boolean().default(false),
   /**
@@ -133,7 +138,7 @@ export const skuInputSchema = z
     options: optionsSchema.default({}),
     mrpPaise: paiseSchema,
     pricePaise: paiseSchema,
-    hsnCode: hsnSchema.nullish(),
+    hsnCode: optionalHsnSchema,
     gstRateBp: gstRateBpSchema.nullish(),
     weightG: z.number().int().min(0).max(100_000).default(0),
     lengthMm: z.number().int().min(0).max(5000).default(0),
@@ -161,7 +166,7 @@ export const kitInputSchema = z
       .trim()
       .toUpperCase()
       .regex(/^[A-Z0-9][A-Z0-9-_.]{1,48}$/, { message: 'invalid_sku_code' }),
-    hsnCode: hsnSchema,
+    hsnCode: optionalHsnSchema,
     gstRateBp: gstRateBpSchema,
     schoolId: uuidSchema.nullish(),
     grade: gradeSchema.nullish(),

@@ -1,7 +1,7 @@
 import type { Metadata, Route } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { type CheckoutState, DomainError, getCheckout } from '@gk/core';
+import { type CheckoutState, checkoutContact, DomainError, getCheckout } from '@gk/core';
 import { Button } from '@gk/ui';
 import { CheckoutSteps, SecureNote } from '@/components/cart/checkout-steps';
 import { cancelCheckoutAction, fakePayAction } from '@/app/actions/cart';
@@ -11,6 +11,7 @@ import { format, t } from '@/lib/i18n';
 import { requireUser } from '@/server/auth';
 import { siteBrand } from '@/server/brand';
 import { checkoutDeps } from '@/server/cart';
+import { db } from '@/server/db';
 
 export const metadata: Metadata = { title: 'Payment' };
 export const dynamic = 'force-dynamic';
@@ -92,7 +93,11 @@ export default async function PayPage({
             amountPaise={state.payment.amountPaise}
             label={format(t.checkout.pay, { amount })}
             shopName={(await siteBrand()).name}
-            prefill={{ name: user.fullName, contact: user.phone, email: user.email }}
+            prefill={await checkoutContact(db(), user.userId, state.sessionId).then((c) => ({
+              name: c.name ?? user.fullName,
+              contact: c.phone,
+              email: c.email ?? user.email,
+            }))}
           />
         )}
         {live && state.payment?.provider === 'fake' && (

@@ -145,7 +145,8 @@ export const orderItems = pgTable(
     cgstPaise: integer('cgst_paise').notNull().default(0),
     sgstPaise: integer('sgst_paise').notNull().default(0),
     igstPaise: integer('igst_paise').notNull().default(0),
-    hsnCode: text('hsn_code').notNull(),
+    /** Snapshot of the product's HSN; null when it had none (D-184). */
+    hsnCode: text('hsn_code'),
     fulfilmentMode: fulfilmentMode('fulfilment_mode').notNull(),
     priceSnapshot: jsonb('price_snapshot').notNull(),
     createdAt: createdAt(),

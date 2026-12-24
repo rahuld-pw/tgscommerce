@@ -13,9 +13,7 @@ async function addShirt(page: Page, fulfilment: RegExp) {
   await expect(page.getByTestId('cart-status')).toContainText('Added to cart');
 }
 
-test('guest pickup cart → login merges it → pay → pickup code, QR and invoice', async ({
-  page,
-}) => {
+test('guest pickup cart → login merges it → pay → invoice', async ({ page }) => {
   await page.goto('/');
   await choosePincode(page, '560094');
   await addShirt(page, /Pickup at Gurukulam School, Bengaluru North/);
@@ -39,8 +37,8 @@ test('guest pickup cart → login merges it → pay → pickup code, QR and invo
   await expect(page).toHaveURL(/\/orders\/GK-\d{6}-\d{5}\?placed=1$/);
   await expect(page.getByTestId('order-placed')).toBeVisible();
   await expect(page.getByTestId('order-total')).toHaveText('₹350');
-  await expect(page.getByTestId('pickup-code')).toHaveText(/^\d{6}$/);
-  await expect(page.getByTestId('pickup-qr').locator('svg')).toBeVisible();
+  // The pickup code and QR show once the store marks it ready (D-183, e2e/fulfilment.spec.ts).
+  await expect(page.getByTestId('pickup-code-soon')).toBeVisible();
 
   const href = await page.getByTestId('invoice-link').first().getAttribute('href');
   const pdf = await page.request.get(href!);

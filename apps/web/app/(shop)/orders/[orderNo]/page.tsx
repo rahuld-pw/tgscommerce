@@ -262,11 +262,29 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
                     </button>
                   </form>
                 )}
-                {!s.pickupCode && s.pickupHint && s.mode === 'pickup' && (
-                  <p className="text-sm text-ink-500">
-                    {format(t.orders.pickupHintOnly, { hint: s.pickupHint })}
-                  </p>
-                )}
+                {!s.pickupCode &&
+                  s.mode === 'pickup' &&
+                  ['awaiting_transfer', 'awaiting_stock', 'confirmed', 'packing'].includes(
+                    s.status,
+                  ) && (
+                    <p className="text-sm text-ink-500" data-testid="pickup-code-soon">
+                      {t.orders.pickupCodeSoon}
+                    </p>
+                  )}
+                {!s.deliveryOtp &&
+                  s.mode === 'own_delivery' &&
+                  [
+                    'awaiting_transfer',
+                    'awaiting_stock',
+                    'confirmed',
+                    'packing',
+                    'ready_to_ship',
+                    'rescheduled',
+                  ].includes(s.status) && (
+                    <p className="text-sm text-ink-500" data-testid="delivery-code-soon">
+                      {t.orders.deliveryCodeSoon}
+                    </p>
+                  )}
 
                 {s.mode === 'pickup' && s.pickupWindow && (
                   <div className="flex items-start gap-2.5 rounded-2xl bg-canvas px-4 py-3 text-sm ring-1 ring-ink-300/50">

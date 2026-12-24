@@ -184,7 +184,7 @@ export async function renderInvoicePdf(inv: InvoiceDoc): Promise<Uint8Array> {
     const desc = w.wrap(l.description, cols.hsn - cols.desc - 6, 8);
     w.ensure(desc.length * 10 + 6);
     w.text(String(i + 1), cols.n, { size: 8 });
-    w.text(l.hsn, cols.hsn, { size: 8 });
+    w.text(l.hsn ?? '', cols.hsn, { size: 8 });
     w.text(String(l.quantity), 0, { size: 8, right: cols.qty });
     w.text(rupees(l.unitPricePaise), 0, { size: 8, right: cols.rate });
     w.text(l.discountPaise ? rupees(l.discountPaise) : '-', 0, { size: 8, right: cols.disc });

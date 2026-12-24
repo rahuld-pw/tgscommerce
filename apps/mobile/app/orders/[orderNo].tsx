@@ -126,8 +126,10 @@ function ShipmentCard({ s, names }: { s: Shipment; names: Map<string, string> })
           <Muted>{format(t.orders.pickupCodeHint, { name: s.location.name })}</Muted>
         </View>
       ) : null}
-      {s.mode === 'pickup' && !s.pickupCode && s.pickupHint ? (
-        <Muted>{format(t.orders.pickupHintOnly, { hint: s.pickupHint })}</Muted>
+      {s.mode === 'pickup' &&
+      !s.pickupCode &&
+      ['awaiting_transfer', 'awaiting_stock', 'confirmed', 'packing'].includes(s.status) ? (
+        <Muted>{t.orders.pickupCodeSoon}</Muted>
       ) : null}
       {s.pickupWindow ? (
         <Muted>
@@ -139,6 +141,18 @@ function ShipmentCard({ s, names }: { s: Shipment; names: Map<string, string> })
       ) : null}
       {s.mode === 'pickup' ? (
         <Muted>{format(t.orders.storeHours, { address: s.location.address })}</Muted>
+      ) : null}
+      {s.mode === 'own_delivery' &&
+      !s.deliveryOtp &&
+      [
+        'awaiting_transfer',
+        'awaiting_stock',
+        'confirmed',
+        'packing',
+        'ready_to_ship',
+        'rescheduled',
+      ].includes(s.status) ? (
+        <Muted>{t.orders.deliveryCodeSoon}</Muted>
       ) : null}
       {s.deliveryOtp ? (
         <View className="items-center gap-1 rounded-md bg-brand-50 p-3">

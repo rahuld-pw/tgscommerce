@@ -225,7 +225,7 @@ export async function gstReturn(
          where si.shipment_id = any(${`{${live.map((i) => i.shipment_id).join(',')}}`}::uuid[])`)) as unknown as {
         id: string;
         shipment_id: string;
-        hsn: string;
+        hsn: string | null;
         name: string;
         qty: number;
         value: number;
@@ -261,7 +261,7 @@ export async function gstReturn(
     b2cs.set(key, row);
   };
   const toHsn = (
-    code: string,
+    raw: string | null,
     description: string,
     rateBp: number,
     qty: number,
@@ -269,6 +269,8 @@ export async function gstReturn(
     t: GstTax,
     sign = 1,
   ) => {
+    // Items without an HSN (D-184) are grouped on one blank-HSN row per rate.
+    const code = raw?.trim() ?? '';
     const key = `${code}|${rateBp}`;
     const row =
       hsn.get(key) ??
@@ -372,7 +374,7 @@ export async function gstReturn(
        and rf.processed_at >= ${from} and rf.processed_at < ${to}`)) as unknown as {
     units: number;
     refund: number;
-    hsn: string;
+    hsn: string | null;
     name: string;
     value: number;
     taxable: number;

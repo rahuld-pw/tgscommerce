@@ -51,7 +51,9 @@ test('pickup: pack, ready, wrong code refused, right code hands over', async ({
   browser,
 }) => {
   const orderNo = await orderShirt(page, /Pickup at Gurukulam School, Bengaluru North/, false);
-  const code = await page.getByTestId('pickup-code').innerText();
+  // The code is shared only once the parcel is ready (D-183).
+  await expect(page.getByTestId('pickup-code')).toHaveCount(0);
+  await expect(page.getByTestId('pickup-code-soon')).toBeVisible();
 
   const staff = await browser.newPage();
   await staffLogin(staff, 'staff.gk-blr-n@gurukulam.test', '/store');
@@ -63,6 +65,8 @@ test('pickup: pack, ready, wrong code refused, right code hands over', async ({
 
   await page.reload();
   await expect(page.getByTestId('shipment')).toContainText('Ready for pickup');
+  const code = await page.getByTestId('pickup-code').innerText();
+  await expect(page.getByTestId('pickup-qr').locator('svg')).toBeVisible();
 
   await staff.goto(`${base}/pickup`);
   const wrong = code === '000000' ? '111111' : '000000';

@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { type Database, schema, sql, writeAudit } from '@gk/db';
 import type { PaymentProvider } from '@gk/payments';
 import { decryptCode, encryptCode, hashCode } from '../checkout/codes';
+import { payerContact } from '../checkout/contact';
 import { DomainError, forbidden, invalid, notFound } from '../errors';
 import { enqueueNotices } from '../notifications/enqueue';
 import { type FulfilmentActor, type FulfilmentDeps, fulfilmentTx, rolesFor } from './context';
@@ -165,6 +166,24 @@ async function linkByToken(db: Database, pepper: string, token: string) {
 }
 
 /** What the public pay page shows: order, store, items and amount (no customer details). */
+/**
+ * The phone the payment form should be pre-filled with for a link, so Razorpay does not ask
+ * for it again. Only the phone: the page is opened with the link token alone, so we do not
+ * put the shopper's name or email in it.
+ */
+export async function paymentLinkPhone(
+  db: Database,
+  pepper: string,
+  token: string,
+): Promise<string | null> {
+  const link = await linkByToken(db, pepper, token);
+  if (!link) return null;
+  const [o] = (await db.execute(sql`
+    select user_id, address_snapshot->>'phone' as phone from ${schema.orders}
+     where id = ${link.orderId}`)) as unknown as { user_id: string; phone: string | null }[];
+  return o ? (await payerContact(db, o.user_id, o.phone)).phone : null;
+}
+
 export async function paymentLinkView(
   db: Database,
   pepper: string,

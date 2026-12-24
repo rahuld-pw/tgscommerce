@@ -379,6 +379,8 @@ export const en = {
     status: 'Status',
     active: 'Active',
     category: 'Category',
+    hsnCode: 'HSN code',
+    hsnOptional: 'Optional. 4 to 8 digits when you add one.',
     price: 'Price (₹)',
     mrp: 'MRP (₹)',
     skus: 'SKUs / variants',
@@ -914,6 +916,10 @@ export const en = {
     pickupCode: 'Pickup code',
     pickupCodeHint: 'Show this code (or the QR) at {name}. Do not share it with anyone else.',
     pickupHintOnly: 'Code ending in {hint}',
+    pickupCodeSoon:
+      'Your pickup code and QR will show here, and we will send them to you, once your order is ready at the store.',
+    deliveryCodeSoon:
+      'Your delivery code and QR will show here, and we will send them to you, when your order is out for delivery.',
     pickupWindow: 'Collect from {from} until {until}',
     storeHours: 'Store: {address}',
     eta: 'Expected {eta}',

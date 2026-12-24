@@ -56,7 +56,8 @@ export function RazorpayButton(props: {
         amount: props.amountPaise,
         currency: 'INR',
         name: props.shopName,
-        prefill: props.prefill,
+        // Only the values we have: an empty contact makes Razorpay ask for it again.
+        prefill: Object.fromEntries(Object.entries(props.prefill).filter(([, v]) => !!v)),
         handler: async (r: RazorpayResponse) => {
           const signed = {
             providerOrderId: r.razorpay_order_id,

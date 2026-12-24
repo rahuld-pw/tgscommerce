@@ -8,6 +8,8 @@ import {
   assertVerified,
   assignAgent,
   cancelOrder,
+  codeQrPayload,
+  codeQrToken,
   completeDelivery,
   confirmPickupHandover,
   decideReturn,
@@ -229,7 +231,51 @@ describe('pickup', () => {
         code: await code(s.id, 'pickup_code'),
       }),
     ).rejects.toThrow(/not ready/);
+    const pickupNotices = () =>
+      db.execute(sql`select count(*)::int as n from notifications n
+        where n.template_key = 'pickup.code' and n.payload->>'shipmentId' = ${s.id}`) as unknown as Promise<
+        [{ n: number }]
+      >;
+    // The code is shared only once the parcel is ready (D-183): nothing queued, nothing shown yet.
+    expect((await pickupNotices())[0].n).toBe(0);
+    expect(codeQrToken(PEPPER, s.id, 'pickup_code', later(60 * 24)).length).toBeGreaterThan(20);
+    expect(
+      await codeQrPayload(
+        db,
+        PEPPER,
+        codeQrToken(PEPPER, s.id, 'pickup_code', later(60 * 24)),
+        later(6),
+      ),
+    ).toBeNull();
     await markPacked(deps, staff, { shipmentId: s.id }, { now: later(10) });
+    expect((await pickupNotices())[0].n).toBeGreaterThan(0);
+    {
+      const token = codeQrToken(PEPPER, s.id, 'pickup_code', later(60 * 24));
+      expect(await codeQrPayload(db, PEPPER, token, later(20))).toBe(
+        `GKPICKUP:${s.shipmentNo}:${await code(s.id, 'pickup_code')}`,
+      );
+      // Tampered, expired or for another kind: nothing.
+      expect(await codeQrPayload(db, PEPPER, token.slice(0, -2) + 'xx', later(20))).toBeNull();
+      expect(
+        await codeQrPayload(db, 'another-pepper-0123456789abcdef', token, later(20)),
+      ).toBeNull();
+      expect(
+        await codeQrPayload(
+          db,
+          PEPPER,
+          codeQrToken(PEPPER, s.id, 'pickup_code', later(15)),
+          later(20),
+        ),
+      ).toBeNull();
+      expect(
+        await codeQrPayload(
+          db,
+          PEPPER,
+          codeQrToken(PEPPER, s.id, 'delivery_otp', later(60)),
+          later(20),
+        ),
+      ).toBeNull();
+    }
     // The default (open) queue lists it; regression for the status-array cast.
     const queue = await storeQueue(db, staff.user, NORTH);
     expect(queue.map((r) => r.id)).toContain(s.id);

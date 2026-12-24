@@ -267,6 +267,20 @@
       "when": 1798091069865,
       "tag": "0037_trade",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798100723761,
+      "tag": "0038_optional_hsn",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798100906772,
+      "tag": "0039_code_email_text",
+      "breakpoints": true
     }
   ]
 }

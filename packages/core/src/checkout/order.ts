@@ -110,7 +110,9 @@ export async function placeOrder(
     tx.execute(sql`
       select s.id, coalesce(s.hsn_code, p.hsn_code) as hsn
       from ${schema.skus} s join ${schema.products} p on p.id = s.product_id
-      where s.id = any(${uuidArray(skuIds)})`) as unknown as Promise<{ id: string; hsn: string }[]>,
+      where s.id = any(${uuidArray(skuIds)})`) as unknown as Promise<
+      { id: string; hsn: string | null }[]
+    >,
     tx.execute(sql`
       select c.kit_sku_id, c.component_sku_id, c.quantity, c.optional, s.sku_code, s.title, s.price_paise
       from ${schema.kitComponents} c join ${schema.skus} s on s.id = c.component_sku_id
@@ -183,7 +185,7 @@ export async function placeOrder(
       cgstPaise: q.gst.cgstPaise,
       sgstPaise: q.gst.sgstPaise,
       igstPaise: q.gst.igstPaise,
-      hsnCode: hsnOf.get(pl.skuId) ?? '',
+      hsnCode: hsnOf.get(pl.skuId) || null,
       fulfilmentMode: shipByKey.get(pl.shipmentKey)!.mode,
       priceSnapshot: { ...q, skuCode: info.skuCode, pricedAt: quote.pricedAt },
     };
@@ -373,7 +375,7 @@ export async function placeOrder(
       meta: { orderNo, paymentMode: session.paymentMode },
     });
 
-    // Ship-together pickups get their code now too; it only works once ready (D-068).
+    // The pickup code is made now (it only works once ready, D-068) and shared at ready (D-183).
     if (s.mode === 'pickup' && !ctx.counter) {
       const code = issuePickupCode(ctx.pepper);
       await tx.insert(schema.verificationCodes).values({
@@ -383,14 +385,7 @@ export async function placeOrder(
         hint: code.hint,
         codeCipher: code.codeCipher,
       });
-      if (buyer.phone)
-        notices.push({
-          userId: session.userId,
-          templateKey: 'pickup.code',
-          // The sender decrypts the code at send time; it is never stored in clear.
-          payload: { orderNo, shipmentId },
-          phone: buyer.phone,
-        });
+      // Sent (and shown on the order page) only once the parcel is ready at the store (D-183).
     }
 
     const loc = locOf.get(s.locationId)!;

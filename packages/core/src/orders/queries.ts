@@ -158,11 +158,8 @@ export interface OrderDetail extends OrderSummary {
   refunds: RefundView[];
 }
 
-const LIVE_PICKUP: ReadonlySet<ShipmentStatus> = new Set([
-  'confirmed',
-  'packing',
-  'ready_for_pickup',
-]);
+/** The pickup code shows once the parcel is ready at the store (D-183). */
+const LIVE_PICKUP: ReadonlySet<ShipmentStatus> = new Set(['ready_for_pickup']);
 
 /** One of the customer's orders by number, with the pickup code(s) decrypted. */
 export async function getMyOrder(

@@ -8,7 +8,8 @@ export interface Party {
 
 export interface InvoiceLine {
   description: string;
-  hsn: string;
+  /** Blank when the product has no HSN (D-184). */
+  hsn: string | null;
   quantity: number;
   unitPricePaise: number;
   discountPaise: number;

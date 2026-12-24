@@ -13,6 +13,7 @@ import {
 } from '@gk/notifications';
 import { paymentLinkPath, paymentLinkTokenForNotice } from '../fulfilment/payment-links';
 import { decryptCode } from '../checkout/codes';
+import { codeQrToken } from '../fulfilment/code-qr';
 import { textArray, uuidArray } from '../sql';
 
 /** Delay before retry n (1-based): 1 min, 5 min, 30 min, 2 h, 6 h (DECISIONS D-093). */
@@ -194,6 +195,25 @@ export async function sendOutbox(db: Database, opts: SendOptions): Promise<SendS
   return summary;
 }
 
+/**
+ * Emails with a pickup or delivery code also show it as a QR (D-183). The image comes from a
+ * signed link to our site that names the shipment, never the code: email apps do not show
+ * inline SVG or data images, and the route returns nothing once the code is used or expired.
+ */
+function codeQrImage(row: OutboxRow, ctx: SendOptions & { now: Date }) {
+  const kind = CODE_KIND[row.template_key];
+  const shipmentId = row.payload?.shipmentId;
+  if (!kind || typeof shipmentId !== 'string') return undefined;
+  const token = codeQrToken(ctx.pepper, shipmentId, kind, new Date(ctx.now.getTime() + QR_LINK_MS));
+  return {
+    token,
+    src: `${ctx.appUrl.replace(/\/$/, '')}/api/v1/codes/qr?t=${token}`,
+    alt: kind === 'pickup_code' ? 'Pickup QR code' : 'Delivery QR code',
+  };
+}
+/** The QR link outlives the code's own window; the route still checks the code is live. */
+const QR_LINK_MS = 15 * 24 * 3600 * 1000;
+
 async function deliver(
   db: Database,
   row: OutboxRow,
@@ -218,6 +238,9 @@ async function deliver(
   if ('skip' in loaded) return { status: 'skipped', reason: loaded.skip };
   const { vars, data } = loaded;
   if (vars.code) ctx.secrets.push(vars.code);
+  // The QR link opens the code, so it is kept out of logs like the code itself.
+  const qrImage = row.channel === 'email' && vars.code ? codeQrImage(row, ctx) : undefined;
+  if (qrImage) ctx.secrets.push(qrImage.token);
 
   let pushTokens: string[] | undefined;
   if (row.channel === 'push') {
@@ -239,7 +262,8 @@ async function deliver(
     pushTokens,
     subject,
     body: render(template.body, vars),
-    html: row.channel === 'email' ? renderEmailHtml(template.body, vars, subject) : undefined,
+    html:
+      row.channel === 'email' ? renderEmailHtml(template.body, vars, subject, qrImage) : undefined,
     templateId: template.provider_template_id ?? undefined,
     vars: templateVars(template.body).map((k) => [k, vars[k] ?? ''] as [string, string]),
     data,
