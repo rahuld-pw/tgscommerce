@@ -304,3 +304,22 @@ Format: each entry says what was decided, why, and whether it is **Confirmed** (
 
 - **Rule:** for a product sold in sizes (`size` option), use the family's orders in the last 36 months: this product first, else other products in the same category. A size bought `size_step_months` (default 9) or more months ago suggests the next active size up (at the largest size it stays); a recent one suggests the same size. One suggestion per size bought (siblings), at most three. A completed exchange counts as the size kept.
 - **Where:** product page hint, and the first suggestion is preselected (an explicit `?sku=` wins); REST `GET /products/{slug}/size-guide`; the app product screen. Signed-in shoppers only; nothing is stored.
+
+## D-173 Counter sales for walk-in customers
+
+- **What:** `/store/[loc]/counter` sells to people at the shop. Staff scan a barcode (or type an SKU code, ISBN or name), the server prices the bill with the same pricing engine as the website (offers apply, coupons and delivery fees don't), and staff take cash (change shown) or UPI (QR for the exact total from the shop UPI id, plus the UTR).
+- **Booking:** one transaction does what an online pickup order does: a converted cart and a paid `pay_at_store` checkout session, stock reserved at this store, `placeOrder` (channel `counter`, invoice number, audit), a `store` payment row (so the till close counts it), then packing → ready → delivered (stock committed). No pickup code, no pickup window, no status messages. A change in price since the screen priced the bill is refused (`price_changed`) so the cashier never charges a total the customer did not see.
+- **Once only:** the screen sends a random key per bill; a resend with the same key returns the same sale.
+- **Customer:** optional mobile number. With one, the sale goes on that customer's profile (made if new, linked on their first login) and they get a `counter.receipt` message; without one it goes on a single walk-in profile (`WALKIN_USER_ID`).
+- **Returns and exchanges** of counter sales use the normal order flows. `orders.channel` (`online` | `counter`) separates them in reports.
+- **Labels:** `/store/[loc]/counter/labels` prints Code 128 labels (barcode if set, else SKU code), drawn by `lib/code128.ts` (no dependency). Managers set an item's printed barcode there (`setSkuBarcode`, audited, unique).
+- **Who:** staff of the store (managers for barcodes); admins.
+
+## D-174 Help requests on orders
+
+- **What:** a customer asks about an order from its page (web `#help` card, app order screen): a topic (missing, wrong item or size, damaged, late, payment, other), the part of the order, and a message. Staff answer from `/store/[loc]/help` (their store) or `/admin/help` (all stores, `help.manage`). Replies reach the customer as a `help.reply` message (link to the order) and in the thread.
+- **States:** `open` (waiting for the shop) → `answered` → `resolved`. A customer reply re-opens a request; either side can mark it solved.
+- **Limits:** 3 open requests per order, 10 new per customer per day, 40 messages per request, 2,000 characters each. Plain text only.
+- **Names:** customers see the store's name on staff messages; staff see each other's first names.
+- **Performance:** the store performance report counts help requests and the median hours to the first reply.
+- **Tables:** `help_requests`, `help_messages` (RLS: own, store staff, admins read; writes only through the server).

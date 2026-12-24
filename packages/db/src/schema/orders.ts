@@ -99,6 +99,8 @@ export const orders = pgTable(
     totalPaise: integer('total_paise').notNull(),
     couponId: uuid('coupon_id').references(() => coupons.id),
     paymentMode: paymentMode('payment_mode').notNull().default('prepaid'),
+    /** Where the order came from: the shop (`online`) or a store counter sale (`counter`, D-173). */
+    channel: text('channel').notNull().default('online'),
     placedAt: tstz('placed_at').notNull().defaultNow(),
     cancelledAt: tstz('cancelled_at'),
     cancelReason: text('cancel_reason'),
@@ -107,6 +109,7 @@ export const orders = pgTable(
   (t) => [
     index('orders_user_placed_idx').on(t.userId, t.placedAt.desc()),
     index('orders_status_idx').on(t.status, t.placedAt),
+    check('orders_channel', sql`${t.channel} in ('online', 'counter')`),
     index('orders_placed_idx').on(t.placedAt),
     index('orders_coupon_idx')
       .on(t.couponId)

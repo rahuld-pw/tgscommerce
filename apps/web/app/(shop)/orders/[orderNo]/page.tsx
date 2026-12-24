@@ -11,6 +11,7 @@ import {
   listChildren,
   type OrderDetail,
   deliverySlots,
+  myHelpRequests,
   myQueueToken,
   pickupSlots,
 } from '@gk/core';
@@ -36,6 +37,7 @@ import { PushToggle } from '@/components/pwa/push-toggle';
 import { SlotPicker } from '@/components/growth/slot-picker';
 import { QueueCard } from '@/components/queue/queue-card';
 import { ExchangeCard } from '@/components/fulfilment/exchange-card';
+import { HelpCard } from '@/components/help/help-card';
 import { dateTime } from '@/lib/inventory-format';
 import { requireUser } from '@/server/auth';
 import { db } from '@/server/db';
@@ -122,6 +124,8 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
     pepper: env().CODE_PEPPER,
   });
   const kids = await listChildren(db(), user.userId);
+  // Help requests (D-174).
+  const help = await myHelpRequests(db(), user.userId, order.orderNo);
   // Opened from the mobile app through a handoff (D-085): offer the way back.
   const fromApp = (await cookies()).get('gk_app')?.value === '1';
 
@@ -432,6 +436,11 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
 
           <ExchangeCard plan={exchanges} orderNo={order.orderNo} />
           <OrderActions order={order} />
+          <HelpCard
+            orderNo={order.orderNo}
+            threads={help}
+            shipments={order.shipmentDetails.map((s) => ({ id: s.id, shipmentNo: s.shipmentNo }))}
+          />
         </div>
 
         <aside className="space-y-5 lg:sticky lg:top-24">

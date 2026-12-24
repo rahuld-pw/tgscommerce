@@ -32,6 +32,8 @@ export default async function LocationLayout({
         { href: `${base}/today`, label: t.growth.nav.today, icon: 'home' },
         { href: `${base}/orders`, label: t.fulfilment.orders, icon: 'box' },
         { href: `${base}/pickup`, label: t.fulfilment.pickupDesk, icon: 'store' },
+        { href: `${base}/counter`, label: t.counter.nav, icon: 'wallet' },
+        { href: `${base}/help`, label: t.help.staff.nav, icon: 'bell' },
         { href: `${base}/queue`, label: t.queue.nav, icon: 'ticket' },
         { href: `${base}/exchanges`, label: t.exchanges.nav, icon: 'transfer' },
         { href: `${base}/returns`, label: t.fulfilment.returns, icon: 'return' },

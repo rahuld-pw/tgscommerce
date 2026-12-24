@@ -78,6 +78,14 @@ export async function storePerformance(
         from ${schema.tillCloses}
        where business_date between ${range.from}::date and ${range.to}::date
          ${locFilter('location_id', locationId)}
+       group by location_id),
+    hp as (
+      select location_id, count(*)::int as "helpRequests",
+             round((percentile_cont(0.5) within group (
+               order by extract(epoch from first_reply_at - created_at) / 3600))::numeric, 1) as "helpReplyHours"
+        from ${schema.helpRequests}
+       where created_at >= ${start}::timestamptz and created_at < ${end}::timestamptz
+         ${locFilter('location_id', locationId)}
        group by location_id)
     select l.name as location, coalesce(per.shipments, 0) as shipments, per."hoursToPack",
            coalesce(per."pickupsReady", 0) as "pickupsReady", coalesce(per.collected, 0) as collected,
@@ -87,13 +95,15 @@ export async function storePerformance(
            q."queueMinutes", coalesce(q.tokens, 0) as tokens,
            coalesce(r.returns, 0) as returns, coalesce(x.exchanges, 0) as exchanges,
            coalesce(tl."tillDays", 0) as "tillDays", coalesce(tl."tillOff", 0) as "tillOff",
-           coalesce(tl."tillShort", 0) as "tillShort"
+           coalesce(tl."tillShort", 0) as "tillShort",
+           coalesce(hp."helpRequests", 0) as "helpRequests", hp."helpReplyHours"
       from ${schema.locations} l
       left join per on per.location_id = l.id
       left join q on q.location_id = l.id
       left join r on r.location_id = l.id
       left join x on x.location_id = l.id
       left join tl on tl.location_id = l.id
+      left join hp on hp.location_id = l.id
      where l.active ${locFilter('l.id', locationId)}
        and (per.shipments is not null or q.tokens is not null or tl."tillDays" is not null
             or ${locationId ? sql`true` : sql`false`})
@@ -114,6 +124,8 @@ export async function storePerformance(
       { key: 'tillDays', kind: 'int' },
       { key: 'tillOff', kind: 'int' },
       { key: 'tillShort', kind: 'paise' },
+      { key: 'helpRequests', kind: 'int' },
+      { key: 'helpReplyHours', kind: 'hours' },
     ],
     rows,
   );

@@ -3461,6 +3461,180 @@
         }
       }
     },
+    "/orders/{orderNo}/help": {
+      "get": {
+        "summary": "My help requests on this order, with their messages (D-174)",
+        "tags": ["orders"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "orderNo",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "requests": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/HelpThread" }
+                    }
+                  },
+                  "required": ["requests"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Ask the store for help with this order",
+        "tags": ["orders"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "orderNo",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/HelpOpen" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string" },
+                    "requestNo": { "type": "string" }
+                  },
+                  "required": ["id", "requestNo"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/help/{requestId}/messages": {
+      "post": {
+        "summary": "Write again on a help request (a solved one opens again)",
+        "tags": ["orders"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/HelpReply" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "ok": { "type": "boolean", "enum": [true] } },
+                  "required": ["ok"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/help/{requestId}/resolve": {
+      "post": {
+        "summary": "Mark my help request as solved",
+        "tags": ["orders"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "ok": { "type": "boolean", "enum": [true] } },
+                  "required": ["ok"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me/stock-alerts": {
       "get": {
         "summary": "Items I am waiting for, and recent alerts (D-168)",
@@ -7962,6 +8136,95 @@
           }
         },
         "required": ["slides", "promoted"],
+        "additionalProperties": false
+      },
+      "HelpMessage": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "fromStaff": { "type": "boolean" },
+          "author": { "type": "string" },
+          "body": { "type": "string" },
+          "createdAt": { "type": "string" }
+        },
+        "required": ["id", "fromStaff", "author", "body", "createdAt"],
+        "additionalProperties": false
+      },
+      "HelpThread": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "requestNo": { "type": "string" },
+          "orderNo": { "type": "string" },
+          "topic": {
+            "type": "string",
+            "enum": [
+              "missing_item",
+              "wrong_item",
+              "damaged",
+              "late",
+              "payment",
+              "other"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["open", "answered", "resolved"]
+          },
+          "shipmentNo": { "nullable": true, "type": "string" },
+          "storeName": { "type": "string" },
+          "createdAt": { "type": "string" },
+          "lastMessageAt": { "type": "string" },
+          "messages": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/HelpMessage" }
+          }
+        },
+        "required": [
+          "id",
+          "requestNo",
+          "orderNo",
+          "topic",
+          "status",
+          "shipmentNo",
+          "storeName",
+          "createdAt",
+          "lastMessageAt",
+          "messages"
+        ],
+        "additionalProperties": false
+      },
+      "HelpOpen": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "enum": [
+              "missing_item",
+              "wrong_item",
+              "damaged",
+              "late",
+              "payment",
+              "other"
+            ]
+          },
+          "shipmentId": {
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "message": { "type": "string", "minLength": 1, "maxLength": 2000 }
+        },
+        "required": ["topic", "message"],
+        "additionalProperties": false
+      },
+      "HelpReply": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string", "minLength": 1, "maxLength": 2000 }
+        },
+        "required": ["message"],
         "additionalProperties": false
       }
     },

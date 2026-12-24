@@ -38,6 +38,7 @@ export type _DriftChecks = [
   Assert<Same<core.SlotPlan, z.infer<typeof v.slotPlanSchema>>>,
   Assert<Same<core.MyQueueToken, z.infer<typeof v.queueTokenSchema>>>,
   Assert<Same<core.ExchangePlan, z.infer<typeof v.exchangePlanSchema>>>,
+  Assert<Same<core.HelpThread, z.infer<typeof v.helpThreadSchema>>>,
   Assert<Same<core.StockAlertView, z.infer<typeof v.stockAlertSchema>>>,
   Assert<Same<core.BooklistShare, z.infer<typeof v.booklistShareSchema>>>,
   Assert<Same<core.SizeSuggestion, z.infer<typeof v.sizeSuggestionSchema>>>,

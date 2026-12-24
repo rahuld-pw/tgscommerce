@@ -27,6 +27,18 @@ export const NOTIFICATION_TEMPLATES: DefaultTemplate[] = [
     body: 'Hi {{name}}, thank you for your order {{orderNo}}. Total paid or payable: Rs {{amount}}. We will tell you as each part of it moves. Track it at {{link}}',
   },
   {
+    key: 'counter.receipt',
+    subject: 'Your bill {{orderNo}} from {{storeName}}',
+    sms: 'Gurukulam Store: thank you for shopping at {{storeName}}. Bill {{orderNo}}, Rs {{amount}}. Invoice: {{link}}',
+    body: 'Hi {{name}}, thank you for shopping at {{storeName}}. Your bill {{orderNo}} comes to Rs {{amount}}. You can open the GST invoice, ask for help or exchange a size at {{link}}',
+  },
+  {
+    key: 'help.reply',
+    subject: 'Reply about order {{orderNo}}',
+    sms: 'Gurukulam Store: we replied to your request about order {{orderNo}}. Read it at {{link}}',
+    body: 'Hi {{name}}, we replied to your request about order {{orderNo}}: "{{message}}" Reply or mark it solved at {{link}}',
+  },
+  {
     key: 'pickup.code',
     subject: 'Pickup code for order {{orderNo}}',
     sms: 'Gurukulam Store: your pickup code for order {{orderNo}} is {{code}}. Show it at {{storeName}} when you collect. Do not share it with anyone else.',

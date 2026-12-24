@@ -6,6 +6,7 @@ import { addressText } from '../../components/address-form';
 import { Qr } from '../../components/qr';
 import { QueueCard } from '../../components/queue-card';
 import { ExchangeCard } from '../../components/exchange-card';
+import { HelpCard } from '../../components/help-card';
 import { SlotPicker } from '../../components/slot-picker';
 import {
   Badge,
@@ -379,6 +380,10 @@ export default function OrderScreen() {
         <Row label={t.cart.total} value={formatInr(o.totalPaise)} />
       </Card>
       <ExchangeCard orderNo={o.orderNo} />
+      <HelpCard
+        orderNo={o.orderNo}
+        shipments={o.shipmentDetails.map((s) => ({ id: s.id, shipmentNo: s.shipmentNo }))}
+      />
       {o.returns.length ? (
         <Card>
           <H2>{t.orders.returns}</H2>

@@ -764,6 +764,42 @@ const paths: Record<string, Record<string, Op>> = {
       response: z.object({ ok: z.literal(true) }),
     },
   },
+  '/orders/{orderNo}/help': {
+    get: {
+      summary: 'My help requests on this order, with their messages (D-174)',
+      tags: ['orders'],
+      auth: true,
+      path: ['orderNo'],
+      response: z.object({ requests: z.array(v.helpThreadSchema) }),
+    },
+    post: {
+      summary: 'Ask the store for help with this order',
+      tags: ['orders'],
+      auth: true,
+      path: ['orderNo'],
+      body: v.helpOpenSchema,
+      response: z.object({ id: z.string(), requestNo: z.string() }),
+    },
+  },
+  '/me/help/{requestId}/messages': {
+    post: {
+      summary: 'Write again on a help request (a solved one opens again)',
+      tags: ['orders'],
+      auth: true,
+      path: ['requestId'],
+      body: v.helpReplySchema,
+      response: z.object({ ok: z.literal(true) }),
+    },
+  },
+  '/me/help/{requestId}/resolve': {
+    post: {
+      summary: 'Mark my help request as solved',
+      tags: ['orders'],
+      auth: true,
+      path: ['requestId'],
+      response: z.object({ ok: z.literal(true) }),
+    },
+  },
   '/me/stock-alerts': {
     get: {
       summary: 'Items I am waiting for, and recent alerts (D-168)',

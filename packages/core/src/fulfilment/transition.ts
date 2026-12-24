@@ -225,6 +225,8 @@ export interface TransitionInput {
   expectVersion?: number | null;
   /** The caller already checked a narrower rule (e.g. the pickup code); restrict who may act. */
   onlyAs?: readonly Who[];
+  /** Send no customer notice for this move (counter sales pass through every step at once). */
+  quiet?: boolean;
 }
 
 /**
@@ -298,7 +300,7 @@ export async function transition(
     before: { status: from, version: s.version },
     after: { status: to, reason: input.reason ?? null, as: ok[0] },
   });
-  await queueNotice(fx, order, row, `shipment.${to}`);
+  if (!input.quiet) await queueNotice(fx, order, row, `shipment.${to}`);
   await refreshOrderStatus(fx, order);
   locked.shipment = row;
   return row;

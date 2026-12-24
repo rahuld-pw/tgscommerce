@@ -50,6 +50,8 @@ export interface PlaceOrderContext {
   actor: LedgerActor;
   now: Date;
   paymentId?: string | null;
+  /** A store counter sale (D-173): no pickup code, a receipt message instead of "order placed". */
+  counter?: boolean;
 }
 
 export interface PlacedOrder {
@@ -95,6 +97,7 @@ export async function placeOrder(
       totalPaise: quote.totals.totalPaise,
       couponId: quote.coupon?.couponId ?? null,
       paymentMode: session.paymentMode,
+      channel: ctx.counter ? 'counter' : 'online',
       placedAt: now,
     })
     .returning();
@@ -321,7 +324,7 @@ export async function placeOrder(
         etaMinDate: eta.min,
         etaMaxDate: eta.max,
         pickupWindow:
-          s.mode === 'pickup' && s.readyDate
+          s.mode === 'pickup' && s.readyDate && !ctx.counter
             ? { readyDate: s.readyDate, collectBy: addDaysIst(s.readyDate, pickupDays) }
             : null,
       })
@@ -371,7 +374,7 @@ export async function placeOrder(
     });
 
     // Ship-together pickups get their code now too; it only works once ready (D-068).
-    if (s.mode === 'pickup') {
+    if (s.mode === 'pickup' && !ctx.counter) {
       const code = issuePickupCode(ctx.pepper);
       await tx.insert(schema.verificationCodes).values({
         shipmentId,
@@ -452,8 +455,13 @@ export async function placeOrder(
     .where(sql`${schema.carts.id} = ${session.cartId}`);
   notices.unshift({
     userId: session.userId,
-    templateKey: 'order.placed',
-    payload: { orderNo, totalPaise: quote.totals.totalPaise },
+    templateKey: ctx.counter ? 'counter.receipt' : 'order.placed',
+    payload: {
+      orderNo,
+      totalPaise: quote.totals.totalPaise,
+      // The store's name for the receipt.
+      ...(ctx.counter ? { shipmentId: shipmentIds[0] } : {}),
+    },
     phone: buyer.phone,
   });
   await enqueueNotices(tx, notices);

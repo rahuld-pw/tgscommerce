@@ -71,3 +71,5 @@ export * from './growth';
 export * from './admin/shop-settings';
 export * from './credits';
 export * from './payments/check';
+export * from './fulfilment/counter';
+export * from './support/help';

@@ -329,3 +329,46 @@ export const homeMarketingSchema = z
   .meta({ id: 'HomeMarketing' });
 
 export const homeQuerySchema = z.object({ pincode: pincodeSchema.optional() });
+
+/** Help requests on orders (D-174). */
+export const HELP_TOPIC_KEYS = [
+  'missing_item',
+  'wrong_item',
+  'damaged',
+  'late',
+  'payment',
+  'other',
+] as const;
+export const helpMessageSchema = z
+  .object({
+    id: z.string(),
+    fromStaff: z.boolean(),
+    author: z.string(),
+    body: z.string(),
+    createdAt: z.string(),
+  })
+  .meta({ id: 'HelpMessage' });
+export const helpThreadSchema = z
+  .object({
+    id: z.string(),
+    requestNo: z.string(),
+    orderNo: z.string(),
+    topic: z.enum(HELP_TOPIC_KEYS),
+    status: z.enum(['open', 'answered', 'resolved']),
+    shipmentNo: z.string().nullable(),
+    storeName: z.string(),
+    createdAt: z.string(),
+    lastMessageAt: z.string(),
+    messages: z.array(helpMessageSchema),
+  })
+  .meta({ id: 'HelpThread' });
+export const helpOpenSchema = z
+  .object({
+    topic: z.enum(HELP_TOPIC_KEYS),
+    shipmentId: z.uuid().nullish(),
+    message: z.string().trim().min(1).max(2000),
+  })
+  .meta({ id: 'HelpOpen' });
+export const helpReplySchema = z
+  .object({ message: z.string().trim().min(1).max(2000) })
+  .meta({ id: 'HelpReply' });

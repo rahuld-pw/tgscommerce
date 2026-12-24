@@ -19,6 +19,7 @@ export type Permission =
   | 'users.manage'
   | 'payments.check'
   | 'tills.review'
+  | 'help.manage'
   | 'reports.read'
   | 'audit.read'
   | 'notifications.manage'
@@ -44,6 +45,8 @@ const RULES: Record<Permission, (u: HasRoles) => boolean> = {
   // Reports, the audit log and the notification outbox/templates: central admins (D-095).
   'payments.check': isAdmin,
   'tills.review': isAdmin,
+  // Help requests from every store (D-174); store staff answer their own store's.
+  'help.manage': isAdmin,
   'reports.read': isAdmin,
   'audit.read': isAdmin,
   'notifications.manage': isAdmin,
