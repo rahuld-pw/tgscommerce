@@ -65,6 +65,7 @@ export * from './reports/audit';
 export * from './reports/dashboard';
 export * from './reports/gst';
 export * from './reports/performance';
+export * from './reports/funnel';
 export * from './integrations';
 export * from './marketing';
 export * from './marketing/campaigns';

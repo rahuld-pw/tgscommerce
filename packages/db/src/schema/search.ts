@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
-import { check, date, integer, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
-import { id, timestamps } from './_helpers';
+import { check, date, index, integer, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
+import { createdAt, id, timestamps } from './_helpers';
+import { schools } from './locations';
 import { profiles } from './identity';
 
 /**
@@ -38,5 +39,28 @@ export const searchQueries = pgTable(
   (t) => [
     primaryKey({ columns: [t.query, t.day] }),
     check('search_queries_query', sql`length(${t.query}) between 1 and 100`),
+  ],
+);
+
+/**
+ * Shopping funnel (D-192): one row per anonymous session, IST day and step. The session id is a
+ * random cookie/app value, never a user id; only the device kind and the shopper's school (from
+ * their first child, when signed in) are kept.
+ */
+export const funnelEvents = pgTable(
+  'funnel_events',
+  {
+    day: date('day').notNull(),
+    sessionId: text('session_id').notNull(),
+    step: text('step').notNull(),
+    device: text('device').notNull(),
+    schoolId: uuid('school_id').references(() => schools.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.day, t.sessionId, t.step] }),
+    index('funnel_events_day_idx').on(t.day, t.step),
+    check('funnel_events_step', sql`${t.step} in ('visit', 'product', 'cart', 'checkout', 'paid')`),
+    check('funnel_events_device', sql`${t.device} in ('phone', 'tablet', 'desktop', 'app')`),
   ],
 );

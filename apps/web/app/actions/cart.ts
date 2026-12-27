@@ -26,6 +26,7 @@ import { db } from '@/server/db';
 import { cartOwner, checkoutDeps, couponCheckAllowed, creditCheckAllowed } from '@/server/cart';
 import { clientInfo, requireUser } from '@/server/auth';
 import { env } from '@/server/env';
+import { trackStep } from '@/server/funnel';
 import { payments, sendSoon } from '@/server/services';
 import { currentLocation, setShopModeCookie, shopMode } from '@/server/location';
 import { t } from '@/lib/i18n';
@@ -70,6 +71,7 @@ export async function addToCartAction(_: CartActionState, fd: FormData): Promise
       deselectedComponentIds: s(fd, 'deselected').split(',').filter(Boolean),
       seenPricePaise: Number.isFinite(seen) && seen > 0 ? seen : null,
     });
+    await trackStep('cart');
     revalidatePath('/', 'layout');
     return { ok: true, message: t.cart.added, at: Date.now() };
   } catch (e) {
@@ -100,6 +102,7 @@ export async function quickCartAction(_: QuickCartState, fd: FormData): Promise<
             pincode: (await currentLocation())?.pincode ?? null,
             prefer: await shopMode(),
           });
+    if (s(fd, 'op') !== 'remove') await trackStep('cart');
     revalidatePath('/', 'layout');
     return { ok: true, message: null, at: Date.now(), quantities };
   } catch (e) {
@@ -238,6 +241,8 @@ export async function startCheckoutAction(
       expectedTotalPaise: Number.isFinite(expected) ? expected : null,
       ip: (await clientInfo()).ip,
     });
+    await trackStep('checkout');
+    if (state.orderNo) await trackStep('paid');
     target = state.orderNo
       ? `/orders/${state.orderNo}?placed=1`
       : `/checkout/pay/${state.sessionId}`;
@@ -295,7 +300,10 @@ export async function verifyPaymentAction(input: {
     const r = await verifyCheckoutCallback(await checkoutDeps(), user.userId, input);
     sendSoon();
     revalidatePath('/', 'layout');
-    if (r.orderNo) return { ok: true, url: `/orders/${r.orderNo}?placed=1` };
+    if (r.orderNo) {
+      await trackStep('paid');
+      return { ok: true, url: `/orders/${r.orderNo}?placed=1` };
+    }
     return { ok: true, url: `/checkout/pay/${r.sessionId}?refunded=1` };
   } catch (e) {
     const err = checkoutError(e)!;
@@ -330,6 +338,7 @@ export async function fakePayAction(fd: FormData): Promise<void> {
       signature,
     });
     url = r.orderNo ? `/orders/${r.orderNo}?placed=1` : `/checkout/pay/${sessionId}?refunded=1`;
+    if (r.orderNo) await trackStep('paid');
     sendSoon();
   } catch (e) {
     logger.warn({ err: e }, 'fake payment failed');

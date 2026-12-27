@@ -1,4 +1,5 @@
 import '../global.css';
+import { track } from '../lib/funnel';
 import * as Notifications from 'expo-notifications';
 import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -33,6 +34,7 @@ function PushBridge() {
 export default function RootLayout() {
   // Class names set by admins show everywhere once loaded (D-186).
   useClassLevels();
+  useEffect(() => track('visit'), []);
   return (
     <SafeAreaProvider>
       <SessionProvider>

@@ -876,6 +876,15 @@ const paths: Record<string, Record<string, Op>> = {
       response: v.wishlistShareSchema,
     },
   },
+  '/funnel': {
+    post: {
+      summary:
+        'Shopping funnel beacon: visit, product, cart, checkout or paid (D-192). Always 204.',
+      tags: ['catalog'],
+      body: v.funnelEventInputSchema,
+      status: 204,
+    },
+  },
   '/season': {
     get: {
       summary: 'Back-to-school countdown banner, or null when there is none (D-191)',

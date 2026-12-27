@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
+import { track } from './funnel';
 import { api, call } from './api';
 
 /**
@@ -62,4 +63,5 @@ export async function quickCart(
 ) {
   const r = await call(api.POST('/cart/quick', { body: { skuId, op, pincode, prefer } }));
   setCartQuantities(r.quantities);
+  if (op === 'add') track('cart');
 }

@@ -1,4 +1,5 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { track } from '../../lib/funnel';
 import { useEffect, useMemo, useState } from 'react';
 import { colors } from '@gk/ui-tokens';
 import { Image, ScrollView, Text, View, useWindowDimensions } from 'react-native';
@@ -69,6 +70,7 @@ export default function Product() {
   }, [product, opts]);
   const availability = r.data?.availability?.items.find((i) => i.skuId === sku?.id);
   useEffect(() => setChoice(defaultChoice(availability, mode === 'pickup')), [availability, mode]);
+  useEffect(() => track('product'), []);
 
   if (r.loading && !r.data) return <Loading />;
   if (r.error || !product || !sku)
@@ -96,6 +98,7 @@ export default function Product() {
         }),
       );
       success();
+      track('cart');
       setMsg({ ok: true, text: t.mobile.product.added });
       void refreshCartQuantities();
     } catch (e) {

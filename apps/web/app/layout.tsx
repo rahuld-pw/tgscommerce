@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata, Viewport } from 'next';
 import { RevealOnScroll } from '@/components/fx/reveal';
 import { CompareTray } from '@/components/catalog/shelf';
@@ -9,6 +10,7 @@ import { SiteFooter } from '@/components/site-footer';
 import { ShopTabs, SiteHeader } from '@/components/site-header';
 import { PopupHost } from '@/components/marketing/popup-host';
 import { ActivityTracker } from '@/components/activity/activity-tracker';
+import { FunnelBeacon } from '@/components/funnel/funnel-beacon';
 import { t } from '@/lib/i18n';
 import { faviconUrl, savedBrand, siteBrand } from '@/server/brand';
 import { env } from '@/server/env';
@@ -103,6 +105,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </main>
         <SiteFooter />
         <ShopTabs />
+        <Suspense fallback={null}>
+          <FunnelBeacon />
+        </Suspense>
         <PopupHost />
         <CompareTray />
         <SpinHost />

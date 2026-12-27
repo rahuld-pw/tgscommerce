@@ -55,3 +55,16 @@ export const seasonViewSchema = z
     daysLeft: z.number().int(),
   })
   .meta({ id: 'SeasonView' });
+
+// ---------------------------------------------------------------- shopping funnel (D-192)
+
+export const FUNNEL_STEP_VALUES = ['visit', 'product', 'cart', 'checkout', 'paid'] as const;
+
+export const funnelEventInputSchema = z
+  .object({
+    sessionId: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/),
+    step: z.enum(FUNNEL_STEP_VALUES),
+    /** Sent by the mobile app; the web derives phone/tablet/desktop from the user agent. */
+    app: z.boolean().optional(),
+  })
+  .meta({ id: 'FunnelEventInput' });

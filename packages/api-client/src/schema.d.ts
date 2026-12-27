@@ -4335,6 +4335,53 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/funnel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Shopping funnel beacon: visit, product, cart, checkout or paid (D-192). Always 204. */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['FunnelEventInput'];
+        };
+      };
+      responses: {
+        /** @description No content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/season': {
     parameters: {
       query?: never;
@@ -7760,6 +7807,12 @@ export type components = {
       path: string;
       startsOn: string;
       daysLeft: number;
+    };
+    FunnelEventInput: {
+      sessionId: string;
+      /** @enum {string} */
+      step: 'visit' | 'product' | 'cart' | 'checkout' | 'paid';
+      app?: boolean;
     };
   };
   responses: never;

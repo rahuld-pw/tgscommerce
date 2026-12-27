@@ -1,4 +1,5 @@
 import { formatInr } from '@gk/api-client';
+import { track } from '../lib/funnel';
 import { Stack, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -87,7 +88,10 @@ export default function Checkout() {
     if (match) setAddressId(match.id);
   }, [r.data, addressId, pincode]);
 
-  const done = (orderNo: string) => router.replace(`/orders/${orderNo}`);
+  const done = (orderNo: string) => {
+    track('paid');
+    router.replace(`/orders/${orderNo}`);
+  };
 
   /** Poll the session after the browser closes; the server places the order (webhook/callback). */
   const settle = async (id: string) => {
@@ -96,6 +100,7 @@ export default function Checkout() {
         api.GET('/checkout/{sessionId}', { params: { path: { sessionId: id } } }),
       );
       setSession(s);
+      track('checkout');
       if (s.orderNo) return done(s.orderNo);
       if (s.status === 'expired') return setError(t.checkout.expired);
       if (s.status === 'failed') return setError(t.checkout.failed);

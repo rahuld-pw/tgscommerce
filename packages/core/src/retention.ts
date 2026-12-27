@@ -21,6 +21,8 @@ export const RETENTION_DAYS = {
   pushTokens: 270,
   /** Search log (D-176): normalised words per day, no person; enough for a year-on-year view. */
   searchQueries: 400,
+  /** Shopping funnel (D-192): anonymous session steps per day; a year-on-year view. */
+  funnelEvents: 400,
   /** Short-lived rows: handoff codes, dev OTPs, rate-limit windows. */
   shortLived: 1,
 } as const;
@@ -59,6 +61,8 @@ const TARGETS = {
       select identifier from login_otps where expires_at < ${cut('shortLived')} limit ${BATCH})`,
   searchQueries: (cut: Cutoff) => sql`delete from search_queries where ctid in (
       select ctid from search_queries where day < (${cut('searchQueries')})::date limit ${BATCH})`,
+  funnelEvents: (cut: Cutoff) => sql`delete from funnel_events where ctid in (
+      select ctid from funnel_events where day < (${cut('funnelEvents')})::date limit ${BATCH})`,
   rateLimits: (cut: Cutoff) => sql`delete from rate_limits where ctid in (
       select ctid from rate_limits where window_start < ${cut('shortLived')} limit ${BATCH})`,
 } satisfies Record<string, (cut: Cutoff) => SQL>;

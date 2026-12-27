@@ -111,6 +111,7 @@ const CLASSES = {
     'campaigns',
     'coupon_scopes',
     'coupons',
+    'funnel_events',
     'invoice_sequences',
     'notification_templates',
     'payment_checks',

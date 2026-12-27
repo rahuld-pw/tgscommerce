@@ -4010,6 +4010,31 @@
         }
       }
     },
+    "/funnel": {
+      "post": {
+        "summary": "Shopping funnel beacon: visit, product, cart, checkout or paid (D-192). Always 204.",
+        "tags": ["catalog"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/FunnelEventInput" }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "No content" },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/season": {
       "get": {
         "summary": "Back-to-school countdown banner, or null when there is none (D-191)",
@@ -9839,6 +9864,22 @@
           "daysLeft": { "type": "integer" }
         },
         "required": ["name", "message", "path", "startsOn", "daysLeft"],
+        "additionalProperties": false
+      },
+      "FunnelEventInput": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{16,64}$"
+          },
+          "step": {
+            "type": "string",
+            "enum": ["visit", "product", "cart", "checkout", "paid"]
+          },
+          "app": { "type": "boolean" }
+        },
+        "required": ["sessionId", "step"],
         "additionalProperties": false
       }
     },

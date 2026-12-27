@@ -1,4 +1,5 @@
 import { formatInr } from '@gk/api-client';
+import { track } from '../../lib/funnel';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -98,6 +99,7 @@ export default function Kit() {
         }),
       );
       success();
+      track('cart');
       setMsg({ ok: true, text: t.mobile.product.added });
       void refreshCartQuantities();
     } catch (e) {
