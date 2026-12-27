@@ -1,7 +1,19 @@
 import Link from 'next/link';
 import type { Route } from 'next';
 import type { ComponentType, SVGProps } from 'react';
-import { listCategoryTree, listProducts, listSchools } from '@gk/core';
+import {
+  dealOfTheDay,
+  featuredReviews,
+  listCategoryTree,
+  listProducts,
+  listSchools,
+} from '@gk/core';
+import { activeGrades, gradeLabel } from '@gk/validators';
+import { DealOfDay } from '@/components/discover/deal-of-day';
+import { RecentlyViewed } from '@/components/catalog/recently-viewed';
+import { Stars } from '@/components/reviews/stars';
+import { classesReady } from '@/server/classes';
+import { format } from '@/lib/i18n';
 import { ProductCard } from '@/components/catalog/product-card';
 import {
   ArrowRightIcon,
@@ -100,10 +112,20 @@ function SectionHeading({
   );
 }
 
+const CLASS_LOOK = [
+  ['🧸', 'from-pink-100 to-rose-200'],
+  ['🖍️', 'from-amber-100 to-orange-200'],
+  ['🎨', 'from-lime-100 to-emerald-200'],
+  ['✏️', 'from-sky-100 to-indigo-200'],
+  ['📏', 'from-violet-100 to-fuchsia-200'],
+  ['📐', 'from-teal-100 to-cyan-200'],
+] as const;
+
 export default async function HomePage() {
+  await classesReady();
   const loc = await currentLocation();
   const pickupOnly = loc && (await shopMode()) === 'pickup' ? ('pickup' as const) : undefined;
-  const [categories, schools, kits, marketing, items] = await Promise.all([
+  const [categories, schools, kits, marketing, items, deal, reviews] = await Promise.all([
     listCategoryTree(db()),
     listSchools(db()),
     listProducts(
@@ -121,7 +143,10 @@ export default async function HomePage() {
       { type: 'standard', pageSize: 24, mode: pickupOnly },
       { pincode: loc?.pincode ?? null },
     ),
+    dealOfTheDay(db(), { pincode: loc?.pincode ?? null }),
+    featuredReviews(db(), 8),
   ]);
+  const grades = activeGrades();
   const byDeal = [...items.items].sort((a, b) => savedShare(b) - savedShare(a));
   const deals = byDeal.filter((p) => savedShare(p) >= 0.1).slice(0, 8);
   const dealIds = new Set(deals.map((p) => p.id));
@@ -297,8 +322,19 @@ export default async function HomePage() {
         </ul>
       </nav>
 
+      {deal && (
+        <DealOfDay
+          product={deal.product}
+          imageUrl={deal.product.imageKey ? s.publicUrl(deal.product.imageKey) : null}
+          endsAt={deal.endsAt}
+          now={new Date().toISOString()}
+        />
+      )}
+
+      <RecentlyViewed />
+
       {deals.length > 0 && (
-        <section aria-labelledby="deals">
+        <section data-reveal aria-labelledby="deals">
           <SectionHeading
             id="deals"
             title={pickupOnly ? t.home.pickupTitle : t.home.dealsTitle}
@@ -315,7 +351,68 @@ export default async function HomePage() {
         </section>
       )}
 
-      <section aria-labelledby="cats">
+      <section data-reveal aria-labelledby="classes" data-testid="shop-by-class">
+        <SectionHeading
+          id="classes"
+          title={t.discover.finder.tileClass}
+          intro={t.discover.finder.tileClassIntro}
+        />
+        <ul className="relative -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0 lg:grid-cols-8">
+          {grades.map((g, i) => {
+            const [emoji, tint] = CLASS_LOOK[i % CLASS_LOOK.length]!;
+            return (
+              <li key={g} className="w-24 shrink-0 snap-start sm:w-auto">
+                <Link
+                  href={`/search?grade=${g}` as Route}
+                  className={`group flex aspect-square flex-col items-center justify-center gap-1 rounded-2xl bg-gradient-to-br p-2 text-center ring-1 ring-black/5 transition duration-200 hover:-translate-y-1 hover:shadow-[var(--shadow-lift)] ${tint}`}
+                >
+                  <span
+                    aria-hidden
+                    className="text-3xl transition-transform duration-300 group-hover:scale-125 group-hover:-rotate-12"
+                  >
+                    {emoji}
+                  </span>
+                  <span className="text-xs leading-tight font-bold text-ink-900 sm:text-sm">
+                    {gradeLabel(g)}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <Link
+        href="/kit-finder"
+        data-reveal
+        className="group relative flex flex-col items-start gap-4 overflow-hidden rounded-[28px] bg-gradient-to-br from-accent-600 via-accent-700 to-accent-900 p-6 text-white shadow-[var(--shadow-lift)] transition hover:-translate-y-0.5 sm:flex-row sm:items-center sm:p-8"
+        data-testid="finder-banner"
+      >
+        <span
+          aria-hidden
+          className="absolute -right-10 -bottom-16 size-64 rounded-full bg-white/10 blur-2xl"
+        />
+        <span
+          aria-hidden
+          className="grid size-16 shrink-0 animate-[gk-float_4s_ease-in-out_infinite] place-items-center rounded-2xl bg-white/15 text-4xl"
+        >
+          🎒
+        </span>
+        <span className="relative flex-1 space-y-1">
+          <span className="block font-display text-xl font-extrabold sm:text-2xl">
+            {t.discover.finder.bannerTitle}
+          </span>
+          <span className="block max-w-2xl text-sm text-white/80">
+            {t.discover.finder.bannerBody}
+          </span>
+        </span>
+        <span className="relative inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-accent-700 transition group-hover:gap-2.5">
+          {t.discover.finder.cta}
+          <ArrowRightIcon className="size-4" />
+        </span>
+      </Link>
+
+      <section data-reveal aria-labelledby="cats">
         <SectionHeading id="cats" title={t.catalog.shopByCategory} intro={t.home.categoriesIntro} />
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           {categories.map((c) => {
@@ -346,7 +443,7 @@ export default async function HomePage() {
       </section>
 
       {kits.items.length > 0 && (
-        <section aria-labelledby="kits">
+        <section data-reveal aria-labelledby="kits">
           <SectionHeading
             id="kits"
             title={t.catalog.schoolKits}
@@ -363,7 +460,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div data-reveal className="grid gap-4 md:grid-cols-2">
         <Link
           href="/booklists"
           className="group relative overflow-hidden rounded-[28px] bg-gradient-to-br from-brand-500 via-brand-600 to-orange-700 p-6 text-white shadow-[var(--shadow-lift)] transition hover:-translate-y-0.5 sm:p-8"
@@ -417,7 +514,7 @@ export default async function HomePage() {
       </div>
 
       {essentials.length > 0 && (
-        <section aria-labelledby="essentials">
+        <section data-reveal aria-labelledby="essentials">
           <SectionHeading
             id="essentials"
             title={t.home.popularTitle}
@@ -434,7 +531,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      <section aria-labelledby="schools">
+      <section data-reveal aria-labelledby="schools">
         <SectionHeading
           id="schools"
           title={t.catalog.shopBySchool}
@@ -468,7 +565,52 @@ export default async function HomePage() {
         </ul>
       </section>
 
+      {reviews.length > 0 && (
+        <section data-reveal aria-labelledby="parent-reviews" data-testid="parent-reviews">
+          <SectionHeading
+            id="parent-reviews"
+            title={t.discover.reviews.title}
+            intro={t.discover.reviews.intro}
+          />
+          <ul className="relative -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3 [scrollbar-width:none] sm:mx-0 sm:px-0">
+            {reviews.map((r) => (
+              <li key={r.id} className="w-[85%] shrink-0 snap-start sm:w-[22rem]">
+                <figure className="flex h-full flex-col gap-3 rounded-3xl bg-white p-5 shadow-[var(--shadow-card)] ring-1 ring-ink-300/50">
+                  <Stars value={r.rating} />
+                  {r.title && <p className="font-bold text-ink-900">{r.title}</p>}
+                  <blockquote className="line-clamp-4 flex-1 text-sm text-ink-700">
+                    “{r.body}”
+                  </blockquote>
+                  <figcaption className="flex items-center gap-3 border-t border-ink-300/40 pt-3">
+                    <span
+                      aria-hidden
+                      className="grid size-9 place-items-center rounded-full bg-gradient-to-br from-brand-400 to-accent-500 text-sm font-bold text-white"
+                    >
+                      {r.authorName.slice(0, 1).toUpperCase()}
+                    </span>
+                    <span className="min-w-0 text-sm">
+                      <span className="block font-semibold text-ink-900">{r.authorName}</span>
+                      <Link
+                        href={
+                          (r.productType === 'kit'
+                            ? `/kits/${r.productSlug}`
+                            : `/p/${r.productSlug}`) as Route
+                        }
+                        className="block truncate text-xs text-brand-700 hover:underline"
+                      >
+                        {format(t.discover.reviews.on, { product: r.productName })}
+                      </Link>
+                    </span>
+                  </figcaption>
+                </figure>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section
+        data-reveal
         aria-labelledby="how"
         className="rounded-[28px] bg-ink-900 px-6 py-10 text-white sm:px-10"
       >

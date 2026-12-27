@@ -213,6 +213,15 @@ const paths: Record<string, Record<string, Op>> = {
       response: v.productListResponseSchema,
     },
   },
+  '/search/suggest': {
+    get: {
+      summary:
+        'Instant search: matching products, categories, schools and popular searches (D-187)',
+      tags: ['catalog'],
+      query: v.searchSuggestQuerySchema,
+      response: v.searchSuggestionsSchema,
+    },
+  },
   '/products/{slug}': {
     get: {
       summary: 'Product detail with fulfilment options',
@@ -865,6 +874,60 @@ const paths: Record<string, Record<string, Op>> = {
       auth: true,
       body: v.wishlistShareInputSchema,
       response: v.wishlistShareSchema,
+    },
+  },
+  '/kit-finder': {
+    get: {
+      summary: "Kit finder: a school's classes, and with grade its lists and kits (D-187)",
+      tags: ['catalog'],
+      query: v.finderQuerySchema,
+      response: v.kitFinderSchema,
+    },
+  },
+  '/deals/today': {
+    get: {
+      summary: 'Deal of the day, with when it ends (D-187)',
+      tags: ['catalog'],
+      query: v.homeQuerySchema,
+      response: z.object({ deal: v.dealOfDaySchema.nullable() }),
+    },
+  },
+  '/me/prizes': {
+    get: {
+      summary: 'Prize coupons I won (D-187)',
+      tags: ['account'],
+      auth: true,
+      response: z.object({ prizes: z.array(v.prizeViewSchema.extend({ used: z.boolean() })) }),
+    },
+  },
+  '/prizes/spin': {
+    get: {
+      summary: 'Spin-the-wheel status (D-187)',
+      tags: ['account'],
+      auth: true,
+      response: v.spinStatusSchema,
+    },
+    post: {
+      summary: 'Spin once; the server picks the prize',
+      tags: ['account'],
+      auth: true,
+      response: v.spinResultSchema,
+    },
+  },
+  '/orders/{orderNo}/scratch': {
+    get: {
+      summary: "Scratch card on a customer's first order (D-187)",
+      tags: ['orders'],
+      auth: true,
+      path: ['orderNo'],
+      response: v.scratchStatusSchema,
+    },
+    post: {
+      summary: 'Scratch the card; the server picks the prize',
+      tags: ['orders'],
+      auth: true,
+      path: ['orderNo'],
+      response: z.object({ prize: v.prizeViewSchema }),
     },
   },
   '/me/stock-alerts': {

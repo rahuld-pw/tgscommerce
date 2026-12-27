@@ -9,7 +9,8 @@ import { cartOwner } from '@/server/cart';
 import { menuCategories } from '@/server/categories';
 import { db } from '@/server/db';
 import { CartDrawer } from './cart/cart-drawer';
-import { SchoolIcon, SearchIcon, UserIcon } from './icons';
+import { SchoolIcon, UserIcon } from './icons';
+import { SearchBox } from './nav/search-box';
 import { LocationChip } from './location-chip';
 import { CategoryBar } from './nav/category-bar';
 import { MobileMenu, type MenuLink } from './nav/mobile-menu';
@@ -72,32 +73,9 @@ export async function SiteHeader() {
         <div className="order-4 w-full md:order-none md:w-auto">
           <LocationChip />
         </div>
-        <form
-          action="/search"
-          method="get"
-          role="search"
-          className="order-3 w-full md:order-none md:w-auto md:flex-1"
-        >
-          <label htmlFor="site-search" className="sr-only">
-            {t.catalog.search}
-          </label>
-          <div className="relative">
-            <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-500" />
-            <input
-              id="site-search"
-              name="q"
-              type="search"
-              placeholder={t.catalog.searchPlaceholder}
-              className="h-11 w-full rounded-full border border-ink-300 bg-ink-100/60 pr-24 pl-10 text-sm transition-colors placeholder:text-ink-500 hover:border-ink-500/50 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-100 focus:outline-none"
-            />
-            <button
-              type="submit"
-              className="absolute top-1 right-1 h-9 rounded-full bg-brand-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-700"
-            >
-              {t.catalog.search}
-            </button>
-          </div>
-        </form>
+        <div className="order-3 w-full md:order-none md:w-auto md:flex-1">
+          <SearchBox />
+        </div>
         <nav aria-label="Main" className="ml-auto flex items-center justify-end gap-1">
           <Link href="/schools" className={wideLink}>
             <SchoolIcon className="size-4" />

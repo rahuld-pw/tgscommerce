@@ -144,6 +144,7 @@ export function CartDrawer({ initialCount }: { initialCount: number }) {
         aria-expanded={open}
         className="relative inline-flex h-9 items-center gap-1.5 rounded-full bg-ink-900 px-3.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700"
         data-testid="cart-link"
+        data-cart-target
       >
         <CartIcon className="size-4" />
         <span className="sr-only sm:not-sr-only">{t.nav.cart}</span>

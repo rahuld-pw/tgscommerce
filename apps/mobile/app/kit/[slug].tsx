@@ -24,6 +24,8 @@ import { useLocation } from '../../lib/location';
 import { useLoad } from '../../lib/use-load';
 import { refreshCartQuantities } from '../../lib/cart-quantities';
 
+import { rememberViewed } from '../../lib/recent';
+import { RecentlyViewed } from '../../components/recently-viewed';
 export default function Kit() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { pincode, mode } = useLocation();
@@ -40,6 +42,9 @@ export default function Kit() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const kit = r.data?.kit;
+  useEffect(() => {
+    if (kit) void rememberViewed({ slug: kit.slug, name: kit.name, kit: true });
+  }, [kit]);
 
   // Server prices the selection (never computed here).
   useEffect(() => {
@@ -191,6 +196,7 @@ export default function Kit() {
         <Button title={t.cart.viewCart} variant="secondary" onPress={() => router.push('/cart')} />
       ) : null}
       <Recommendations slug={slug} pincode={pincode} categoryName={kit.category.name} />
+      <RecentlyViewed exclude={kit.slug} />
     </Screen>
   );
 }

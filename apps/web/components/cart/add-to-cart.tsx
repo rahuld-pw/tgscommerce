@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import type { ItemAvailability } from '@gk/core';
 import { Button } from '@gk/ui';
 import { addToCartAction } from '@/app/actions/cart';
 import { format, t } from '@/lib/i18n';
+import { flyToCart } from '@/lib/fx';
 import { openCartDrawer } from './cart-drawer';
 
 type Props = {
@@ -35,6 +36,7 @@ export function AddToCart({
   preferPickup,
 }: Props) {
   const [state, action, pending] = useActionState(addToCartAction, null);
+  const formRef = useRef<HTMLFormElement>(null);
   const pickups = availability?.pickupLocations ?? [];
   const canDeliver = !pincode || (availability?.deliveryOptions.length ?? 0) > 0;
   const [choice, setChoice] = useState<string>(
@@ -44,11 +46,14 @@ export function AddToCart({
   const max = Math.max(1, Math.min(99, availability?.maxQuantity || 99));
   // Slide the cart in after each successful add (state.at changes every time).
   useEffect(() => {
-    if (state?.ok) openCartDrawer();
+    if (!state?.ok) return;
+    flyToCart(formRef.current);
+    const id = window.setTimeout(openCartDrawer, 650);
+    return () => window.clearTimeout(id);
   }, [state]);
 
   return (
-    <form action={action} className="space-y-3" data-testid="add-to-cart">
+    <form ref={formRef} action={action} className="space-y-3" data-testid="add-to-cart">
       <input type="hidden" name="skuId" value={skuId ?? ''} />
       <input type="hidden" name="deselected" value={deselected.join(',')} />
       {seenPricePaise ? <input type="hidden" name="seenPricePaise" value={seenPricePaise} /> : null}

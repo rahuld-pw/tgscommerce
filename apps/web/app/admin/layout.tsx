@@ -63,6 +63,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       label: g.marketing,
       links: [
         { href: '/admin/marketing', label: t.marketing.title, icon: 'megaphone' },
+        { href: '/admin/deals', label: t.discover.admin.title, icon: 'spark' },
         { href: '/admin/content', label: t.content.title, icon: 'list' },
         { href: '/admin/refills', label: t.growth.nav.refills, icon: 'bell' },
       ],

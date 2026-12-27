@@ -1,4 +1,7 @@
 import type { Metadata, Viewport } from 'next';
+import { RevealOnScroll } from '@/components/fx/reveal';
+import { CompareTray } from '@/components/catalog/shelf';
+import { SpinHost } from '@/components/discover/spin-host';
 import { Noto_Sans, Plus_Jakarta_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { PwaRegister } from '@/components/pwa/pwa-register';
@@ -101,7 +104,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <SiteFooter />
         <ShopTabs />
         <PopupHost />
+        <CompareTray />
+        <SpinHost />
         <ActivityTracker />
+        <RevealOnScroll />
         <PwaRegister enabled={process.env.NODE_ENV === 'production'} />
       </body>
     </html>

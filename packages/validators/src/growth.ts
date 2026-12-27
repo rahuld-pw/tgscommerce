@@ -372,3 +372,132 @@ export const helpOpenSchema = z
 export const helpReplySchema = z
   .object({ message: z.string().trim().min(1).max(2000) })
   .meta({ id: 'HelpReply' });
+
+// ---------------------------------------------------------------- deals and prizes (D-187)
+
+export const prizeSchema = z.object({
+  label: z.string().trim().min(1).max(40),
+  kind: z.enum(['flat', 'percent', 'none']),
+  /** Paise for flat, basis points for percent, 0 for none. */
+  value: z.number().int().min(0).max(10_000_000),
+  weight: z.number().int().min(1).max(1000),
+});
+export type Prize = z.infer<typeof prizeSchema>;
+
+export const funSettingsSchema = z
+  .object({
+    dealProductId: uuidSchema.nullable(),
+    scratchEnabled: z.boolean(),
+    spinEnabled: z.boolean(),
+    prizes: z.array(prizeSchema).min(2).max(8),
+    minOrderPaise: z.number().int().min(0).max(10_000_000),
+    validDays: z.number().int().min(1).max(365),
+    percentCapPaise: z.number().int().min(100).max(10_000_000),
+  })
+  .refine((s) => s.prizes.every((p) => p.kind !== 'percent' || (p.value > 0 && p.value <= 5000)), {
+    message: 'percent prizes are 0.01%–50%',
+  })
+  .refine((s) => s.prizes.every((p) => p.kind !== 'flat' || p.value > 0), {
+    message: 'flat prizes need an amount',
+  });
+export type FunSettings = z.infer<typeof funSettingsSchema>;
+
+export const DEFAULT_FUN_SETTINGS: FunSettings = {
+  dealProductId: null,
+  scratchEnabled: false,
+  spinEnabled: false,
+  prizes: [
+    { label: '₹25 off', kind: 'flat', value: 2500, weight: 40 },
+    { label: '₹50 off', kind: 'flat', value: 5000, weight: 25 },
+    { label: '5% off', kind: 'percent', value: 500, weight: 20 },
+    { label: '₹100 off', kind: 'flat', value: 10000, weight: 5 },
+    { label: 'Try again', kind: 'none', value: 0, weight: 10 },
+  ],
+  minOrderPaise: 49900,
+  validDays: 30,
+  percentCapPaise: 20000,
+};
+
+/** "₹50 off | flat | 50 | 30" lines (admin form) → prizes; null when a line is malformed. */
+export function parsePrizeLines(text: string): Prize[] | null {
+  const out: Prize[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    const [label, kind, amount, weight] = line.split('|').map((x) => x.trim());
+    const k = kind?.toLowerCase();
+    if (!label || (k !== 'flat' && k !== 'percent' && k !== 'none')) return null;
+    const n = Number(amount ?? '0');
+    const w = Number(weight ?? '1');
+    if (!Number.isFinite(n) || n < 0 || !Number.isInteger(w) || w < 1) return null;
+    const value = k === 'flat' ? Math.round(n * 100) : k === 'percent' ? Math.round(n * 100) : 0;
+    const p = prizeSchema.safeParse({ label, kind: k, value, weight: w });
+    if (!p.success) return null;
+    out.push(p.data);
+  }
+  return out;
+}
+export const prizeLines = (prizes: readonly Prize[]) =>
+  prizes
+    .map((p) => `${p.label} | ${p.kind} | ${p.kind === 'none' ? 0 : p.value / 100} | ${p.weight}`)
+    .join('\n');
+
+export const prizeViewSchema = z
+  .object({
+    label: z.string(),
+    kind: z.enum(['flat', 'percent', 'none']),
+    value: z.number().int(),
+    code: z.string().nullable(),
+    endsAt: z.string().nullable(),
+    minOrderPaise: z.number().int(),
+  })
+  .meta({ id: 'PrizeView' });
+
+export const spinStatusSchema = z
+  .object({
+    enabled: z.boolean(),
+    segments: z.array(z.string()),
+    played: prizeViewSchema.nullable(),
+  })
+  .meta({ id: 'SpinStatus' });
+
+export const spinResultSchema = z
+  .object({ index: z.number().int(), prize: prizeViewSchema })
+  .meta({ id: 'SpinResult' });
+
+export const scratchStatusSchema = z
+  .object({ eligible: z.boolean(), prize: prizeViewSchema.nullable() })
+  .meta({ id: 'ScratchStatus' });
+
+export const dealOfDaySchema = z
+  .object({
+    product: productCardSchema.extend({ imageUrl: z.string().nullable() }),
+    endsAt: z.string(),
+  })
+  .meta({ id: 'DealOfDay' });
+
+export const kitFinderSchema = z
+  .object({
+    school: z.object({ name: z.string(), slug: z.string(), city: z.string() }),
+    classes: z.array(
+      z.object({ grade: z.number().int(), lists: z.number().int(), kits: z.number().int() }),
+    ),
+    /** Set when `grade` was asked for. */
+    grade: z.number().int().nullable(),
+    lists: z.array(
+      z.object({
+        id: z.string(),
+        title: z.string(),
+        academicYear: z.string(),
+        itemCount: z.number().int(),
+      }),
+    ),
+    kits: z.array(productCardSchema.extend({ imageUrl: z.string().nullable() })),
+  })
+  .meta({ id: 'KitFinder' });
+
+export const finderQuerySchema = z.object({
+  school: z.string().trim().min(1).max(120),
+  grade: z.coerce.number().int().min(-5).max(20).optional(),
+  pincode: pincodeSchema.optional(),
+});

@@ -335,6 +335,12 @@ export type RadiusInput = z.input<typeof radiusInputSchema>;
 // ------------------------------------------------------------------ public queries
 
 const intParam = z.coerce.number().int();
+/** Instant search (D-187). */
+export const searchSuggestQuerySchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  pincode: pincodeSchema.optional(),
+});
+
 export const productListQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
   category: slugSchema.optional(),

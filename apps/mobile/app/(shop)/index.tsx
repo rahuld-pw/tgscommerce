@@ -2,10 +2,14 @@ import { colors } from '@gk/ui-tokens';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { DealCard } from '../../components/deal-card';
 import { HeroSlider } from '../../components/hero-slider';
+import { RecentlyViewed } from '../../components/recently-viewed';
+import { SearchSuggest } from '../../components/search-suggest';
 import { LocationChip, PickupBanner } from '../../components/location-chip';
 import { ProductCard } from '../../components/product-card';
 import {
+  ActionTile,
   Empty,
   ErrorBox,
   GridSkeleton,
@@ -69,8 +73,9 @@ export default function Home() {
   const { user } = useSession();
   const pickup = !!pincode && mode === 'pickup';
   const [q, setQ] = useState('');
+  const [typing, setTyping] = useState(false);
   const home = useLoad(async () => {
-    const [cats, schools, products, marketing] = await Promise.all([
+    const [cats, schools, products, marketing, deal] = await Promise.all([
       call(api.GET('/categories')),
       call(api.GET('/schools')),
       call(
@@ -90,6 +95,10 @@ export default function Home() {
         slides: [],
         promoted: [],
       })),
+      // Older servers have no deal endpoint.
+      call(api.GET('/deals/today', { params: { query: pincode ? { pincode } : {} } })).catch(
+        () => ({ deal: null }),
+      ),
     ]);
     return {
       cats: cats.categories,
@@ -97,6 +106,7 @@ export default function Home() {
       products: products.items,
       slides: marketing.slides,
       promoted: marketing.promoted,
+      deal: deal.deal,
     };
   }, [pincode, pickup]);
   const search = () => {
@@ -127,9 +137,12 @@ export default function Home() {
           onChangeText={setQ}
           returnKeyType="search"
           onSubmitEditing={search}
+          onFocus={() => setTyping(true)}
+          onBlur={() => setTimeout(() => setTyping(false), 200)}
           className="min-h-12 flex-1 text-base text-ink-900"
         />
       </View>
+      {typing ? <SearchSuggest q={q} onPick={() => setTyping(false)} /> : null}
 
       <LocationChip />
       <PickupBanner />
@@ -146,6 +159,19 @@ export default function Home() {
       {home.data ? (
         <>
           <HeroSlider slides={home.data.slides} />
+
+          {home.data.deal ? <DealCard deal={home.data.deal} /> : null}
+
+          <ActionTile
+            testID="kit-finder-tile"
+            icon="bag-check"
+            title={t.discover.finder.cta}
+            subtitle={t.discover.finder.intro}
+            tone={TILE_TONES[2]}
+            onPress={() => router.push('/kit-finder')}
+          />
+
+          <RecentlyViewed />
 
           <View className="flex-row justify-between pt-1">
             <QuickLink

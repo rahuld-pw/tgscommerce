@@ -646,6 +646,44 @@
         }
       }
     },
+    "/search/suggest": {
+      "get": {
+        "summary": "Instant search: matching products, categories, schools and popular searches (D-187)",
+        "tags": ["catalog"],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 100 }
+          },
+          {
+            "name": "pincode",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^[1-9]\\d{5}$" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SearchSuggestions" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/products/{slug}": {
       "get": {
         "summary": "Product detail with fulfilment options",
@@ -3972,6 +4010,270 @@
         }
       }
     },
+    "/kit-finder": {
+      "get": {
+        "summary": "Kit finder: a school's classes, and with grade its lists and kits (D-187)",
+        "tags": ["catalog"],
+        "parameters": [
+          {
+            "name": "school",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 120 }
+          },
+          {
+            "name": "grade",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": -5, "maximum": 20 }
+          },
+          {
+            "name": "pincode",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^[1-9]\\d{5}$" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/KitFinder" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/deals/today": {
+      "get": {
+        "summary": "Deal of the day, with when it ends (D-187)",
+        "tags": ["catalog"],
+        "parameters": [
+          {
+            "name": "pincode",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "pattern": "^[1-9]\\d{5}$" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deal": {
+                      "nullable": true,
+                      "allOf": [{ "$ref": "#/components/schemas/DealOfDay" }]
+                    }
+                  },
+                  "required": ["deal"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/prizes": {
+      "get": {
+        "summary": "Prize coupons I won (D-187)",
+        "tags": ["account"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "prizes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "label": { "type": "string" },
+                          "kind": {
+                            "type": "string",
+                            "enum": ["flat", "percent", "none"]
+                          },
+                          "value": { "type": "integer" },
+                          "code": { "nullable": true, "type": "string" },
+                          "endsAt": { "nullable": true, "type": "string" },
+                          "minOrderPaise": { "type": "integer" },
+                          "used": { "type": "boolean" }
+                        },
+                        "required": [
+                          "label",
+                          "kind",
+                          "value",
+                          "code",
+                          "endsAt",
+                          "minOrderPaise",
+                          "used"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["prizes"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/prizes/spin": {
+      "get": {
+        "summary": "Spin-the-wheel status (D-187)",
+        "tags": ["account"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SpinStatus" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Spin once; the server picks the prize",
+        "tags": ["account"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SpinResult" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{orderNo}/scratch": {
+      "get": {
+        "summary": "Scratch card on a customer's first order (D-187)",
+        "tags": ["orders"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "orderNo",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ScratchStatus" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Scratch the card; the server picks the prize",
+        "tags": ["orders"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "orderNo",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "prize": { "$ref": "#/components/schemas/PrizeView" }
+                  },
+                  "required": ["prize"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me/stock-alerts": {
       "get": {
         "summary": "Items I am waiting for, and recent alerts (D-168)",
@@ -6169,6 +6471,87 @@
           }
         },
         "required": ["levels"],
+        "additionalProperties": false
+      },
+      "SearchSuggestions": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string" },
+          "products": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "slug": { "type": "string" },
+                "name": { "type": "string" },
+                "type": { "type": "string", "enum": ["standard", "kit"] },
+                "categoryName": { "type": "string" },
+                "imageKey": { "nullable": true, "type": "string" },
+                "pricePaise": { "type": "integer" },
+                "mrpPaise": { "type": "integer" },
+                "variantCount": { "type": "integer" },
+                "quickAddSkuId": { "nullable": true, "type": "string" },
+                "ownBrand": { "type": "boolean" },
+                "badge": {
+                  "nullable": true,
+                  "allOf": [
+                    { "$ref": "#/components/schemas/AvailabilityBadge" }
+                  ]
+                },
+                "offer": {
+                  "nullable": true,
+                  "allOf": [{ "$ref": "#/components/schemas/OfferBadge" }]
+                },
+                "imageUrl": { "nullable": true, "type": "string" }
+              },
+              "required": [
+                "id",
+                "slug",
+                "name",
+                "type",
+                "categoryName",
+                "imageKey",
+                "pricePaise",
+                "mrpPaise",
+                "variantCount",
+                "quickAddSkuId",
+                "ownBrand",
+                "badge",
+                "offer",
+                "imageUrl"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string" },
+                "slug": { "type": "string" }
+              },
+              "required": ["name", "slug"],
+              "additionalProperties": false
+            }
+          },
+          "schools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string" },
+                "slug": { "type": "string" },
+                "city": { "type": "string" }
+              },
+              "required": ["name", "slug", "city"],
+              "additionalProperties": false
+            }
+          },
+          "popular": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["query", "products", "categories", "schools", "popular"],
         "additionalProperties": false
       },
       "NearbyPickupStore": {
@@ -8651,6 +9034,202 @@
           "message": { "type": "string", "minLength": 1, "maxLength": 2000 }
         },
         "required": ["message"],
+        "additionalProperties": false
+      },
+      "PrizeView": {
+        "type": "object",
+        "properties": {
+          "label": { "type": "string" },
+          "kind": { "type": "string", "enum": ["flat", "percent", "none"] },
+          "value": { "type": "integer" },
+          "code": { "nullable": true, "type": "string" },
+          "endsAt": { "nullable": true, "type": "string" },
+          "minOrderPaise": { "type": "integer" }
+        },
+        "required": [
+          "label",
+          "kind",
+          "value",
+          "code",
+          "endsAt",
+          "minOrderPaise"
+        ],
+        "additionalProperties": false
+      },
+      "SpinStatus": {
+        "type": "object",
+        "properties": {
+          "enabled": { "type": "boolean" },
+          "segments": { "type": "array", "items": { "type": "string" } },
+          "played": {
+            "nullable": true,
+            "allOf": [{ "$ref": "#/components/schemas/PrizeView" }]
+          }
+        },
+        "required": ["enabled", "segments", "played"],
+        "additionalProperties": false
+      },
+      "SpinResult": {
+        "type": "object",
+        "properties": {
+          "index": { "type": "integer" },
+          "prize": { "$ref": "#/components/schemas/PrizeView" }
+        },
+        "required": ["index", "prize"],
+        "additionalProperties": false
+      },
+      "ScratchStatus": {
+        "type": "object",
+        "properties": {
+          "eligible": { "type": "boolean" },
+          "prize": {
+            "nullable": true,
+            "allOf": [{ "$ref": "#/components/schemas/PrizeView" }]
+          }
+        },
+        "required": ["eligible", "prize"],
+        "additionalProperties": false
+      },
+      "DealOfDay": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "slug": { "type": "string" },
+              "name": { "type": "string" },
+              "type": { "type": "string", "enum": ["standard", "kit"] },
+              "categoryName": { "type": "string" },
+              "imageKey": { "nullable": true, "type": "string" },
+              "pricePaise": { "type": "integer" },
+              "mrpPaise": { "type": "integer" },
+              "variantCount": { "type": "integer" },
+              "quickAddSkuId": { "nullable": true, "type": "string" },
+              "ownBrand": { "type": "boolean" },
+              "badge": {
+                "nullable": true,
+                "allOf": [{ "$ref": "#/components/schemas/AvailabilityBadge" }]
+              },
+              "offer": {
+                "nullable": true,
+                "allOf": [{ "$ref": "#/components/schemas/OfferBadge" }]
+              },
+              "imageUrl": { "nullable": true, "type": "string" }
+            },
+            "required": [
+              "id",
+              "slug",
+              "name",
+              "type",
+              "categoryName",
+              "imageKey",
+              "pricePaise",
+              "mrpPaise",
+              "variantCount",
+              "quickAddSkuId",
+              "ownBrand",
+              "badge",
+              "offer",
+              "imageUrl"
+            ],
+            "additionalProperties": false
+          },
+          "endsAt": { "type": "string" }
+        },
+        "required": ["product", "endsAt"],
+        "additionalProperties": false
+      },
+      "KitFinder": {
+        "type": "object",
+        "properties": {
+          "school": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "slug": { "type": "string" },
+              "city": { "type": "string" }
+            },
+            "required": ["name", "slug", "city"],
+            "additionalProperties": false
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "grade": { "type": "integer" },
+                "lists": { "type": "integer" },
+                "kits": { "type": "integer" }
+              },
+              "required": ["grade", "lists", "kits"],
+              "additionalProperties": false
+            }
+          },
+          "grade": { "nullable": true, "type": "integer" },
+          "lists": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "title": { "type": "string" },
+                "academicYear": { "type": "string" },
+                "itemCount": { "type": "integer" }
+              },
+              "required": ["id", "title", "academicYear", "itemCount"],
+              "additionalProperties": false
+            }
+          },
+          "kits": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "slug": { "type": "string" },
+                "name": { "type": "string" },
+                "type": { "type": "string", "enum": ["standard", "kit"] },
+                "categoryName": { "type": "string" },
+                "imageKey": { "nullable": true, "type": "string" },
+                "pricePaise": { "type": "integer" },
+                "mrpPaise": { "type": "integer" },
+                "variantCount": { "type": "integer" },
+                "quickAddSkuId": { "nullable": true, "type": "string" },
+                "ownBrand": { "type": "boolean" },
+                "badge": {
+                  "nullable": true,
+                  "allOf": [
+                    { "$ref": "#/components/schemas/AvailabilityBadge" }
+                  ]
+                },
+                "offer": {
+                  "nullable": true,
+                  "allOf": [{ "$ref": "#/components/schemas/OfferBadge" }]
+                },
+                "imageUrl": { "nullable": true, "type": "string" }
+              },
+              "required": [
+                "id",
+                "slug",
+                "name",
+                "type",
+                "categoryName",
+                "imageKey",
+                "pricePaise",
+                "mrpPaise",
+                "variantCount",
+                "quickAddSkuId",
+                "ownBrand",
+                "badge",
+                "offer",
+                "imageUrl"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["school", "classes", "grade", "lists", "kits"],
         "additionalProperties": false
       },
       "WishlistGroup": {

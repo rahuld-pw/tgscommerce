@@ -34,6 +34,8 @@ import { factRows } from '../../lib/facts';
 import { useLocation } from '../../lib/location';
 import { useLoad } from '../../lib/use-load';
 import { refreshCartQuantities } from '../../lib/cart-quantities';
+import { rememberViewed } from '../../lib/recent';
+import { RecentlyViewed } from '../../components/recently-viewed';
 
 export default function Product() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -54,6 +56,9 @@ export default function Product() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const product = r.data?.product;
+  useEffect(() => {
+    if (product) void rememberViewed({ slug: product.slug, name: product.name, kit: false });
+  }, [product]);
   const sku = useMemo(() => {
     if (!product) return null;
     return (
@@ -214,6 +219,7 @@ export default function Product() {
       </Card>
       <Reviews slug={slug} />
       <Recommendations slug={slug} pincode={pincode} categoryName={product.category.name} />
+      <RecentlyViewed exclude={product.slug} />
     </Screen>
   );
 }

@@ -285,3 +285,29 @@ export const preorderPacks = pgTable(
     ),
   ],
 );
+
+/**
+ * Scratch cards and spin-the-wheel (D-187): one play per customer per kind. The server picks
+ * the prize and makes a personal one-use coupon for it; the shopper's device never decides.
+ */
+export const prizeDraws = pgTable(
+  'prize_draws',
+  {
+    id: id(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    /** The first order that earned a scratch card. */
+    orderId: uuid('order_id').references(() => orders.id, { onDelete: 'set null' }),
+    /** What was won: label, flat or percent or none, value (paise or basis points). */
+    prize: jsonb('prize').notNull(),
+    couponId: uuid('coupon_id').references(() => coupons.id, { onDelete: 'set null' }),
+    ...timestamps(),
+  },
+  (t) => [
+    uniqueIndex('prize_draws_user_kind_uq').on(t.userId, t.kind),
+    index('prize_draws_created_idx').on(t.createdAt),
+    check('prize_draws_kind', sql`${t.kind} in ('scratch', 'spin')`),
+  ],
+);

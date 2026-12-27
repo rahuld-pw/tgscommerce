@@ -1,13 +1,19 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Link from 'next/link';
-import { ReturnIcon, ShieldIcon, StoreIcon, TruckIcon } from '@/components/icons';
+import { FlameIcon, ReturnIcon, ShieldIcon, StoreIcon, TruckIcon } from '@/components/icons';
+import { ProductGallery } from '@/components/catalog/product-gallery';
+import { StickyBuyBar } from '@/components/catalog/sticky-buy-bar';
+import { CompareButton, TrackView } from '@/components/catalog/shelf';
+import { RecentlyViewed } from '@/components/catalog/recently-viewed';
 import type { Route } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import {
   DomainError,
   getProductDetail,
   listChildren,
+  recentOrderCount,
+  SOCIAL_PROOF_MIN,
   type ProductDetail,
   resolveAvailability,
   sizeSuggestions,
@@ -19,11 +25,10 @@ import { RatingLine } from '@/components/reviews/stars';
 import { WishlistButton } from '@/components/wishlist/wishlist-button';
 import { currentUser } from '@/server/auth';
 import { VariantPicker } from '@/components/catalog/variant-picker';
-import { t } from '@/lib/i18n';
+import { format, t } from '@/lib/i18n';
 import { db } from '@/server/db';
 import { currentLocation, shopMode } from '@/server/location';
 import { storage } from '@/server/services';
-import { ProductImage } from '@/components/catalog/product-image';
 import { placeholderEmoji } from '@/components/catalog/product-card';
 import { ProductRecommendations } from '@/components/catalog/recommendations';
 import { ProductFacts } from '@/components/catalog/product-facts';
@@ -97,6 +102,12 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
     : [[], [], []];
   const bySku = Object.fromEntries((availability?.items ?? []).map((i) => [i.skuId, i]));
   const s = storage();
+  const emoji = placeholderEmoji({
+    type: 'standard',
+    name: product.name,
+    categoryName: product.category.name,
+  });
+  const recentOrders = await recentOrderCount(db(), product.id);
   const available = availability
     ? availability.items.some((i) => i.pickupLocations.length > 0 || i.deliveryOptions.length > 0)
     : null;
@@ -133,42 +144,14 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
           {product.category.name}
         </Link>
       </nav>
-      <div className="grid gap-8 md:grid-cols-2">
-        <div className="space-y-2">
-          <div className="group relative flex aspect-square items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-accent-50 via-white to-brand-100 shadow-[var(--shadow-card)] ring-1 ring-ink-300/60">
-            {product.images[0] ? (
-              <ProductImage
-                src={s.publicUrl(product.images[0].key)}
-                alt={product.images[0].alt || product.name}
-                sizes="(min-width: 768px) 50vw, 100vw"
-                priority
-              />
-            ) : (
-              <span
-                aria-hidden
-                className="text-9xl drop-shadow-lg transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-6"
-              >
-                {placeholderEmoji({
-                  type: 'standard',
-                  name: product.name,
-                  categoryName: product.category.name,
-                })}
-              </span>
-            )}
-          </div>
-          {product.images.length > 1 && (
-            <ul className="flex gap-2">
-              {product.images.slice(1, 5).map((img) => (
-                <li
-                  key={img.key}
-                  className="relative h-16 w-16 overflow-hidden rounded-xl bg-ink-100 ring-1 ring-ink-300/60"
-                >
-                  <ProductImage src={s.publicUrl(img.key)} alt={img.alt} sizes="64px" />
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+      <TrackView id={product.id} slug={product.slug} name={product.name} />
+      <div className="grid gap-8 md:grid-cols-2" data-fly-source>
+        <ProductGallery
+          productId={product.id}
+          images={product.images.map((img) => ({ src: s.publicUrl(img.key), alt: img.alt }))}
+          emoji={emoji}
+          name={product.name}
+        />
         <div className="h-fit space-y-4 rounded-3xl bg-white p-5 shadow-[var(--shadow-card)] ring-1 ring-ink-300/50 sm:p-6 md:sticky md:top-36">
           <Link
             href={`/c/${product.category.slug}` as Route}
@@ -179,15 +162,27 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
           <h1 className="font-display text-2xl leading-tight font-extrabold text-ink-900 sm:text-3xl">
             {product.name}
           </h1>
+          {recentOrders >= SOCIAL_PROOF_MIN && (
+            <p
+              className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1 text-sm font-semibold text-rose-700 ring-1 ring-rose-100"
+              data-testid="social-proof"
+            >
+              <FlameIcon className="size-4" />
+              {format(t.discover.proof.week, { n: recentOrders })}
+            </p>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <RatingLine rating={product.rating} />
-            <WishlistButton
-              productId={product.id}
-              slug={product.slug}
-              signedIn={!!user}
-              savedFor={savedFor}
-              childOptions={kids.map((k) => ({ id: k.id, name: k.name }))}
-            />
+            <div className="flex items-center gap-2">
+              <CompareButton id={product.id} slug={product.slug} name={product.name} />
+              <WishlistButton
+                productId={product.id}
+                slug={product.slug}
+                signedIn={!!user}
+                savedFor={savedFor}
+                childOptions={kids.map((k) => ({ id: k.id, name: k.name }))}
+              />
+            </div>
           </div>
           {product.schools.length > 0 && (
             <p className="text-sm text-ink-500">
@@ -258,6 +253,13 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
           page={typeof sp.rpage === 'string' ? Math.max(1, Number(sp.rpage) || 1) : undefined}
         />
       </Suspense>
+      <StickyBuyBar
+        name={product.name}
+        emoji={emoji}
+        imageUrl={product.images[0] ? s.publicUrl(product.images[0].key) : null}
+        pricePaise={Math.min(...product.skus.map((x) => x.offer?.pricePaise ?? x.pricePaise))}
+        mrpPaise={Math.max(...product.skus.map((x) => x.mrpPaise))}
+      />
       <Suspense fallback={null}>
         <ProductRecommendations
           productId={product.id}
@@ -265,6 +267,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
           pincode={loc?.pincode ?? null}
         />
       </Suspense>
+      <RecentlyViewed exclude={product.id} />
     </div>
   );
 }

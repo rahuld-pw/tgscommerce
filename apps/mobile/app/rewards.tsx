@@ -16,6 +16,7 @@ import {
   Screen,
   GradientPanel,
 } from '../components/ui';
+import { MyPrizes, SpinCard } from '../components/prize-card';
 import { api, call, errorText } from '../lib/api';
 import { useBrand } from '../lib/brand';
 import { format, t } from '../lib/i18n';
@@ -90,6 +91,9 @@ export default function Rewards() {
                 : s.off}
             </Text>
           </GradientPanel>
+
+          <SpinCard />
+          <MyPrizes />
 
           <Card>
             <H2>{s.refer}</H2>

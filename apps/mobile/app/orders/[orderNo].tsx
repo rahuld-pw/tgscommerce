@@ -7,6 +7,7 @@ import { Qr } from '../../components/qr';
 import { QueueCard } from '../../components/queue-card';
 import { ExchangeCard } from '../../components/exchange-card';
 import { HelpCard } from '../../components/help-card';
+import { ScratchCard } from '../../components/prize-card';
 import { SlotPicker } from '../../components/slot-picker';
 import {
   Badge,
@@ -393,6 +394,7 @@ export default function OrderScreen() {
         ) : null}
         <Row label={t.cart.total} value={formatInr(o.totalPaise)} />
       </Card>
+      <ScratchCard orderNo={o.orderNo} />
       <ExchangeCard orderNo={o.orderNo} />
       <HelpCard
         orderNo={o.orderNo}

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { loyaltySummary } from '@gk/core';
+import { loyaltySummary, myPrizes } from '@gk/core';
+import { PrizeCode } from '@/components/discover/prize-code';
 import { Card, CardTitle } from '@gk/ui';
 import { redeemPointsAction } from '@/app/actions/growth';
 import { CopyLink } from '@/components/account/copy-link';
@@ -26,7 +27,11 @@ const day = (iso: string) =>
 /** Points, coupons from points and the invite link for school WhatsApp groups (D-131). */
 export default async function RewardsPage() {
   const user = await requireUser('/account/rewards');
-  const [r, brand] = await Promise.all([loyaltySummary(db(), user.userId), siteBrand()]);
+  const [r, brand, prizes] = await Promise.all([
+    loyaltySummary(db(), user.userId),
+    siteBrand(),
+    myPrizes(db(), user.userId),
+  ]);
   const link = `${env().APP_URL}/r/${r.referralCode}`;
   const share = format(R.shareText, { shop: brand.name, link });
   const s = r.settings;
@@ -140,6 +145,26 @@ export default async function RewardsPage() {
           </ul>
         )}
       </Card>
+      {prizes.length > 0 && (
+        <Card className="xl:col-span-2" data-testid="my-prizes">
+          <CardTitle>{t.discover.prizes.myPrizes}</CardTitle>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+            {prizes.map((p) => (
+              <li
+                key={p.code ?? p.label}
+                className={`rounded-2xl bg-gradient-to-br from-amber-50 to-rose-50 p-4 ring-1 ring-amber-200 ${p.used ? 'opacity-60' : ''}`}
+              >
+                <PrizeCode prize={p} />
+                {p.used && (
+                  <p className="mt-2 text-center text-xs font-semibold text-ink-500">
+                    {t.discover.admin.redeemed}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
     </div>
   );
 }

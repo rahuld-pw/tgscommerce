@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef } from 'react';
 import { quickCartAction } from '@/app/actions/cart';
 import { format, t } from '@/lib/i18n';
 import { MinusIcon, PlusIcon } from '@/components/icons';
+import { flyToCart } from '@/lib/fx';
 import { openCartDrawer } from './cart-drawer';
 import { setCartQuantities, useCartQuantity } from './cart-quantities';
 
@@ -16,12 +17,18 @@ export function QuickAdd({ skuId, name }: { skuId: string; name: string }) {
   const [state, action, pending] = useActionState(quickCartAction, null);
   const qty = useCartQuantity(skuId);
   const firstAdd = useRef(false);
+  const lastOp = useRef<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (!state?.ok || !state.quantities) return;
     setCartQuantities(state.quantities);
     // Slide the cart in after the first add only; +/− just update the count.
-    if (firstAdd.current) openCartDrawer();
+    if (firstAdd.current) {
+      flyToCart(formRef.current);
+      // Let the picture land before the cart slides in.
+      window.setTimeout(openCartDrawer, 650);
+    } else if (lastOp.current === 'add') flyToCart(formRef.current);
     firstAdd.current = false;
   }, [state]);
 
@@ -31,6 +38,11 @@ export function QuickAdd({ skuId, name }: { skuId: string; name: string }) {
   return (
     <form
       action={action}
+      ref={formRef}
+      onSubmit={(e) => {
+        const sub = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+        lastOp.current = sub?.value ?? null;
+      }}
       className="flex flex-col items-stretch gap-1"
       data-testid="quick-add"
       aria-busy={pending}

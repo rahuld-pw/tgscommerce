@@ -14,6 +14,7 @@ import {
   myHelpRequests,
   myQueueToken,
   pickupSlots,
+  scratchStatus,
 } from '@gk/core';
 import { Badge } from '@gk/ui';
 import {
@@ -32,6 +33,7 @@ import { format, t } from '@/lib/i18n';
 import { etaRange, pickupQrPayload, placedText } from '@/lib/order-format';
 import { payOnlineAction } from '@/app/actions/payment-links';
 import { ReorderCard } from '@/components/account/reorder-card';
+import { ScratchCard } from '@/components/discover/scratch-card';
 import { OrderActions } from '@/components/fulfilment/order-actions';
 import { PushToggle } from '@/components/pwa/push-toggle';
 import { SlotPicker } from '@/components/growth/slot-picker';
@@ -126,6 +128,8 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
   const kids = await listChildren(db(), user.userId);
   // Help requests (D-174).
   const help = await myHelpRequests(db(), user.userId, order.orderNo);
+  // Scratch card after a first order (D-187).
+  const scratch = await scratchStatus(db(), user.userId, order.orderNo);
   // Opened from the mobile app through a handoff (D-085): offer the way back.
   const fromApp = (await cookies()).get('gk_app')?.value === '1';
 
@@ -526,6 +530,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
               </p>
             )}
           </section>
+          {scratch.eligible && <ScratchCard orderNo={order.orderNo} initial={scratch.prize} />}
           <ReorderCard orderNo={order.orderNo} kids={kids} />
         </aside>
       </div>

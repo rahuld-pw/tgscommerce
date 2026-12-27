@@ -515,6 +515,16 @@ export const classLevelsResponseSchema = z
   })
   .meta({ id: 'ClassLevels' });
 
+export const searchSuggestionsSchema = z
+  .object({
+    query: z.string(),
+    products: z.array(productCardSchema.extend({ imageUrl: z.string().nullable() })),
+    categories: z.array(z.object({ name: z.string(), slug: z.string() })),
+    schools: z.array(z.object({ name: z.string(), slug: z.string(), city: z.string() })),
+    popular: z.array(z.string()),
+  })
+  .meta({ id: 'SearchSuggestions' });
+
 export const nearbyPickupStoreSchema = pickupStoreSchema
   .extend({ schoolName: z.string().nullable() })
   .meta({ id: 'NearbyPickupStore' });

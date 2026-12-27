@@ -10,13 +10,22 @@ export function ProductImage({
   alt,
   sizes,
   priority = false,
+  fit = 'cover',
 }: {
   src: string;
   alt: string;
   sizes: string;
   priority?: boolean;
+  fit?: 'cover' | 'contain';
 }) {
   return (
-    <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className="object-cover" />
+    <Image
+      src={src}
+      alt={alt}
+      fill
+      sizes={sizes}
+      priority={priority}
+      className={fit === 'contain' ? 'object-contain' : 'object-cover'}
+    />
   );
 }

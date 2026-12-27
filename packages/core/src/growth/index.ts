@@ -12,3 +12,5 @@ export * from './booklist-share';
 export * from './pack-ahead';
 export * from './size-guide';
 export * from './wishlist';
+export * from './kit-finder';
+export * from './fun';

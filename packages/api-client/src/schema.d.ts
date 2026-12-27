@@ -644,6 +644,54 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/search/suggest': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Instant search: matching products, categories, schools and popular searches (D-187) */
+    get: {
+      parameters: {
+        query?: {
+          q?: string;
+          pincode?: string;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SearchSuggestions'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/products/{slug}': {
     parameters: {
       query?: never;
@@ -4287,6 +4335,314 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/kit-finder': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Kit finder: a school's classes, and with grade its lists and kits (D-187) */
+    get: {
+      parameters: {
+        query: {
+          school: string;
+          grade?: number;
+          pincode?: string;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['KitFinder'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/deals/today': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Deal of the day, with when it ends (D-187) */
+    get: {
+      parameters: {
+        query?: {
+          pincode?: string;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              deal: components['schemas']['DealOfDay'] | null;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/me/prizes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Prize coupons I won (D-187) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              prizes: {
+                label: string;
+                /** @enum {string} */
+                kind: 'flat' | 'percent' | 'none';
+                value: number;
+                code: string | null;
+                endsAt: string | null;
+                minOrderPaise: number;
+                used: boolean;
+              }[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/prizes/spin': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Spin-the-wheel status (D-187) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SpinStatus'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /** Spin once; the server picks the prize */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SpinResult'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/orders/{orderNo}/scratch': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Scratch card on a customer's first order (D-187) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          orderNo: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ScratchStatus'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /** Scratch the card; the server picks the prize */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          orderNo: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              prize: components['schemas']['PrizeView'];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/me/stock-alerts': {
     parameters: {
       query?: never;
@@ -5861,6 +6217,36 @@ export type components = {
         active: boolean;
       }[];
     };
+    SearchSuggestions: {
+      query: string;
+      products: {
+        id: string;
+        slug: string;
+        name: string;
+        /** @enum {string} */
+        type: 'standard' | 'kit';
+        categoryName: string;
+        imageKey: string | null;
+        pricePaise: number;
+        mrpPaise: number;
+        variantCount: number;
+        quickAddSkuId: string | null;
+        ownBrand: boolean;
+        badge: components['schemas']['AvailabilityBadge'] | null;
+        offer: components['schemas']['OfferBadge'] | null;
+        imageUrl: string | null;
+      }[];
+      categories: {
+        name: string;
+        slug: string;
+      }[];
+      schools: {
+        name: string;
+        slug: string;
+        city: string;
+      }[];
+      popular: string[];
+    };
     NearbyPickupStore: {
       locationId: string;
       name: string;
@@ -6975,6 +7361,84 @@ export type components = {
     };
     HelpReply: {
       message: string;
+    };
+    PrizeView: {
+      label: string;
+      /** @enum {string} */
+      kind: 'flat' | 'percent' | 'none';
+      value: number;
+      code: string | null;
+      endsAt: string | null;
+      minOrderPaise: number;
+    };
+    SpinStatus: {
+      enabled: boolean;
+      segments: string[];
+      played: components['schemas']['PrizeView'] | null;
+    };
+    SpinResult: {
+      index: number;
+      prize: components['schemas']['PrizeView'];
+    };
+    ScratchStatus: {
+      eligible: boolean;
+      prize: components['schemas']['PrizeView'] | null;
+    };
+    DealOfDay: {
+      product: {
+        id: string;
+        slug: string;
+        name: string;
+        /** @enum {string} */
+        type: 'standard' | 'kit';
+        categoryName: string;
+        imageKey: string | null;
+        pricePaise: number;
+        mrpPaise: number;
+        variantCount: number;
+        quickAddSkuId: string | null;
+        ownBrand: boolean;
+        badge: components['schemas']['AvailabilityBadge'] | null;
+        offer: components['schemas']['OfferBadge'] | null;
+        imageUrl: string | null;
+      };
+      endsAt: string;
+    };
+    KitFinder: {
+      school: {
+        name: string;
+        slug: string;
+        city: string;
+      };
+      classes: {
+        grade: number;
+        lists: number;
+        kits: number;
+      }[];
+      grade: number | null;
+      lists: {
+        id: string;
+        title: string;
+        academicYear: string;
+        itemCount: number;
+      }[];
+      kits: {
+        id: string;
+        slug: string;
+        name: string;
+        /** @enum {string} */
+        type: 'standard' | 'kit';
+        categoryName: string;
+        imageKey: string | null;
+        pricePaise: number;
+        mrpPaise: number;
+        variantCount: number;
+        quickAddSkuId: string | null;
+        ownBrand: boolean;
+        badge: components['schemas']['AvailabilityBadge'] | null;
+        offer: components['schemas']['OfferBadge'] | null;
+        imageUrl: string | null;
+      }[];
     };
     WishlistGroup: {
       childId: string | null;

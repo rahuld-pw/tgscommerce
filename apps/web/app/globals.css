@@ -484,3 +484,94 @@ button[data-gk-pending]::before,
     width: 100%;
   }
 }
+
+/* ---------------------------------------------------------------- motion (D-187) */
+
+/* Scroll reveal: hidden only once JavaScript has opted in (RevealOnScroll). */
+html.gk-reveal [data-reveal]:not([data-revealed]) {
+  opacity: 0;
+  transform: translateY(18px);
+}
+html.gk-reveal [data-reveal] {
+  transition:
+    opacity 0.6s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Fly-to-cart ghost and confetti. */
+.gk-fly {
+  position: fixed;
+  z-index: 100;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: white;
+  font-size: 28px;
+  box-shadow: 0 10px 30px -8px rgb(180 83 9 / 0.5);
+  outline: 3px solid var(--color-brand-400);
+}
+.gk-fly img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gk-confetti {
+  position: fixed;
+  z-index: 100;
+  pointer-events: none;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+}
+
+/* Page cross-fade and picture morph (React <ViewTransition>). */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+}
+::view-transition-group(.morph) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation: none !important;
+  }
+}
+
+/* Loading skeletons. */
+.gk-skel {
+  background: linear-gradient(
+    90deg,
+    var(--color-ink-100) 0%,
+    color-mix(in oklab, var(--color-ink-100) 40%, white) 50%,
+    var(--color-ink-100) 100%
+  );
+  background-size: 200% 100%;
+  animation: gk-shimmer 1.3s ease-in-out infinite;
+  border-radius: 12px;
+}
+@keyframes gk-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes gk-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(4deg);
+  }
+}

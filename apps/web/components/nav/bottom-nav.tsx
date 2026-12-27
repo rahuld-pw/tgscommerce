@@ -44,6 +44,7 @@ export function BottomNav({ signedIn }: { signedIn: boolean }) {
           : undefined
       }
       className={item(active)}
+      data-cart-target={onOpen === CART_OPEN_EVENT ? '' : undefined}
     >
       <span className={dot(active)}>
         <I className="size-5" />
