@@ -17,6 +17,8 @@ export interface DefaultTemplate {
   body?: string;
   /** No push for one-time codes: lock screens would show them. */
   push?: false;
+  /** Marketing that is on from the start (campaigns, D-189: an admin writes each message). */
+  active?: true;
 }
 
 export const NOTIFICATION_TEMPLATES: DefaultTemplate[] = [
@@ -179,6 +181,20 @@ export const NOTIFICATION_TEMPLATES: DefaultTemplate[] = [
     sms: 'Gurukulam Store: a friend you invited placed their first order. {{points}} reward points are now yours: {{link}}',
   },
   {
+    key: 'campaign.message',
+    marketing: true,
+    active: true,
+    subject: '{{title}}',
+    sms: 'Gurukulam Store: {{message}} {{link}} . Reply STOP to opt out.',
+    body: 'Hi {{name}}, {{message}} {{link}}',
+  },
+  {
+    key: 'campaign.test',
+    subject: '[Test] {{title}}',
+    sms: 'Gurukulam Store (test): {{message}} {{link}}',
+    body: 'Test send. Hi {{name}}, {{message}} {{link}}',
+  },
+  {
     key: 'refill.reminder',
     marketing: true,
     subject: '{{title}}',
@@ -251,7 +267,7 @@ export function defaultTemplateRows(): DefaultTemplateRow[] {
       key: t.key,
       locale: 'en' as const,
       marketing: !!t.marketing,
-      active: !t.marketing,
+      active: t.active ?? !t.marketing,
     };
     rows.push(
       { ...common, channel: 'sms', subject: null, body: t.sms, providerTemplateId: `DLT-${slug}` },

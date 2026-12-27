@@ -106,6 +106,8 @@ const CLASSES = {
     'audit_logs',
     'auth_handoffs',
     'brand_suppliers',
+    'campaign_recipients',
+    'campaigns',
     'coupon_scopes',
     'coupons',
     'invoice_sequences',

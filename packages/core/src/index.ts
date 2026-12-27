@@ -67,6 +67,7 @@ export * from './reports/gst';
 export * from './reports/performance';
 export * from './integrations';
 export * from './marketing';
+export * from './marketing/campaigns';
 export * from './account/signup';
 export * from './content/site-content';
 export * from './content/brand';

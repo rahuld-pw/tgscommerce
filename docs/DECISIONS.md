@@ -419,3 +419,19 @@ Format: each entry says what was decided, why, and whether it is **Confirmed** (
 - **Kit finder:** `/kit-finder` (school → class → published class lists and kits), `finderClasses` / `finderResult` / `finderSchool`; "Add all required items" uses `addBooklistToCart`. REST `GET /kit-finder?school=&grade=`.
 - **Deal of the day:** the admin's pick, else the product with the biggest saving on its MRP (ranked like the home page's top deals). It has no price of its own: it shows the live price, and ends at IST midnight or when the offer ends.
 - **Prizes:** a scratch card on a customer's first online order and a spin-the-wheel pop-up, **both off by default** (Admin → Deals and prizes, `marketing.write`, audited). The server picks the prize (weighted, `crypto.randomInt`) under an advisory lock; one play per customer and kind (`prize_draws` unique `(user_id, kind)`). A win is a personal coupon `WIN-XXXXXXXX` (owner-only, one use, stackable with offers, minimum order from the settings, a % prize capped at `percentCapPaise`, valid `validDays`). The wheel only animates to where the server's prize landed. Settings key `fun_settings` (`funSettingsSchema`).
+
+## D-188 Store pages with a map
+
+- `/stores` (by city) and `/stores/<code in lower case>` for every active school store with pickup on (the warehouse has no page). Each page shows the address, opening hours from `locations.pickup_hours` (today's row marked, "Open now · Closes at 17:00" worked out in IST by the pure `openState`), a "Get directions" link (Google Maps directions URL, by coordinates when set), a call button, the schools it serves and up to 12 in-stock products (owner read with explicit filters; cards priced by `listProducts`).
+- Map: an OpenStreetMap embed (no API key, no tracking cookie), so CSP `frame-src` now allows `https://www.openstreetmap.org`. No coordinates, no map.
+- "Pickup queue now" is only a count of `waiting` queue tokens for today; no names or numbers leave the store panel (`queueBoard` stays staff-only).
+- SEO: `Store` JSON-LD with `openingHoursSpecification` and geo, breadcrumbs, canonical URLs and sitemap entries (D-137).
+- REST `GET /stores`, `GET /stores/{slug}` (public, cached 60 s); app `app/stores/*`, a home tile.
+
+## D-189 Campaigns to groups of customers
+
+- Admins (`marketing.write`) write a campaign: name, title, message (≤ 500 chars), a site path and channels (push, WhatsApp, email, SMS), plus a group: school, child's class, city (default address or the child's school), ordered on/after a date, **not** ordered since a date, has children.
+- Only customers with `marketing_sms_consent` who are not blocked are counted or sent to; template `campaign.message` is a marketing template, so `enqueueNotices` applies the same rule per channel. It is the one marketing template that is active from the start (`DefaultTemplate.active`), because the admin writes each message. Channels are narrowed to those with a linked provider.
+- "Send a test to me" uses `campaign.test`, a service template, so the admin needs no marketing consent; it is audited.
+- Sending: "Send" with no time sends at once (the action runs `runMessageCampaigns` and `sendSoon()`); with a time the hourly job `campaign-send` sends it (Hobby: once a day at 10:10 IST). The group is worked out at send time in batches of 500, each with its `campaign_recipients` rows, so a crash resumes and nobody gets a campaign twice. Once sent, a campaign can't be edited or resent; drafts and scheduled ones can be cancelled.
+- Tables `campaigns` (admins read/write through RLS) and `campaign_recipients` (admins read; the job writes on the owner connection).

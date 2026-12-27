@@ -40,6 +40,10 @@
       "schedule": "35 4 * * *"
     },
     {
+      "path": "/api/v1/cron/campaign-send",
+      "schedule": "40 4 * * *"
+    },
+    {
       "path": "/api/v1/cron/cart-reminders",
       "schedule": "55 12 * * *"
     },

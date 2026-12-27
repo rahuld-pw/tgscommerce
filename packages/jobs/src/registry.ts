@@ -3,6 +3,7 @@ import {
   runBackorderFill,
   runPaymentCheck,
   runCartReminders,
+  runMessageCampaigns,
   runStockAlerts,
   runWishlistOffers,
   expirePickups,
@@ -186,6 +187,20 @@ export const jobs: JobDefinition[] = [
       if (!res.users) return res;
       const sent = await sendOutbox(db, { ...notify(), limit: 200 });
       log.info({ ...res, sent }, 'wishlist offers queued');
+      return { ...res, sent: sent.sent };
+    },
+  },
+  {
+    name: 'campaign-send',
+    cron: '10 * * * *',
+    description:
+      'Sends campaigns that are due to the customers in their group who agreed to marketing, once each (D-189).',
+    async run({ db, now, log, notify }) {
+      const deps = notify();
+      const res = await runMessageCampaigns(db, { now, linked: linkedChannels(deps.notifier) });
+      if (!res.queued) return res;
+      const sent = await sendOutbox(db, { ...deps, limit: 200 });
+      log.info({ ...res, sent }, 'campaigns queued');
       return { ...res, sent: sent.sent };
     },
   },

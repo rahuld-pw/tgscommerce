@@ -1,6 +1,16 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, index, integer, pgTable, text, uuid } from 'drizzle-orm/pg-core';
-import { id, timestamps, tstz } from './_helpers';
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import { createdAt, id, timestamps, tstz } from './_helpers';
 import { products } from './catalog';
 import { profiles } from './identity';
 import { offerCampaigns } from './pricing';
@@ -131,4 +141,54 @@ export const marketingPopups = pgTable(
       sql`${t.endsAt} is null or ${t.startsAt} is null or ${t.endsAt} > ${t.startsAt}`,
     ),
   ],
+);
+
+/**
+ * Campaigns to groups of customers (D-189). Admins pick a group (school, class, city, ordered or
+ * not since a date), write the message and send now or at a set time. Only customers who agreed
+ * to marketing get it; every send goes through the outbox (`enqueueNotices`).
+ */
+export const campaigns = pgTable(
+  'campaigns',
+  {
+    id: id(),
+    name: text('name').notNull(),
+    title: text('title').notNull(),
+    message: text('message').notNull(),
+    /** Site path the message links to. */
+    path: text('path').notNull().default('/'),
+    channels: text('channels').array().notNull(),
+    /** CampaignSegment: schoolId, grade, city, orderedSince, notOrderedSince, hasChildren. */
+    segment: jsonb('segment').notNull().default({}),
+    status: text('status').notNull().default('draft'),
+    scheduledAt: tstz('scheduled_at'),
+    sentAt: tstz('sent_at'),
+    recipients: integer('recipients').notNull().default(0),
+    createdBy: uuid('created_by').references(() => profiles.id, { onDelete: 'set null' }),
+    ...timestamps(),
+  },
+  (t) => [
+    index('campaigns_due_idx')
+      .on(t.scheduledAt)
+      .where(sql`${t.status} = 'scheduled'`),
+    check(
+      'campaigns_status',
+      sql`${t.status} in ('draft', 'scheduled', 'sending', 'sent', 'cancelled')`,
+    ),
+  ],
+);
+
+/** Who a campaign went to: one row per customer, so a resend never messages anyone twice. */
+export const campaignRecipients = pgTable(
+  'campaign_recipients',
+  {
+    campaignId: uuid('campaign_id')
+      .notNull()
+      .references(() => campaigns.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.campaignId, t.userId] })],
 );

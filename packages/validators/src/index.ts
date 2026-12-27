@@ -13,3 +13,4 @@ export * from './users';
 export * from './growth';
 export * from './trade';
 export * from './trade-api';
+export * from './campaigns';
