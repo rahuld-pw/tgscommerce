@@ -1,3 +1,5 @@
+import { SeasonBanner } from '@/components/season/season-banner';
+import { currentSeason } from '@/server/season';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { Route } from 'next';
@@ -19,7 +21,7 @@ export const metadata: Metadata = {
 /** Every published school booklist, grouped by school. */
 export default async function BooklistsPage() {
   await classesReady();
-  const lists = await publishedBooklists(db());
+  const [lists, season] = await Promise.all([publishedBooklists(db()), currentSeason()]);
   const bySchool = Map.groupBy(lists, (b) => b.schoolName);
   return (
     <div className="space-y-8">
@@ -31,6 +33,7 @@ export default async function BooklistsPage() {
         <h1 className="font-display text-3xl font-bold sm:text-4xl">{B.shopTitle}</h1>
         <p className="mt-2 max-w-xl text-brand-50">{B.shopIntro}</p>
       </header>
+      {season && <SeasonBanner {...season} now={new Date().toISOString()} />}
       {lists.length === 0 && <p className="text-ink-500">{B.noneShop}</p>}
       {[...bySchool.entries()].map(([school, rows]) => (
         <section key={school} aria-labelledby={`s-${rows[0]!.schoolId}`}>

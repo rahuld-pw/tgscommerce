@@ -4335,6 +4335,53 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/season': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Back-to-school countdown banner, or null when there is none (D-191) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              season: components['schemas']['SeasonView'] | null;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/stores': {
     parameters: {
       query?: never;
@@ -7706,6 +7753,13 @@ export type components = {
       rating: number;
       title?: string;
       body?: string;
+    };
+    SeasonView: {
+      name: string;
+      message: string;
+      path: string;
+      startsOn: string;
+      daysLeft: number;
     };
   };
   responses: never;

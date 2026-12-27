@@ -10,6 +10,8 @@ import {
 } from '@gk/core';
 import { activeGrades, gradeLabel } from '@gk/validators';
 import { DealOfDay } from '@/components/discover/deal-of-day';
+import { SeasonBanner } from '@/components/season/season-banner';
+import { currentSeason } from '@/server/season';
 import { RecentlyViewed } from '@/components/catalog/recently-viewed';
 import { Stars } from '@/components/reviews/stars';
 import { classesReady } from '@/server/classes';
@@ -146,6 +148,7 @@ export default async function HomePage() {
     dealOfTheDay(db(), { pincode: loc?.pincode ?? null }),
     featuredReviews(db(), 8),
   ]);
+  const season = await currentSeason();
   const grades = activeGrades();
   const byDeal = [...items.items].sort((a, b) => savedShare(b) - savedShare(a));
   const deals = byDeal.filter((p) => savedShare(p) >= 0.1).slice(0, 8);
@@ -321,6 +324,8 @@ export default async function HomePage() {
           ))}
         </ul>
       </nav>
+
+      {season && <SeasonBanner {...season} now={new Date().toISOString()} />}
 
       {deal && (
         <DealOfDay

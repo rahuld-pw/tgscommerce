@@ -876,6 +876,13 @@ const paths: Record<string, Record<string, Op>> = {
       response: v.wishlistShareSchema,
     },
   },
+  '/season': {
+    get: {
+      summary: 'Back-to-school countdown banner, or null when there is none (D-191)',
+      tags: ['catalog'],
+      response: z.object({ season: v.seasonViewSchema.nullable() }),
+    },
+  },
   '/stores': {
     get: {
       summary: 'Stores shoppers can visit, with hours and whether each is open now (D-188)',

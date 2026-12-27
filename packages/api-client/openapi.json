@@ -4010,6 +4010,40 @@
         }
       }
     },
+    "/season": {
+      "get": {
+        "summary": "Back-to-school countdown banner, or null when there is none (D-191)",
+        "tags": ["catalog"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "season": {
+                      "nullable": true,
+                      "allOf": [{ "$ref": "#/components/schemas/SeasonView" }]
+                    }
+                  },
+                  "required": ["season"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/stores": {
       "get": {
         "summary": "Stores shoppers can visit, with hours and whether each is open now (D-188)",
@@ -9793,6 +9827,18 @@
           "body": { "type": "string", "maxLength": 2000 }
         },
         "required": ["rating"],
+        "additionalProperties": false
+      },
+      "SeasonView": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "message": { "type": "string" },
+          "path": { "type": "string" },
+          "startsOn": { "type": "string" },
+          "daysLeft": { "type": "integer" }
+        },
+        "required": ["name", "message", "path", "startsOn", "daysLeft"],
         "additionalProperties": false
       }
     },

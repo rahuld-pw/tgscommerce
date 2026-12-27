@@ -15,3 +15,4 @@ export * from './size-guide';
 export * from './wishlist';
 export * from './kit-finder';
 export * from './fun';
+export * from './season';

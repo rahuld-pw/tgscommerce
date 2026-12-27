@@ -2,6 +2,7 @@ import { colors } from '@gk/ui-tokens';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { SeasonBanner } from '../../components/season-banner';
 import { DealCard } from '../../components/deal-card';
 import { HeroSlider } from '../../components/hero-slider';
 import { RecentlyViewed } from '../../components/recently-viewed';
@@ -159,6 +160,8 @@ export default function Home() {
       {home.data ? (
         <>
           <HeroSlider slides={home.data.slides} />
+
+          <SeasonBanner />
 
           {home.data.deal ? <DealCard deal={home.data.deal} /> : null}
 

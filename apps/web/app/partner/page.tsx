@@ -1,6 +1,15 @@
 import type { Metadata } from 'next';
 import { isAdmin, partnerSchoolIds } from '@gk/auth/roles';
-import { adminSchools, listShareLinks, partnerDashboard, schoolNames } from '@gk/core';
+import {
+  adminSchools,
+  getSeason,
+  listShareLinks,
+  partnerDashboard,
+  schoolNames,
+  seasonProgress,
+} from '@gk/core';
+import { CardTitle } from '@gk/ui';
+import { SeasonProgressTable } from '@/components/season/season-progress';
 import { ShareListsCard } from '@/components/growth/share-lists-card';
 import { siteBrand } from '@/server/brand';
 import { env } from '@/server/env';
@@ -39,12 +48,19 @@ export default async function PartnerPage({ searchParams }: PageProps<'/partner'
     appUrl: env().APP_URL,
     shop: (await siteBrand()).name,
   });
+  const progress = await seasonProgress(db(), schoolId, await getSeason(db()));
+  const schoolLabel = names.find((n) => n.id === schoolId)?.name ?? '';
   return (
     <div className="space-y-6">
       <PartnerDashboardView
         data={data}
         rangeForm={<RangeForm from={p.from} to={p.to} schoolId={schoolId} schools={names} />}
       />
+      <Card data-testid="partner-season">
+        <CardTitle>{t.season.admin.progress}</CardTitle>
+        <p className="mt-1 mb-3 text-xs text-ink-500">{t.season.admin.progressHint}</p>
+        <SeasonProgressTable progress={progress} schoolName={schoolLabel} />
+      </Card>
       <ShareListsCard links={links} />
     </div>
   );

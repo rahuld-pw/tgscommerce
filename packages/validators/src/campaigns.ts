@@ -31,3 +31,27 @@ export const messageCampaignInputSchema = z.object({
   segment: campaignSegmentSchema,
 });
 export type MessageCampaignInput = z.infer<typeof messageCampaignInputSchema>;
+
+// ---------------------------------------------------------------- school season (D-191)
+
+export const schoolSeasonSchema = z.object({
+  enabled: z.boolean(),
+  name: z.string().trim().min(1).max(60),
+  /** The day schools reopen (IST date): the countdown ends here. */
+  startsOn: isoDate,
+  /** Orders placed on or after this IST date count as "ordered this season". */
+  ordersFrom: isoDate,
+  message: z.string().trim().max(160).default(''),
+  path: internalLinkSchema.default('/booklists'),
+});
+export type SchoolSeason = z.infer<typeof schoolSeasonSchema>;
+
+export const seasonViewSchema = z
+  .object({
+    name: z.string(),
+    message: z.string(),
+    path: z.string(),
+    startsOn: z.string(),
+    daysLeft: z.number().int(),
+  })
+  .meta({ id: 'SeasonView' });
