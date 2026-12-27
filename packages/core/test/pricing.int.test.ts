@@ -283,7 +283,7 @@ describe('admin pricing', () => {
       ],
       scopes: [{ scope: 'sku', refId: maths1 }],
     });
-    const detail = await adminCampaign(admin, id);
+    const detail = await adminCampaign(admin, id!);
     expect(detail.tiers).toHaveLength(2);
     expect(detail.scopes[0]).toMatchObject({ scope: 'sku', key: 'BOOK-MATHEMATICS-1' });
     const pdp = await getProductDetail(db, 'book-mathematics-1', { now: fromIst('2030-01-02') });
@@ -303,7 +303,7 @@ describe('admin pricing', () => {
       ],
       scopes: [{ scope: 'all' }],
     });
-    expect((await adminCampaign(admin, id)).tiers).toHaveLength(1);
+    expect((await adminCampaign(admin, id!)).tiers).toHaveLength(1);
     await db.delete(schema.offerCampaigns).where(sql`id = ${id}`);
   });
 

@@ -501,6 +501,8 @@ export const refunds = pgTable(
     lastError: text('last_error'),
     nextAttemptAt: tstz('next_attempt_at'),
     processedAt: tstz('processed_at'),
+    /** Above the refund approval limit: waits for a second admin (D-193). */
+    heldForApproval: boolean('held_for_approval').notNull().default(false),
     amountPaise: integer('amount_paise').notNull(),
     status: refundStatus('status').notNull().default('pending'),
     providerRefundId: text('provider_refund_id').unique(),

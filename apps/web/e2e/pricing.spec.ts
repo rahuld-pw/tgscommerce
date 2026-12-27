@@ -14,11 +14,11 @@ test('offer campaign: tier builder → PDP offer price, label and countdown → 
   await page.getByLabel('Name').fill(`E2E flash ${id}`);
   await page.getByLabel('Priority (higher wins ties)').fill('50');
   const now = Date.now();
-  // Tier 1: live now for 5 hours at 50%; tier 2: 10% afterwards, open-ended.
+  // Tier 1: live now for 5 hours at 30% (at, not over, the approval limit); tier 2: 10% afterwards, open-ended.
   await page.getByLabel('Starts (IST) 1').fill(ist(now - 60 * 60_000));
   await page.getByLabel('Ends (IST) 1').fill(ist(now + 5 * 60 * 60_000));
-  await page.getByLabel('Value (% or ₹) 1').fill('50');
-  await page.getByLabel('Label shown to customers 1').fill(`Flash 50% ${id}`);
+  await page.getByLabel('Value (% or ₹) 1').fill('30');
+  await page.getByLabel('Label shown to customers 1').fill(`Flash 30% ${id}`);
   await page.getByLabel('Starts (IST) 2').fill(ist(now + 5 * 60 * 60_000));
   await page.getByLabel('Value (% or ₹) 2').fill('10');
   await page.getByLabel('Applies to').fill('sku: watercolours');
@@ -48,9 +48,9 @@ test('offer campaign: tier builder → PDP offer price, label and countdown → 
 
 async function shopperSees(shopper: Page, id: string) {
   await shopper.goto('/p/watercolours');
-  await expect(shopper.getByTestId('price').first()).toHaveText('₹55');
+  await expect(shopper.getByTestId('price').first()).toHaveText('₹77');
   await expect(shopper.getByTestId('price-strike').first()).toContainText('₹120');
-  await expect(shopper.getByTestId('offer-label').first()).toHaveText(`Flash 50% ${id}`);
+  await expect(shopper.getByTestId('offer-label').first()).toHaveText(`Flash 30% ${id}`);
   await expect(shopper.getByTestId('offer-countdown').first()).toContainText(
     /Ends in 4h|Ends in 5h/,
   );
@@ -60,7 +60,7 @@ async function shopperSees(shopper: Page, id: string) {
       .getByTestId('product-card')
       .filter({ hasText: 'Water Colour Cakes' })
       .getByTestId('price'),
-  ).toHaveText('₹55');
+  ).toHaveText('₹77');
 }
 
 test('coupon CRUD and server-side coupon check', async ({ page, request }) => {

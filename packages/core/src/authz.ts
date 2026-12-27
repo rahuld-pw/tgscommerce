@@ -16,6 +16,7 @@ export type Permission =
   | 'content.write'
   | 'settings.write'
   | 'credits.manage'
+  | 'approvals.decide'
   | 'users.manage'
   | 'payments.check'
   | 'tills.review'
@@ -42,6 +43,7 @@ const RULES: Record<Permission, (u: HasRoles) => boolean> = {
   'settings.write': isAdmin,
   // Gift cards and school credit notes (D-158).
   'credits.manage': isAdmin,
+  'approvals.decide': isAdmin,
   // Staff accounts and role grants; central admins may not grant admin roles (D-114).
   'users.manage': isAdmin,
   // Reports, the audit log and the notification outbox/templates: central admins (D-095).

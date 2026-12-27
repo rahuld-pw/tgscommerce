@@ -1,6 +1,7 @@
 import { isAdmin, managerLocationIds } from '@gk/auth/roles';
 import { schema, sql } from '@gk/db';
 import { type WriteOffInput, writeOffInputSchema, type WriteOffReason } from '@gk/validators';
+import { approvalLimits, overLimit, requestApproval } from '../admin/approval-base';
 import type { AdminContext } from '../admin/tx';
 import { DomainError, forbidden, invalid, notFound } from '../errors';
 import { uuidArray } from '../sql';
@@ -73,6 +74,41 @@ async function applyWriteOff(
      where id = ${id}`);
 }
 
+/**
+ * Big write-offs (D-193): worth more than the approval limit at cost, they stay pending and an
+ * approval request goes to the admins. Returns the request id, or null when no approval is needed.
+ */
+async function holdForApproval(
+  inv: InvTx,
+  w: { id: string; locationId: string; skuId: string; quantity: number; reason: string },
+): Promise<string | null> {
+  const limits = await approvalLimits(inv.tx);
+  if (limits.writeOffPaise <= 0) return null;
+  const [c] = (await inv.tx.execute(sql`
+    select coalesce(c.avg_cost_paise, k.price_paise, 0)::int as cost, k.sku_code, l.code as loc
+      from ${schema.skus} k
+      join ${schema.locations} l on l.id = ${w.locationId}
+      left join ${schema.skuLocationCosts} c on c.sku_id = k.id and c.location_id = l.id
+     where k.id = ${w.skuId}`)) as unknown as { cost: number; sku_code: string; loc: string }[];
+  const value = Number(c?.cost ?? 0) * w.quantity;
+  if (!overLimit(value, limits.writeOffPaise)) return null;
+  // Refuse now rather than after the approval if the units are not there to write off.
+  const [lvl] = (await inv.tx.execute(sql`
+    select on_hand - reserved as free from ${schema.inventoryLevels}
+     where sku_id = ${w.skuId} and location_id = ${w.locationId}`)) as unknown as {
+    free: number;
+  }[];
+  if (Number(lvl?.free ?? 0) < w.quantity)
+    throw invalid('not enough free stock to write off (units held for orders stay)');
+  return requestApproval(inv.tx, {
+    kind: 'write_off',
+    entityId: w.id,
+    summary: `Write off ${w.quantity} × ${c?.sku_code ?? 'item'} at ${c?.loc ?? 'store'} (${w.reason})`,
+    amountPaise: value,
+    requestedBy: inv.actorId,
+  });
+}
+
 /** Record a write-off; approved at once when a manager (or admin) of the store records it. */
 export async function requestWriteOff(
   ctx: AdminContext,
@@ -100,7 +136,16 @@ export async function requestWriteOff(
         requestedBy: ctx.actor.userId,
       })
       .returning({ id: schema.stockWriteOffs.id });
-    if (manager)
+    const held = manager
+      ? await holdForApproval(inv, {
+          id: row!.id,
+          locationId: input.locationId,
+          skuId: sku.id,
+          quantity: input.quantity,
+          reason: input.reason,
+        })
+      : null;
+    if (manager && !held)
       await applyWriteOff(
         inv,
         row!.id,
@@ -111,7 +156,7 @@ export async function requestWriteOff(
         now,
       );
     await inv.audit({
-      action: manager ? 'inventory.write_off' : 'inventory.write_off_request',
+      action: manager && !held ? 'inventory.write_off' : 'inventory.write_off_request',
       entityType: 'stock_write_off',
       entityId: row!.id,
       after: {
@@ -122,7 +167,11 @@ export async function requestWriteOff(
         note: input.note,
       },
     });
-    return { id: row!.id, status: manager ? ('approved' as const) : ('pending' as const) };
+    return {
+      id: row!.id,
+      status: manager && !held ? ('approved' as const) : ('pending' as const),
+      approvalId: held,
+    };
   });
 }
 
@@ -131,8 +180,11 @@ export async function decideWriteOff(
   ctx: AdminContext,
   id: string,
   decision: { approve: boolean; note?: string | null },
-  opts: { now?: Date } = {},
-) {
+  opts: {
+    now?: Date;
+    /** Set only by `decideApproval` once a second admin agreed. */ approved?: boolean;
+  } = {},
+): Promise<{ approvalId: string | null }> {
   const now = opts.now ?? new Date();
   return inventoryTx(ctx, async (inv) => {
     const [w] = (await inv.tx.execute(sql`
@@ -150,6 +202,24 @@ export async function decideWriteOff(
     if (w.status !== 'pending')
       throw new DomainError('conflict', `this write-off is already ${w.status}`, 409);
     const note = decision.note?.trim().slice(0, 300) || null;
+    if (decision.approve && !opts.approved) {
+      const held = await holdForApproval(inv, {
+        id: w.id,
+        locationId: w.location_id,
+        skuId: w.sku_id,
+        quantity: Number(w.quantity),
+        reason: w.reason,
+      });
+      if (held) {
+        await inv.audit({
+          action: 'inventory.write_off_escalate',
+          entityType: 'stock_write_off',
+          entityId: id,
+          after: { approvalId: held, note },
+        });
+        return { approvalId: held };
+      }
+    }
     if (decision.approve)
       await applyWriteOff(inv, w.id, w.location_id, w.sku_id, Number(w.quantity), w.reason, now);
     else
@@ -168,6 +238,7 @@ export async function decideWriteOff(
       before: { status: 'pending' },
       after: { status: decision.approve ? 'approved' : 'rejected', note },
     });
+    return { approvalId: null };
   });
 }
 

@@ -1,5 +1,15 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, index, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { createdAt, id, timestamps, tstz } from './_helpers';
 import { profiles } from './identity';
 import { locations } from './locations';
@@ -61,5 +71,40 @@ export const helpMessages = pgTable(
   (t) => [
     index('help_messages_request_idx').on(t.requestId, t.createdAt),
     check('help_messages_body', sql`length(${t.body}) between 1 and 2000`),
+  ],
+);
+
+/**
+ * Second-admin approvals (D-193): big offer discounts, write-offs and refunds wait here until
+ * an admin other than the one who asked approves. `payload` holds what to run on approval
+ * (offers); write-offs and refunds point at their own held row through `entity_id`.
+ */
+export const approvalRequests = pgTable(
+  'approval_requests',
+  {
+    id: id(),
+    kind: text('kind').notNull(),
+    entityId: uuid('entity_id'),
+    summary: text('summary').notNull(),
+    amountPaise: integer('amount_paise'),
+    payload: jsonb('payload'),
+    status: text('status').notNull().default('pending'),
+    requestedBy: uuid('requested_by').references(() => profiles.id, { onDelete: 'set null' }),
+    decidedBy: uuid('decided_by').references(() => profiles.id, { onDelete: 'set null' }),
+    decidedAt: tstz('decided_at'),
+    note: text('note'),
+    resultId: uuid('result_id'),
+    ...timestamps(),
+  },
+  (t) => [
+    index('approval_requests_status_idx').on(t.status, t.createdAt),
+    uniqueIndex('approval_requests_open_entity')
+      .on(t.kind, t.entityId)
+      .where(sql`${t.status} = 'pending' and ${t.entityId} is not null`),
+    check('approval_requests_kind', sql`${t.kind} in ('offer', 'write_off', 'refund')`),
+    check(
+      'approval_requests_status',
+      sql`${t.status} in ('pending', 'approved', 'rejected', 'cancelled', 'failed')`,
+    ),
   ],
 );

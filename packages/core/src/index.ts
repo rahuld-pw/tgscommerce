@@ -26,6 +26,7 @@ export * from './admin/users';
 export * from './inventory';
 export * from './pricing';
 export * from './admin/pricing';
+export * from './admin/approvals';
 export * from './admin/pricing-queries';
 export * from './settings';
 export * from './retention';

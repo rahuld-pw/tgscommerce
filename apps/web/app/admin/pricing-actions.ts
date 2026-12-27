@@ -11,6 +11,7 @@ import {
   setCampaignActive,
 } from '@gk/core';
 import { fromIst } from '@gk/pricing';
+import { t } from '@/lib/i18n';
 import {
   bool,
   type FormState,
@@ -77,6 +78,7 @@ export async function saveCampaignAction(_: FormState, fd: FormData): Promise<Fo
       tiers,
       scopes,
     });
+    if (r.approvalId) return t.approvals.offerHeld;
     if (!id) created = r.id;
   }, REVALIDATE);
   if (created) redirect(`/admin/offers/${created}` as Route);

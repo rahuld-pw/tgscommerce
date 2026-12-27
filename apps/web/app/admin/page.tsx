@@ -7,6 +7,7 @@ import {
   listPaymentChecks,
   openBulkRequests,
   overdueBulkCount,
+  pendingApprovalCount,
   pendingReviewCount,
   searchGaps,
   unreviewedTillShortfalls,
@@ -57,7 +58,7 @@ const TONES: Record<Tone, string> = {
 
 export default async function AdminDashboard() {
   const [{ ctx }, user] = await Promise.all([pageAdmin(), currentUser()]);
-  const [s, [lastCheck], tillShort, gaps, latePos, bulkOpen, bulkOverdue, reviews] =
+  const [s, [lastCheck], tillShort, gaps, latePos, bulkOpen, bulkOverdue, reviews, approvals] =
     await Promise.all([
       dashboardStats(ctx),
       listPaymentChecks(ctx, { limit: 1 }),
@@ -67,8 +68,15 @@ export default async function AdminDashboard() {
       openBulkRequests(ctx),
       overdueBulkCount(ctx),
       pendingReviewCount(ctx),
+      pendingApprovalCount(ctx.db),
     ]);
   const notices: [string, Route, string, string][] = [
+    [
+      format(t.approvals.alert, { n: approvals }),
+      '/admin/approvals' as Route,
+      'approvals-alert',
+      'bg-amber-50 text-warning ring-amber-600/20 hover:bg-amber-100',
+    ],
     [
       format(t.bulk.alertOverdue, { n: bulkOverdue }),
       '/admin/bulk?tab=due' as Route,
@@ -94,7 +102,7 @@ export default async function AdminDashboard() {
       'bg-sky-50 text-sky-900 ring-sky-600/20 hover:bg-sky-100',
     ],
   ];
-  const counts = [bulkOverdue, bulkOpen, latePos, reviews];
+  const counts = [approvals, bulkOverdue, bulkOpen, latePos, reviews];
   const now = new Date();
   const hour = Number(HOUR.format(now));
   const name = user?.fullName?.trim().split(/\s+/)[0] || t.nav.admin;

@@ -363,7 +363,7 @@ describe('wishlists (D-181)', () => {
       }[];
       expect(Number(w!.n)).toBe(2);
     } finally {
-      await setCampaignActive(catalog, camp, false);
+      await setCampaignActive(catalog, camp!, false);
     }
   });
 });

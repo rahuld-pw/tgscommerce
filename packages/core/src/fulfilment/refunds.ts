@@ -1,3 +1,4 @@
+import { approvalLimits, overLimit, requestApproval } from '../admin/approval-base';
 import { refundToCredit } from '../credits';
 import { type Database, schema, sql, writeAudit } from '@gk/db';
 import { reverseRefundPoints } from '../growth/loyalty';
@@ -92,6 +93,7 @@ export async function createRefund(
       })
       .returning({ id: schema.refunds.id });
     await auditRefund(fx, row!.id, r, 'manual');
+    await holdBigRefund(fx, row!.id, r.amountPaise, r.order.orderNo, r.reason);
     return row!.id;
   }
   const [pay] = (await fx.tx.execute(sql`
@@ -120,8 +122,41 @@ export async function createRefund(
     createdBy,
   });
   await auditRefund(fx, id, { ...r, amountPaise: amount }, 'provider');
-  fx.refunds.push(id);
+  if (!(await holdBigRefund(fx, id, amount, r.order.orderNo, r.reason))) fx.refunds.push(id);
   return id;
+}
+
+/**
+ * Refunds above the approval limit (D-193) wait for a second admin: the row is held (never sent
+ * to the provider or paid out) and an approval request is opened. Store credit is never held.
+ */
+async function holdBigRefund(
+  fx: FxContext,
+  id: string,
+  amountPaise: number,
+  orderNo: string,
+  reason: string,
+): Promise<boolean> {
+  const limits = await approvalLimits(fx.tx);
+  if (!overLimit(amountPaise, limits.refundPaise)) return false;
+  await fx.tx
+    .update(schema.refunds)
+    .set({ heldForApproval: true, updatedAt: fx.now })
+    .where(sql`${schema.refunds.id} = ${id}`);
+  const approvalId = await requestApproval(fx.tx, {
+    kind: 'refund',
+    entityId: id,
+    summary: `Refund ₹${(amountPaise / 100).toFixed(2)} on order ${orderNo}: ${reason}`,
+    amountPaise,
+    requestedBy: fx.actor.kind === 'user' ? fx.actor.user.userId : null,
+  });
+  await fx.audit({
+    action: 'refund.held',
+    entityType: 'refund',
+    entityId: id,
+    after: { approvalId, amountPaise },
+  });
+  return true;
 }
 
 async function auditRefund(fx: FxContext, id: string, r: NewRefund, method: string) {
@@ -154,7 +189,7 @@ export async function processRefund(
     const rows = (await tx.execute(sql`
       select r.id, r.amount_paise, r.idempotency_key, r.attempts, r.order_id, p.provider_payment_id
         from ${schema.refunds} r join ${schema.payments} p on p.id = r.payment_id
-       where r.id = ${refundId} and r.method = 'provider'
+       where r.id = ${refundId} and r.method = 'provider' and not r.held_for_approval
          and (r.status in ('pending', 'failed')
               or (r.status = 'processing' and r.updated_at < ${new Date(now.getTime() - 15 * 60_000).toISOString()}::timestamptz))
        for update of r skip locked`)) as unknown as {
@@ -281,6 +316,12 @@ export async function markManualRefundPaid(
   if (!r || r.method !== 'manual')
     throw new DomainError('not_found', 'manual refund not found', 404);
   if (r.status === 'processed') return;
+  if (r.heldForApproval)
+    throw new DomainError(
+      'conflict',
+      'this refund is waiting for a second admin to approve it',
+      409,
+    );
   await fx.tx
     .update(schema.refunds)
     .set({ status: 'processed', processedAt: fx.now, lastError: null, updatedAt: fx.now })
@@ -303,7 +344,7 @@ export async function retryRefunds(
   const now = opts.now ?? new Date();
   const due = (await deps.db.execute(sql`
     select id from ${schema.refunds}
-     where method = 'provider' and attempts < ${MAX_ATTEMPTS}
+     where method = 'provider' and attempts < ${MAX_ATTEMPTS} and not held_for_approval
        and ((status in ('pending', 'failed') and coalesce(next_attempt_at, created_at) <= ${now.toISOString()}::timestamptz)
             or (status = 'processing' and updated_at < ${new Date(now.getTime() - 15 * 60_000).toISOString()}::timestamptz))
      order by created_at limit ${opts.limit ?? 50}`)) as unknown as { id: string }[];

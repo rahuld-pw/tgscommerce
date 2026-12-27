@@ -105,6 +105,7 @@ const CLASSES = {
   /** Central configuration and logs: admins only. */
   admin: [
     'audit_logs',
+    'approval_requests',
     'auth_handoffs',
     'brand_suppliers',
     'campaign_recipients',

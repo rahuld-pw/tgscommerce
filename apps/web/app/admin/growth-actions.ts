@@ -108,7 +108,7 @@ export async function saveCartRemindersAction(_: FormState, fd: FormData): Promi
 }
 
 export async function saveShopSettingsAction(
-  section: 'payments' | 'loyalty',
+  section: 'payments' | 'loyalty' | 'approvals',
   _: FormState,
   fd: FormData,
 ): Promise<FormState> {
@@ -117,7 +117,14 @@ export async function saveShopSettingsAction(
       const upiVpa = str(fd, 'upiVpa') ?? '';
       if (section === 'payments' && upiVpa && !isUpiVpa(upiVpa))
         throw new DomainError('invalid', t.growth.settings.upiVpaBad, 422);
-      if (section === 'payments')
+      if (section === 'approvals')
+        await saveShopSettings(ctx, {
+          approvalOfferBp: percentBp(fd, 'offerPct'),
+          approvalOfferFlatPaise: paise(fd, 'offerFlat'),
+          approvalWriteOffPaise: paise(fd, 'writeOff'),
+          approvalRefundPaise: paise(fd, 'refund'),
+        });
+      else if (section === 'payments')
         await saveShopSettings(ctx, {
           codEnabled: bool(fd, 'codEnabled'),
           codMaxOrderPaise: paise(fd, 'codMax'),

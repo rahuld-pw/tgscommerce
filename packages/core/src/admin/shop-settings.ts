@@ -36,6 +36,11 @@ export interface ShopSettings {
   birthdayTreatPaise: number;
   birthdayMinOrderPaise: number;
   birthdayValidDays: number;
+  /** Second-admin approval limits (D-193); 0 = never ask. */
+  approvalOfferBp: number;
+  approvalOfferFlatPaise: number;
+  approvalWriteOffPaise: number;
+  approvalRefundPaise: number;
 }
 
 export const isUpiVpaOrBlank = (v: unknown): v is string => v === '' || isUpiVpa(v);
@@ -67,6 +72,10 @@ const FIELDS = {
   birthdayTreatPaise: ['birthday_treat_paise', 10_000, isPositiveInt],
   birthdayMinOrderPaise: ['birthday_min_order_paise', 49_900, isNonNegativeInt],
   birthdayValidDays: ['birthday_valid_days', 14, isPositiveInt],
+  approvalOfferBp: ['approval_offer_bp', 3_000, isNonNegativeInt],
+  approvalOfferFlatPaise: ['approval_offer_flat_paise', 50_000, isNonNegativeInt],
+  approvalWriteOffPaise: ['approval_write_off_paise', 500_000, isNonNegativeInt],
+  approvalRefundPaise: ['approval_refund_paise', 500_000, isNonNegativeInt],
 } as const satisfies Record<
   keyof ShopSettings,
   readonly [string, boolean | number | string, (v: unknown) => boolean]
@@ -102,6 +111,10 @@ const LIMITS: Partial<Record<keyof ShopSettings, number>> = {
   birthdayTreatPaise: 1_000_000,
   birthdayMinOrderPaise: 10_000_000,
   birthdayValidDays: 90,
+  approvalOfferBp: 10_000,
+  approvalOfferFlatPaise: 100_000_000,
+  approvalWriteOffPaise: 100_000_000,
+  approvalRefundPaise: 100_000_000,
 };
 
 export async function saveShopSettings(

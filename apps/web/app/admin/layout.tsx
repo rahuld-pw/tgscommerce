@@ -20,6 +20,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         { href: '/admin', label: t.admin.dashboard, icon: 'home' },
         { href: '/admin/reports', label: t.reports.title, icon: 'chart' },
         { href: '/admin/funnel', label: t.funnel.nav, icon: 'chart' },
+        { href: '/admin/approvals', label: t.approvals.nav, icon: 'alert' },
         { href: '/admin/gst', label: t.gst.nav, icon: 'chart' },
       ],
     },

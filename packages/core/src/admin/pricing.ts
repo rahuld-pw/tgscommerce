@@ -1,3 +1,4 @@
+import { approvalLimits, offerNeedsApproval, requestApproval } from './approval-base';
 import { schema, sql, type Tx } from '@gk/db';
 import { validateTiers } from '@gk/pricing';
 import {
@@ -42,7 +43,13 @@ async function assertScopeTargets(tx: Tx, scopes: readonly ScopeInput[]) {
 // ---------------------------------------------------------------- offer campaigns
 
 /** Create or update a campaign; tiers and scopes are replaced as a whole. */
-export async function saveCampaign(ctx: AdminContext, raw: CampaignInput & { id?: string | null }) {
+export async function saveCampaign(
+  ctx: AdminContext,
+  raw: CampaignInput & { id?: string | null },
+  opts: {
+    /** Set only by `decideApproval` once a second admin agreed (D-193). */ approved?: boolean;
+  } = {},
+): Promise<{ id: string | null; approvalId: string | null }> {
   const input = campaignInputSchema.parse(raw);
   const tiers = [...input.tiers].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
   const problems = validateTiers(
@@ -55,6 +62,26 @@ export async function saveCampaign(ctx: AdminContext, raw: CampaignInput & { id?
   if (problems.length) throw invalid('tiers are invalid', { problems });
   const result = await adminTx(ctx, 'pricing.write', async (tx, audit) => {
     await assertScopeTargets(tx, input.scopes);
+    // Deep discounts wait for a second admin (D-193); the live offer stays as it was meanwhile.
+    if (!opts.approved && offerNeedsApproval(tiers, await approvalLimits(tx))) {
+      const deepest = tiers
+        .map((t) => (t.discountType === 'percent' ? `${t.value / 100}%` : `₹${t.value / 100}`))
+        .join(', ');
+      const approvalId = await requestApproval(tx, {
+        kind: 'offer',
+        entityId: raw.id ?? null,
+        summary: `${raw.id ? 'Change' : 'Create'} offer “${input.name}”: ${deepest} off`,
+        payload: { ...raw, id: raw.id ?? null },
+        requestedBy: ctx.actor.userId,
+      });
+      await audit({
+        action: 'offer_campaign.approval_requested',
+        entityType: 'approval_request',
+        entityId: approvalId,
+        after: { name: input.name, campaignId: raw.id ?? null },
+      });
+      return { id: raw.id ?? null, approvalId, held: true as const };
+    }
     const values = {
       name: input.name,
       description: input.description ?? null,
@@ -107,10 +134,10 @@ export async function saveCampaign(ctx: AdminContext, raw: CampaignInput & { id?
       before,
       after: { ...values, tiers, scopes: input.scopes },
     });
-    return { id };
+    return { id: id as string | null, approvalId: null as string | null, held: false as const };
   });
-  pricingChanged();
-  return result;
+  if (!result.held) pricingChanged();
+  return { id: result.id, approvalId: result.approvalId };
 }
 
 async function campaignChildren(tx: Tx, id: string) {

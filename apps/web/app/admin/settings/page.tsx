@@ -171,6 +171,38 @@ export default async function ShopSettingsPage() {
             </Grid>
           </AdminForm>
         </Card>
+        <Card data-testid="approval-limits">
+          <CardTitle className="mb-1">{t.approvals.settings.title}</CardTitle>
+          <p className="mb-4 text-sm text-ink-500">{t.approvals.settings.hint}</p>
+          <AdminForm action={saveShopSettingsAction.bind(null, 'approvals')}>
+            <Grid>
+              <Field
+                name="offerPct"
+                label={t.approvals.settings.offerPct}
+                defaultValue={s.approvalOfferBp / 100}
+                inputMode="decimal"
+              />
+              <Field
+                name="offerFlat"
+                label={t.approvals.settings.offerFlat}
+                defaultValue={rupees(s.approvalOfferFlatPaise)}
+                inputMode="decimal"
+              />
+              <Field
+                name="writeOff"
+                label={t.approvals.settings.writeOff}
+                defaultValue={rupees(s.approvalWriteOffPaise)}
+                inputMode="decimal"
+              />
+              <Field
+                name="refund"
+                label={t.approvals.settings.refund}
+                defaultValue={rupees(s.approvalRefundPaise)}
+                inputMode="decimal"
+              />
+            </Grid>
+          </AdminForm>
+        </Card>
         <Card data-testid="cart-reminders">
           <CardTitle className="mb-1">{S.reminders}</CardTitle>
           <p className="mb-4 text-sm text-ink-500">{S.remindersIntro}</p>

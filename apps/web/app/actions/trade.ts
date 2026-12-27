@@ -125,7 +125,7 @@ export const requestWriteOffAction = async (loc: string, _: FormState, fd: FormD
       reason: WRITE_OFF_REASONS.includes(reason) ? reason : 'other',
       note: str(fd, 'note') ?? '',
     });
-    return r.status === 'approved' ? W.done : W.asked;
+    return r.status === 'approved' ? W.done : r.approvalId ? W.escalated : W.asked;
   }, woPaths(loc));
 
 export const decideWriteOffAction = async (
@@ -136,6 +136,6 @@ export const decideWriteOffAction = async (
   fd: FormData,
 ) =>
   runStore(async (ctx) => {
-    await decideWriteOff(ctx, id, { approve, note: str(fd, 'decisionNote') ?? null });
-    return approve ? W.approved : W.rejected;
+    const r = await decideWriteOff(ctx, id, { approve, note: str(fd, 'decisionNote') ?? null });
+    return r.approvalId ? W.escalated : approve ? W.approved : W.rejected;
   }, woPaths(loc));
