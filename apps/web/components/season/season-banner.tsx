@@ -24,7 +24,6 @@ export function SeasonBanner({
   const target = Date.parse(`${startsOn}T00:00:00+05:30`);
   const [at, setAt] = useState(() => Date.parse(now));
   useEffect(() => {
-    setAt(Date.now());
     const id = setInterval(() => setAt(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
