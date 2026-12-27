@@ -9,7 +9,7 @@ import { cartOwner } from '@/server/cart';
 import { menuCategories } from '@/server/categories';
 import { db } from '@/server/db';
 import { CartDrawer } from './cart/cart-drawer';
-import { SchoolIcon, UserIcon } from './icons';
+import { SchoolIcon, StoreIcon, UserIcon } from './icons';
 import { SearchBox } from './nav/search-box';
 import { LocationChip } from './location-chip';
 import { CategoryBar } from './nav/category-bar';
@@ -80,6 +80,10 @@ export async function SiteHeader() {
           <Link href="/schools" className={wideLink}>
             <SchoolIcon className="size-4" />
             {t.catalog.schools}
+          </Link>
+          <Link href="/stores" className={wideLink}>
+            <StoreIcon className="size-4" />
+            {t.stores.nav}
           </Link>
           {staff.map((l) => (
             <Link key={l.href} href={l.href as '/admin'} className={wideLink}>

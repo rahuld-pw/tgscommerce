@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { sitemapEntries } from '@gk/core';
+import { publicStores, sitemapEntries } from '@gk/core';
 import { db } from '@/server/db';
 import { absoluteUrl, siteSeo } from '@/server/seo';
 
@@ -11,12 +11,18 @@ const PRIORITY = { category: 0.8, school: 0.8, booklist: 0.7, kit: 0.7, product:
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const seo = await siteSeo();
   if (!seo.allowIndexing) return [];
-  const rows = await sitemapEntries(db());
+  const [rows, stores] = await Promise.all([sitemapEntries(db()), publicStores(db())]);
   const fixed: MetadataRoute.Sitemap = [
     { url: absoluteUrl('/'), changeFrequency: 'daily', priority: 1 },
     { url: absoluteUrl('/schools'), changeFrequency: 'weekly', priority: 0.9 },
     { url: absoluteUrl('/booklists'), changeFrequency: 'weekly', priority: 0.9 },
     { url: absoluteUrl('/kit-finder'), changeFrequency: 'weekly', priority: 0.9 },
+    { url: absoluteUrl('/stores'), changeFrequency: 'weekly', priority: 0.8 },
+    ...stores.map((s) => ({
+      url: absoluteUrl(`/stores/${s.slug}`),
+      changeFrequency: 'weekly' as const,
+      priority: 0.7,
+    })),
     { url: absoluteUrl('/bulk'), changeFrequency: 'monthly', priority: 0.5 },
     ...['/privacy', '/terms', '/policies/shipping', '/policies/returns'].map((p) => ({
       url: absoluteUrl(p),

@@ -17,6 +17,7 @@ import {
   CloseIcon,
   MenuIcon,
   SchoolIcon,
+  StoreIcon,
   UserIcon,
 } from '../icons';
 
@@ -211,6 +212,14 @@ export function MobileMenu({
                 >
                   <SchoolIcon className="size-6" />
                   <span className="flex-1">{t.growth.booklists.shopTitle}</span>
+                  <ChevronRightIcon className="size-5" />
+                </Link>
+                <Link
+                  href="/stores"
+                  className="mt-2 flex items-center gap-3 rounded-2xl border border-ink-300 bg-white px-4 py-4 font-semibold text-ink-900"
+                >
+                  <StoreIcon className="size-6 text-brand-600" />
+                  <span className="flex-1">{t.stores.title}</span>
                   <ChevronRightIcon className="size-5" />
                 </Link>
 

@@ -840,3 +840,41 @@ export const addressSchema = z
 export const addressListResponseSchema = z
   .object({ addresses: z.array(addressSchema) })
   .meta({ id: 'AddressList' });
+
+// ---------------------------------------------------------------- store pages (D-188)
+
+const dayEnum = z.enum(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']);
+export const publicStoreSchema = z
+  .object({
+    slug: z.string(),
+    code: z.string(),
+    name: z.string(),
+    addressLine: z.string(),
+    city: z.string(),
+    state: z.string(),
+    pincode: z.string(),
+    phone: z.string().nullable(),
+    lat: z.number().nullable(),
+    lng: z.number().nullable(),
+    hours: z.array(z.object({ day: dayEnum, ranges: z.array(z.tuple([z.string(), z.string()])) })),
+    schools: z.array(z.object({ name: z.string(), slug: z.string() })),
+  })
+  .meta({ id: 'PublicStore' });
+
+export const openStateSchema = z
+  .object({
+    open: z.boolean(),
+    today: z.array(z.tuple([z.string(), z.string()])),
+    until: z.string().nullable(),
+    nextDay: dayEnum.nullable(),
+  })
+  .meta({ id: 'OpenState' });
+
+export const storePageSchema = z
+  .object({
+    store: publicStoreSchema,
+    open: openStateSchema,
+    queueWaiting: z.number().int(),
+    inStock: z.array(productCardSchema.extend({ imageUrl: z.string().nullable() })),
+  })
+  .meta({ id: 'StorePage' });

@@ -5,6 +5,7 @@ export { TtlCache } from './cache';
 export * from './availability';
 export * from './locations/context';
 export * from './locations/pickup-stores';
+export * from './locations/store-pages';
 export * from './locations/resolve';
 export * from './catalog/search';
 export * from './catalog/queries';

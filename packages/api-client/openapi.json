@@ -4010,6 +4010,151 @@
         }
       }
     },
+    "/stores": {
+      "get": {
+        "summary": "Stores shoppers can visit, with hours and whether each is open now (D-188)",
+        "tags": ["catalog"],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "stores": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "slug": { "type": "string" },
+                          "code": { "type": "string" },
+                          "name": { "type": "string" },
+                          "addressLine": { "type": "string" },
+                          "city": { "type": "string" },
+                          "state": { "type": "string" },
+                          "pincode": { "type": "string" },
+                          "phone": { "nullable": true, "type": "string" },
+                          "lat": { "nullable": true, "type": "number" },
+                          "lng": { "nullable": true, "type": "number" },
+                          "hours": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "day": {
+                                  "type": "string",
+                                  "enum": [
+                                    "mon",
+                                    "tue",
+                                    "wed",
+                                    "thu",
+                                    "fri",
+                                    "sat",
+                                    "sun"
+                                  ]
+                                },
+                                "ranges": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "array",
+                                    "items": {
+                                      "anyOf": [
+                                        { "type": "string" },
+                                        { "type": "string" }
+                                      ]
+                                    },
+                                    "minItems": 2,
+                                    "maxItems": 2
+                                  }
+                                }
+                              },
+                              "required": ["day", "ranges"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "schools": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": { "type": "string" },
+                                "slug": { "type": "string" }
+                              },
+                              "required": ["name", "slug"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "open": { "$ref": "#/components/schemas/OpenState" }
+                        },
+                        "required": [
+                          "slug",
+                          "code",
+                          "name",
+                          "addressLine",
+                          "city",
+                          "state",
+                          "pincode",
+                          "phone",
+                          "lat",
+                          "lng",
+                          "hours",
+                          "schools",
+                          "open"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["stores"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stores/{slug}": {
+      "get": {
+        "summary": "One store: hours, today's pickup queue and what is in stock",
+        "tags": ["catalog"],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/StorePage" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/kit-finder": {
       "get": {
         "summary": "Kit finder: a school's classes, and with grade its lists and kits (D-187)",
@@ -7368,6 +7513,155 @@
           }
         },
         "required": ["addresses"],
+        "additionalProperties": false
+      },
+      "PublicStore": {
+        "type": "object",
+        "properties": {
+          "slug": { "type": "string" },
+          "code": { "type": "string" },
+          "name": { "type": "string" },
+          "addressLine": { "type": "string" },
+          "city": { "type": "string" },
+          "state": { "type": "string" },
+          "pincode": { "type": "string" },
+          "phone": { "nullable": true, "type": "string" },
+          "lat": { "nullable": true, "type": "number" },
+          "lng": { "nullable": true, "type": "number" },
+          "hours": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "day": {
+                  "type": "string",
+                  "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+                },
+                "ranges": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [{ "type": "string" }, { "type": "string" }]
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              "required": ["day", "ranges"],
+              "additionalProperties": false
+            }
+          },
+          "schools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string" },
+                "slug": { "type": "string" }
+              },
+              "required": ["name", "slug"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "slug",
+          "code",
+          "name",
+          "addressLine",
+          "city",
+          "state",
+          "pincode",
+          "phone",
+          "lat",
+          "lng",
+          "hours",
+          "schools"
+        ],
+        "additionalProperties": false
+      },
+      "OpenState": {
+        "type": "object",
+        "properties": {
+          "open": { "type": "boolean" },
+          "today": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "anyOf": [{ "type": "string" }, { "type": "string" }]
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "until": { "nullable": true, "type": "string" },
+          "nextDay": {
+            "nullable": true,
+            "type": "string",
+            "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+          }
+        },
+        "required": ["open", "today", "until", "nextDay"],
+        "additionalProperties": false
+      },
+      "StorePage": {
+        "type": "object",
+        "properties": {
+          "store": { "$ref": "#/components/schemas/PublicStore" },
+          "open": { "$ref": "#/components/schemas/OpenState" },
+          "queueWaiting": { "type": "integer" },
+          "inStock": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "slug": { "type": "string" },
+                "name": { "type": "string" },
+                "type": { "type": "string", "enum": ["standard", "kit"] },
+                "categoryName": { "type": "string" },
+                "imageKey": { "nullable": true, "type": "string" },
+                "pricePaise": { "type": "integer" },
+                "mrpPaise": { "type": "integer" },
+                "variantCount": { "type": "integer" },
+                "quickAddSkuId": { "nullable": true, "type": "string" },
+                "ownBrand": { "type": "boolean" },
+                "badge": {
+                  "nullable": true,
+                  "allOf": [
+                    { "$ref": "#/components/schemas/AvailabilityBadge" }
+                  ]
+                },
+                "offer": {
+                  "nullable": true,
+                  "allOf": [{ "$ref": "#/components/schemas/OfferBadge" }]
+                },
+                "imageUrl": { "nullable": true, "type": "string" }
+              },
+              "required": [
+                "id",
+                "slug",
+                "name",
+                "type",
+                "categoryName",
+                "imageKey",
+                "pricePaise",
+                "mrpPaise",
+                "variantCount",
+                "quickAddSkuId",
+                "ownBrand",
+                "badge",
+                "offer",
+                "imageUrl"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["store", "open", "queueWaiting", "inStock"],
         "additionalProperties": false
       },
       "StaffLocation": {

@@ -64,6 +64,11 @@ export async function SiteFooter() {
               </Link>
             </li>
             <li>
+              <Link href="/stores" className={link}>
+                {t.stores.nav}
+              </Link>
+            </li>
+            <li>
               <Link href="/search?type=kit" className={link}>
                 {t.footer.kits}
               </Link>

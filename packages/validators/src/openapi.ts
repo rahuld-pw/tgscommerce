@@ -876,6 +876,23 @@ const paths: Record<string, Record<string, Op>> = {
       response: v.wishlistShareSchema,
     },
   },
+  '/stores': {
+    get: {
+      summary: 'Stores shoppers can visit, with hours and whether each is open now (D-188)',
+      tags: ['catalog'],
+      response: z.object({
+        stores: z.array(v.publicStoreSchema.extend({ open: v.openStateSchema })),
+      }),
+    },
+  },
+  '/stores/{slug}': {
+    get: {
+      summary: "One store: hours, today's pickup queue and what is in stock",
+      tags: ['catalog'],
+      path: ['slug'],
+      response: v.storePageSchema,
+    },
+  },
   '/kit-finder': {
     get: {
       summary: "Kit finder: a school's classes, and with grade its lists and kits (D-187)",

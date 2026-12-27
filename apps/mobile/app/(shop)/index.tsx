@@ -170,6 +170,14 @@ export default function Home() {
             tone={TILE_TONES[2]}
             onPress={() => router.push('/kit-finder')}
           />
+          <ActionTile
+            testID="stores-tile"
+            icon="storefront"
+            title={t.stores.title}
+            subtitle={t.stores.intro}
+            tone={TILE_TONES[1]}
+            onPress={() => router.push('/stores')}
+          />
 
           <RecentlyViewed />
 

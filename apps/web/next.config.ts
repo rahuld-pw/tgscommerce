@@ -21,7 +21,8 @@ const csp = [
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   `connect-src 'self' https://*.razorpay.com${dev ? ' ws:' : ''}`,
-  'frame-src https://api.razorpay.com https://checkout.razorpay.com',
+  // OpenStreetMap embeds on store pages (D-188).
+  'frame-src https://api.razorpay.com https://checkout.razorpay.com https://www.openstreetmap.org',
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",

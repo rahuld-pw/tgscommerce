@@ -4335,6 +4335,121 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/stores': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Stores shoppers can visit, with hours and whether each is open now (D-188) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              stores: {
+                slug: string;
+                code: string;
+                name: string;
+                addressLine: string;
+                city: string;
+                state: string;
+                pincode: string;
+                phone: string | null;
+                lat: number | null;
+                lng: number | null;
+                hours: {
+                  /** @enum {string} */
+                  day: 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+                  ranges: string[][];
+                }[];
+                schools: {
+                  name: string;
+                  slug: string;
+                }[];
+                open: components['schemas']['OpenState'];
+              }[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/stores/{slug}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One store: hours, today's pickup queue and what is in stock */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          slug: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['StorePage'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/kit-finder': {
     parameters: {
       query?: never;
@@ -6602,6 +6717,56 @@ export type components = {
     };
     AddressList: {
       addresses: components['schemas']['Address'][];
+    };
+    PublicStore: {
+      slug: string;
+      code: string;
+      name: string;
+      addressLine: string;
+      city: string;
+      state: string;
+      pincode: string;
+      phone: string | null;
+      lat: number | null;
+      lng: number | null;
+      hours: {
+        /** @enum {string} */
+        day: 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+        ranges: string[][];
+      }[];
+      schools: {
+        name: string;
+        slug: string;
+      }[];
+    };
+    OpenState: {
+      open: boolean;
+      today: string[][];
+      until: string | null;
+      /** @enum {string|null} */
+      nextDay: 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun' | null;
+    };
+    StorePage: {
+      store: components['schemas']['PublicStore'];
+      open: components['schemas']['OpenState'];
+      queueWaiting: number;
+      inStock: {
+        id: string;
+        slug: string;
+        name: string;
+        /** @enum {string} */
+        type: 'standard' | 'kit';
+        categoryName: string;
+        imageKey: string | null;
+        pricePaise: number;
+        mrpPaise: number;
+        variantCount: number;
+        quickAddSkuId: string | null;
+        ownBrand: boolean;
+        badge: components['schemas']['AvailabilityBadge'] | null;
+        offer: components['schemas']['OfferBadge'] | null;
+        imageUrl: string | null;
+      }[];
     };
     StaffLocation: {
       id: string;
