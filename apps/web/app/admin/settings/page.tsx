@@ -117,6 +117,58 @@ export default async function ShopSettingsPage() {
                 inputMode="numeric"
               />
             </Grid>
+            <p className="pt-2 text-sm font-semibold">{S.levels}</p>
+            <Grid>
+              <Field
+                name="silverPoints"
+                label={S.silverPoints}
+                defaultValue={s.silverPoints}
+                inputMode="numeric"
+              />
+              <Field
+                name="silverBonus"
+                label={S.silverBonus}
+                defaultValue={s.silverBonusBp / 100}
+                inputMode="decimal"
+              />
+              <Field
+                name="goldPoints"
+                label={S.goldPoints}
+                defaultValue={s.goldPoints}
+                inputMode="numeric"
+              />
+              <Field
+                name="goldBonus"
+                label={S.goldBonus}
+                defaultValue={s.goldBonusBp / 100}
+                inputMode="decimal"
+              />
+            </Grid>
+            <Check
+              name="birthdayEnabled"
+              label={S.birthdayEnabled}
+              defaultChecked={s.birthdayEnabled}
+            />
+            <Grid>
+              <Field
+                name="birthdayTreat"
+                label={S.birthdayTreat}
+                defaultValue={rupees(s.birthdayTreatPaise)}
+                inputMode="decimal"
+              />
+              <Field
+                name="birthdayMinOrder"
+                label={S.birthdayMinOrder}
+                defaultValue={rupees(s.birthdayMinOrderPaise)}
+                inputMode="decimal"
+              />
+              <Field
+                name="birthdayValidDays"
+                label={S.birthdayValidDays}
+                defaultValue={s.birthdayValidDays}
+                inputMode="numeric"
+              />
+            </Grid>
           </AdminForm>
         </Card>
         <Card data-testid="cart-reminders">

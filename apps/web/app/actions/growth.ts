@@ -183,6 +183,7 @@ export async function saveChildAction(_: GrowthState, fd: FormData): Promise<Gro
       schoolId: s(fd, 'schoolId') || null,
       grade: grade === '' ? null : Number(grade),
       section: s(fd, 'section') || null,
+      birthDate: s(fd, 'birthDate') || null,
     });
     revalidatePath('/account', 'layout');
     return ok(G.children.saved);

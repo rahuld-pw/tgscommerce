@@ -5143,6 +5143,7 @@ export type paths = {
             schoolId?: string | null;
             grade?: number | null;
             section?: string | null;
+            birthDate?: string | null;
           };
         };
       };
@@ -5201,6 +5202,7 @@ export type paths = {
             schoolId?: string | null;
             grade?: number | null;
             section?: string | null;
+            birthDate?: string | null;
           };
         };
       };
@@ -7296,6 +7298,7 @@ export type components = {
       schoolSlug: string | null;
       grade: number | null;
       section: string | null;
+      birthDate: string | null;
     };
     LoyaltySummary: {
       balance: number;
@@ -7328,6 +7331,31 @@ export type components = {
         endsAt: string | null;
       }[];
       referralUrl: string;
+      level: {
+        /** @enum {string} */
+        level: 'member' | 'silver' | 'gold';
+        earned12m: number;
+        bonusBp: number;
+        next: {
+          /** @enum {string} */
+          level: 'silver' | 'gold';
+          pointsToGo: number;
+        } | null;
+        settings: {
+          silverPoints: number;
+          goldPoints: number;
+          silverBonusBp: number;
+          goldBonusBp: number;
+        };
+      };
+      birthdayTreats: {
+        childName: string;
+        year: number;
+        code: string | null;
+        valuePaise: number;
+        endsAt: string | null;
+        used: boolean;
+      }[];
     };
     RedeemResult: {
       code: string;

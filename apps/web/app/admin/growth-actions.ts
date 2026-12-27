@@ -137,6 +137,14 @@ export async function saveShopSettingsAction(
           loyaltyMinRedeem: int(fd, 'minRedeem'),
           referralReferrerPoints: int(fd, 'referrer'),
           referralRefereePoints: int(fd, 'referee'),
+          silverPoints: int(fd, 'silverPoints'),
+          goldPoints: int(fd, 'goldPoints'),
+          silverBonusBp: percentBp(fd, 'silverBonus'),
+          goldBonusBp: percentBp(fd, 'goldBonus'),
+          birthdayEnabled: bool(fd, 'birthdayEnabled'),
+          birthdayTreatPaise: paise(fd, 'birthdayTreat'),
+          birthdayMinOrderPaise: paise(fd, 'birthdayMinOrder'),
+          birthdayValidDays: int(fd, 'birthdayValidDays'),
         });
       return t.growth.settings.saved;
     },

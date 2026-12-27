@@ -120,6 +120,8 @@ export const childSchema = z
     schoolSlug: z.string().nullable(),
     grade: z.number().int().nullable(),
     section: z.string().nullable(),
+    /** YYYY-MM-DD, for the birthday treat (D-190). */
+    birthDate: z.string().nullable(),
   })
   .meta({ id: 'Child' });
 
@@ -128,6 +130,11 @@ export const childInputSchema = z.object({
   schoolId: uuidSchema.nullable().optional(),
   grade: grade.nullable().optional(),
   section: z.string().trim().max(4).nullable().optional(),
+  birthDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable()
+    .optional(),
 });
 
 export const loyaltySummarySchema = z
@@ -160,6 +167,31 @@ export const loyaltySummarySchema = z
     ),
     /** Invite link to share in school WhatsApp groups. */
     referralUrl: z.string(),
+    /** Silver / Gold (D-190). */
+    level: z.object({
+      level: z.enum(['member', 'silver', 'gold']),
+      earned12m: z.number().int(),
+      bonusBp: z.number().int(),
+      next: z
+        .object({ level: z.enum(['silver', 'gold']), pointsToGo: z.number().int() })
+        .nullable(),
+      settings: z.object({
+        silverPoints: z.number().int(),
+        goldPoints: z.number().int(),
+        silverBonusBp: z.number().int(),
+        goldBonusBp: z.number().int(),
+      }),
+    }),
+    birthdayTreats: z.array(
+      z.object({
+        childName: z.string(),
+        year: z.number().int(),
+        code: z.string().nullable(),
+        valuePaise: z.number().int(),
+        endsAt: z.string().nullable(),
+        used: z.boolean(),
+      }),
+    ),
   })
   .meta({ id: 'LoyaltySummary' });
 

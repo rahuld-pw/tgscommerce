@@ -181,6 +181,17 @@ export const NOTIFICATION_TEMPLATES: DefaultTemplate[] = [
     sms: 'Gurukulam Store: a friend you invited placed their first order. {{points}} reward points are now yours: {{link}}',
   },
   {
+    key: 'birthday.treat',
+    subject: 'Happy birthday, {{title}}! A treat from us',
+    sms: 'Gurukulam Store: happy birthday to {{title}}! Here is {{amount}} off your next order with code {{coupon}}: {{link}}',
+    body: 'Hi {{name}}, happy birthday to {{title}}! As a little treat, here is {{amount}} off your next order. Use code {{coupon}} at checkout. See your rewards: {{link}}',
+  },
+  {
+    key: 'loyalty.level',
+    subject: 'You reached {{title}}',
+    sms: 'Gurukulam Store: you reached {{title}} level. You now earn {{points}}% more reward points on every order: {{link}}',
+  },
+  {
     key: 'campaign.message',
     marketing: true,
     active: true,

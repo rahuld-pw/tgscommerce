@@ -2,6 +2,7 @@ export * from './booklists';
 export * from './slots';
 export * from './delivery-slots';
 export * from './loyalty';
+export * from './loyalty-levels';
 export * from './family';
 export * from './refill';
 export * from './insights';

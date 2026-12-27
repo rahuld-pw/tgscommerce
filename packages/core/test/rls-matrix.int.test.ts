@@ -58,6 +58,7 @@ const CLASSES = {
     'referrals',
     'profiles',
     'prize_draws',
+    'birthday_treats',
     'stock_alerts',
     'store_credits',
     'user_roles',

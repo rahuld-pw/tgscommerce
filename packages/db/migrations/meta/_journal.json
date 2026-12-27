@@ -302,6 +302,13 @@
       "when": 1798379896640,
       "tag": "0042_campaigns",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798380377576,
+      "tag": "0043_loyalty_levels_birthdays",
+      "breakpoints": true
     }
   ]
 }

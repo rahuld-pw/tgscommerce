@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  date,
   boolean,
   check,
   doublePrecision,
@@ -81,6 +82,8 @@ export const studentProfiles = pgTable(
     grade: smallint('grade'),
     board: text('board'),
     section: text('section'),
+    /** For the birthday treat (D-190); optional. */
+    birthDate: date('birth_date'),
     ...timestamps(),
   },
   (t) => [

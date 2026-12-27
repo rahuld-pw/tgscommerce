@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { loyaltySummary, myPrizes } from '@gk/core';
+import { loyaltySummary, myBirthdayTreats, myPrizes } from '@gk/core';
+import Link from 'next/link';
 import { PrizeCode } from '@/components/discover/prize-code';
 import { Card, CardTitle } from '@gk/ui';
 import { redeemPointsAction } from '@/app/actions/growth';
@@ -27,11 +28,24 @@ const day = (iso: string) =>
 /** Points, coupons from points and the invite link for school WhatsApp groups (D-131). */
 export default async function RewardsPage() {
   const user = await requireUser('/account/rewards');
-  const [r, brand, prizes] = await Promise.all([
+  const [r, brand, prizes, treats] = await Promise.all([
     loyaltySummary(db(), user.userId),
     siteBrand(),
     myPrizes(db(), user.userId),
+    myBirthdayTreats(db(), user.userId),
   ]);
+  const lv = r.level;
+  const LEVEL_LOOK = {
+    member: 'from-ink-100 to-white text-ink-900',
+    silver: 'from-slate-200 via-slate-100 to-white text-ink-900',
+    gold: 'from-amber-200 via-yellow-100 to-white text-ink-900',
+  } as const;
+  const span = lv.next
+    ? lv.next.level === 'silver'
+      ? lv.settings.silverPoints
+      : lv.settings.goldPoints
+    : 1;
+  const pct = lv.next ? Math.min(100, Math.round((lv.earned12m / span) * 100)) : 100;
   const link = `${env().APP_URL}/r/${r.referralCode}`;
   const share = format(R.shareText, { shop: brand.name, link });
   const s = r.settings;
@@ -54,6 +68,73 @@ export default async function RewardsPage() {
           {s.enabled ? format(R.earnRule, { pct: s.earnBp / 100 }) : R.off}
         </p>
       </section>
+      <section
+        className={`space-y-3 rounded-3xl bg-gradient-to-br p-6 shadow-[var(--shadow-card)] ring-1 ring-ink-300/50 ${LEVEL_LOOK[lv.level]}`}
+        data-testid="loyalty-level"
+      >
+        <p className="text-sm font-medium text-ink-500">{R.level}</p>
+        <p className="flex items-center gap-2 font-display text-3xl font-extrabold">
+          <span aria-hidden>
+            {lv.level === 'gold' ? '🥇' : lv.level === 'silver' ? '🥈' : '⭐'}
+          </span>
+          {R.levels[lv.level]}
+        </p>
+        {lv.bonusBp > 0 ? (
+          <p className="font-semibold text-emerald-700">
+            {format(R.levelBonus, { pct: lv.bonusBp / 100 })}
+          </p>
+        ) : null}
+        <div
+          className="h-2.5 overflow-hidden rounded-full bg-ink-300/40"
+          role="progressbar"
+          aria-valuenow={pct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-brand-500 to-accent-500"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+        <p className="text-sm text-ink-700">
+          {lv.next
+            ? format(R.levelNext, { points: lv.next.pointsToGo, level: R.levels[lv.next.level] })
+            : R.levelTop}
+        </p>
+        <p className="text-xs text-ink-500">
+          {format(R.levelRule, { silver: lv.settings.silverPoints, gold: lv.settings.goldPoints })}
+        </p>
+      </section>
+      <Card className="space-y-3" data-testid="birthday-treats">
+        <CardTitle>{R.birthdays}</CardTitle>
+        {treats.length === 0 ? (
+          <p className="text-sm text-ink-500">
+            {R.birthdaysHint}{' '}
+            <Link href="/account/children" className="font-semibold text-brand-700 hover:underline">
+              {t.growth.children.add}
+            </Link>
+          </p>
+        ) : (
+          <ul className="space-y-2 text-sm">
+            {treats.map((b) => (
+              <li
+                key={`${b.childName}-${b.year}`}
+                className="flex flex-wrap items-center justify-between gap-2"
+              >
+                <span>
+                  🎂 {format(R.birthdayFor, { name: b.childName, year: b.year })} ·{' '}
+                  {formatInr(b.valuePaise)}
+                </span>
+                {b.used ? (
+                  <span className="text-ink-500">{R.used}</span>
+                ) : b.code ? (
+                  <span className="font-mono font-semibold">{b.code}</span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
       <Card className="space-y-3">
         <CardTitle>{R.redeem}</CardTitle>
         <p className="text-sm text-ink-500">{format(R.redeemHint, { min: s.minRedeem })}</p>

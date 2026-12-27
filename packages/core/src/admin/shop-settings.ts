@@ -26,6 +26,16 @@ export interface ShopSettings {
   loyaltyMinRedeem: number;
   referralReferrerPoints: number;
   referralRefereePoints: number;
+  /** Loyalty levels (D-190): points earned in 12 months to reach Silver / Gold, and their bonus. */
+  silverPoints: number;
+  goldPoints: number;
+  silverBonusBp: number;
+  goldBonusBp: number;
+  /** Birthday treats (D-190). */
+  birthdayEnabled: boolean;
+  birthdayTreatPaise: number;
+  birthdayMinOrderPaise: number;
+  birthdayValidDays: number;
 }
 
 export const isUpiVpaOrBlank = (v: unknown): v is string => v === '' || isUpiVpa(v);
@@ -49,6 +59,14 @@ const FIELDS = {
   loyaltyMinRedeem: ['loyalty_min_redeem', 100, isPositiveInt],
   referralReferrerPoints: ['referral_referrer_points', 100, isNonNegativeInt],
   referralRefereePoints: ['referral_referee_points', 50, isNonNegativeInt],
+  silverPoints: ['loyalty_silver_points', 500, isPositiveInt],
+  goldPoints: ['loyalty_gold_points', 1500, isPositiveInt],
+  silverBonusBp: ['loyalty_silver_bonus_bp', 2500, isNonNegativeInt],
+  goldBonusBp: ['loyalty_gold_bonus_bp', 5000, isNonNegativeInt],
+  birthdayEnabled: ['birthday_enabled', true, isBool],
+  birthdayTreatPaise: ['birthday_treat_paise', 10_000, isPositiveInt],
+  birthdayMinOrderPaise: ['birthday_min_order_paise', 49_900, isNonNegativeInt],
+  birthdayValidDays: ['birthday_valid_days', 14, isPositiveInt],
 } as const satisfies Record<
   keyof ShopSettings,
   readonly [string, boolean | number | string, (v: unknown) => boolean]
@@ -77,6 +95,13 @@ const LIMITS: Partial<Record<keyof ShopSettings, number>> = {
   loyaltyMinRedeem: 100_000,
   referralReferrerPoints: 100_000,
   referralRefereePoints: 100_000,
+  silverPoints: 1_000_000,
+  goldPoints: 1_000_000,
+  silverBonusBp: 20_000,
+  goldBonusBp: 20_000,
+  birthdayTreatPaise: 1_000_000,
+  birthdayMinOrderPaise: 10_000_000,
+  birthdayValidDays: 90,
 };
 
 export async function saveShopSettings(
@@ -91,6 +116,12 @@ export async function saveShopSettings(
     const max = LIMITS[k];
     if (max !== undefined && typeof v === 'number' && v > max) throw invalid(`${k} is too large`);
   }
+  if (
+    input.silverPoints !== undefined &&
+    input.goldPoints !== undefined &&
+    input.goldPoints <= input.silverPoints
+  )
+    throw invalid('Gold must need more points than Silver');
   await adminTx(ctx, 'settings.write', async (tx, audit) => {
     const before: Record<string, unknown> = {};
     const after: Record<string, unknown> = {};

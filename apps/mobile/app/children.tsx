@@ -40,6 +40,7 @@ function ChildForm({
   const [schoolId, setSchoolId] = useState(child?.schoolId ?? '');
   const [grade, setGrade] = useState(child?.grade != null ? String(child.grade) : '');
   const [section, setSection] = useState(child?.section ?? '');
+  const [birthDate, setBirthDate] = useState(child?.birthDate ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,6 +52,7 @@ function ChildForm({
       schoolId: schoolId || null,
       grade: grade === '' ? null : Number(grade),
       section: section.trim() || null,
+      birthDate: birthDate.trim() || null,
     };
     try {
       if (child)
@@ -92,6 +94,15 @@ function ChildForm({
         autoCapitalize="characters"
         onChangeText={setSection}
       />
+      <Field
+        label={`${s.birthDate} (YYYY-MM-DD)`}
+        value={birthDate}
+        maxLength={10}
+        keyboardType="numbers-and-punctuation"
+        placeholder="2018-06-21"
+        onChangeText={setBirthDate}
+      />
+      <Muted>{s.birthDateHint}</Muted>
       {error ? <ErrorBox message={error} /> : null}
       <Button
         testID="child-save"

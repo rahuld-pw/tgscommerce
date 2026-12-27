@@ -311,3 +311,27 @@ export const prizeDraws = pgTable(
     check('prize_draws_kind', sql`${t.kind} in ('scratch', 'spin')`),
   ],
 );
+
+/**
+ * Birthday treats (D-190): one personal coupon per child per year, made on the child's birthday
+ * (IST) by job `birthday-treats`.
+ */
+export const birthdayTreats = pgTable(
+  'birthday_treats',
+  {
+    id: id(),
+    studentProfileId: uuid('student_profile_id')
+      .notNull()
+      .references(() => studentProfiles.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    year: smallint('year').notNull(),
+    couponId: uuid('coupon_id').references(() => coupons.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('birthday_treats_child_year_uq').on(t.studentProfileId, t.year),
+    index('birthday_treats_user_idx').on(t.userId),
+  ],
+);

@@ -92,6 +92,46 @@ export default function Rewards() {
             </Text>
           </GradientPanel>
 
+          <Card testID="loyalty-level">
+            <Muted>{s.level}</Muted>
+            <Text className="text-2xl font-extrabold text-ink-900">
+              {rw.level.level === 'gold' ? '🥇 ' : rw.level.level === 'silver' ? '🥈 ' : '⭐ '}
+              {s.levels[rw.level.level]}
+            </Text>
+            {rw.level.bonusBp > 0 ? (
+              <Text className="font-semibold text-emerald-700">
+                {format(s.levelBonus, { pct: rw.level.bonusBp / 100 })}
+              </Text>
+            ) : null}
+            <Muted>
+              {rw.level.next
+                ? format(s.levelNext, {
+                    points: rw.level.next.pointsToGo,
+                    level: s.levels[rw.level.next.level],
+                  })
+                : s.levelTop}
+            </Muted>
+          </Card>
+
+          <Card>
+            <H2>{s.birthdays}</H2>
+            {rw.birthdayTreats.length === 0 ? (
+              <Muted>{s.birthdaysHint}</Muted>
+            ) : (
+              rw.birthdayTreats.map((b) => (
+                <View key={`${b.childName}-${b.year}`} className="flex-row justify-between py-1">
+                  <Text className="text-sm text-ink-800">
+                    🎂 {format(s.birthdayFor, { name: b.childName, year: b.year })} ·{' '}
+                    {formatInr(b.valuePaise)}
+                  </Text>
+                  <Text className="font-mono text-sm font-semibold">
+                    {b.used ? s.used : (b.code ?? '')}
+                  </Text>
+                </View>
+              ))
+            )}
+          </Card>
+
           <SpinCard />
           <MyPrizes />
 

@@ -4756,6 +4756,11 @@
                     "nullable": true,
                     "type": "string",
                     "maxLength": 4
+                  },
+                  "birthDate": {
+                    "nullable": true,
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                   }
                 },
                 "required": ["name"]
@@ -4827,6 +4832,11 @@
                     "nullable": true,
                     "type": "string",
                     "maxLength": 4
+                  },
+                  "birthDate": {
+                    "nullable": true,
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                   }
                 },
                 "required": ["name"]
@@ -8723,7 +8733,8 @@
           "schoolName": { "nullable": true, "type": "string" },
           "schoolSlug": { "nullable": true, "type": "string" },
           "grade": { "nullable": true, "type": "integer" },
-          "section": { "nullable": true, "type": "string" }
+          "section": { "nullable": true, "type": "string" },
+          "birthDate": { "nullable": true, "type": "string" }
         },
         "required": [
           "id",
@@ -8732,7 +8743,8 @@
           "schoolName",
           "schoolSlug",
           "grade",
-          "section"
+          "section",
+          "birthDate"
         ],
         "additionalProperties": false
       },
@@ -8809,7 +8821,69 @@
               "additionalProperties": false
             }
           },
-          "referralUrl": { "type": "string" }
+          "referralUrl": { "type": "string" },
+          "level": {
+            "type": "object",
+            "properties": {
+              "level": {
+                "type": "string",
+                "enum": ["member", "silver", "gold"]
+              },
+              "earned12m": { "type": "integer" },
+              "bonusBp": { "type": "integer" },
+              "next": {
+                "nullable": true,
+                "type": "object",
+                "properties": {
+                  "level": { "type": "string", "enum": ["silver", "gold"] },
+                  "pointsToGo": { "type": "integer" }
+                },
+                "required": ["level", "pointsToGo"],
+                "additionalProperties": false
+              },
+              "settings": {
+                "type": "object",
+                "properties": {
+                  "silverPoints": { "type": "integer" },
+                  "goldPoints": { "type": "integer" },
+                  "silverBonusBp": { "type": "integer" },
+                  "goldBonusBp": { "type": "integer" }
+                },
+                "required": [
+                  "silverPoints",
+                  "goldPoints",
+                  "silverBonusBp",
+                  "goldBonusBp"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": ["level", "earned12m", "bonusBp", "next", "settings"],
+            "additionalProperties": false
+          },
+          "birthdayTreats": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "childName": { "type": "string" },
+                "year": { "type": "integer" },
+                "code": { "nullable": true, "type": "string" },
+                "valuePaise": { "type": "integer" },
+                "endsAt": { "nullable": true, "type": "string" },
+                "used": { "type": "boolean" }
+              },
+              "required": [
+                "childName",
+                "year",
+                "code",
+                "valuePaise",
+                "endsAt",
+                "used"
+              ],
+              "additionalProperties": false
+            }
+          }
         },
         "required": [
           "balance",
@@ -8819,7 +8893,9 @@
           "referralCode",
           "referrals",
           "coupons",
-          "referralUrl"
+          "referralUrl",
+          "level",
+          "birthdayTreats"
         ],
         "additionalProperties": false
       },

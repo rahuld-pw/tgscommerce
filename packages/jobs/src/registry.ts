@@ -4,6 +4,7 @@ import {
   runPaymentCheck,
   runCartReminders,
   runMessageCampaigns,
+  runBirthdayTreats,
   runStockAlerts,
   runWishlistOffers,
   expirePickups,
@@ -187,6 +188,19 @@ export const jobs: JobDefinition[] = [
       if (!res.users) return res;
       const sent = await sendOutbox(db, { ...notify(), limit: 200 });
       log.info({ ...res, sent }, 'wishlist offers queued');
+      return { ...res, sent: sent.sent };
+    },
+  },
+  {
+    name: 'birthday-treats',
+    cron: '5 8 * * *',
+    description:
+      'Makes a one-use coupon for each child whose birthday is today (IST) and tells the parent, once a year per child (D-190).',
+    async run({ db, now, log, notify }) {
+      const res = await runBirthdayTreats(db, { now });
+      if (!res.treats) return res;
+      const sent = await sendOutbox(db, { ...notify(), limit: 200 });
+      log.info({ ...res, sent }, 'birthday treats made');
       return { ...res, sent: sent.sent };
     },
   },

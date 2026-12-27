@@ -31,6 +31,7 @@ function ChildFields({
     schoolId: string | null;
     grade: number | null;
     section: string | null;
+    birthDate?: string | null;
   };
   schools: { id: string; name: string; city: string }[];
 }) {
@@ -72,6 +73,16 @@ function ChildFields({
       <label className="text-sm">
         <span className="mb-1 block font-medium">{C.section}</span>
         <input name="section" maxLength={4} defaultValue={child?.section ?? ''} className={input} />
+      </label>
+      <label className="text-sm">
+        <span className="mb-1 block font-medium">{C.birthDate}</span>
+        <input
+          name="birthDate"
+          type="date"
+          defaultValue={child?.birthDate ?? ''}
+          className={input}
+        />
+        <span className="mt-1 block text-xs text-ink-500">{C.birthDateHint}</span>
       </label>
     </div>
   );

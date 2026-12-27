@@ -3,6 +3,7 @@ import { type Database, type Executor, schema, sql, writeAudit } from '@gk/db';
 import { DomainError, invalid } from '../errors';
 import { enqueueNotices } from '../notifications/enqueue';
 import { isBool, isNonNegativeInt, readSetting } from '../settings';
+import { levelFor, levelStatus, type LevelStatus, withBonus } from './loyalty-levels';
 
 /**
  * Loyalty points and referrals (D-131). Points are an append-only ledger. Customers earn on
@@ -75,13 +76,16 @@ export interface LoyaltySummary {
   referrals: { joined: number; rewarded: number };
   /** Unused personal coupons made from points. */
   coupons: { code: string; valuePaise: number; endsAt: string | null }[];
+  /** Silver / Gold level from the last 12 months (D-190). */
+  level: LevelStatus;
 }
 
 export async function loyaltySummary(db: Database, userId: string): Promise<LoyaltySummary> {
-  const [settings, balance, code] = await Promise.all([
+  const [settings, balance, code, level] = await Promise.all([
     loyaltySettings(db),
     pointsBalance(db, userId),
     ensureReferralCode(db, userId),
+    levelStatus(db, userId),
   ]);
   const history = (await db.execute(sql`
     select l.id, l.points, l.kind, l.note, o.order_no, c.code::text as coupon_code, l.created_at
@@ -118,6 +122,7 @@ export async function loyaltySummary(db: Database, userId: string): Promise<Loya
     balance,
     valuePaise: Math.max(0, balance) * settings.pointPaise,
     settings,
+    level,
     referralCode: code,
     referrals: { joined: refs?.joined ?? 0, rewarded: refs?.rewarded ?? 0 },
     coupons: coupons.map((c) => ({
@@ -152,7 +157,9 @@ export async function awardOrderPoints(
   const [v] = (await tx.execute(sql`
     select coalesce(sum(line_total_paise), 0)::bigint as value
       from ${schema.orderItems} where order_id = ${order.id}`)) as unknown as { value: number }[];
-  const points = pointsFor(Number(v?.value ?? 0), s);
+  // Level bonus (D-190): the level before this order counts.
+  const before = await levelStatus(tx, order.userId);
+  const points = withBonus(pointsFor(Number(v?.value ?? 0), s), before.bonusBp);
   if (points > 0) {
     const rows = (await tx.execute(sql`
       insert into ${schema.loyaltyLedger} (user_id, points, kind, order_id, note)
@@ -165,6 +172,19 @@ export async function awardOrderPoints(
           userId: order.userId,
           templateKey: 'loyalty.earned',
           payload: { orderNo: order.orderNo, points, path: '/account/rewards' },
+        },
+      ]);
+    const after = levelFor(before.earned12m + (rows.length ? points : 0), before.settings);
+    if (rows.length && after.level !== before.level && after.level !== 'member')
+      await enqueueNotices(tx, [
+        {
+          userId: order.userId,
+          templateKey: 'loyalty.level',
+          payload: {
+            title: after.level === 'gold' ? 'Gold' : 'Silver',
+            points: after.bonusBp / 100,
+            path: '/account/rewards',
+          },
         },
       ]);
   }

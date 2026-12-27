@@ -1,4 +1,5 @@
 import { type Database, type Executor, schema, sql } from '@gk/db';
+import { GRADE_MAX, GRADE_MIN } from '@gk/validators';
 import { invalid, notFound } from '../errors';
 
 /**
@@ -14,6 +15,8 @@ export interface Child {
   schoolSlug: string | null;
   grade: number | null;
   section: string | null;
+  /** YYYY-MM-DD (D-190). */
+  birthDate: string | null;
 }
 
 export interface ChildInput {
@@ -21,13 +24,15 @@ export interface ChildInput {
   schoolId?: string | null;
   grade?: number | null;
   section?: string | null;
+  birthDate?: string | null;
 }
 
 const MAX_CHILDREN = 8;
 
 export async function listChildren(db: Executor, userId: string): Promise<Child[]> {
   const rows = (await db.execute(sql`
-    select c.id, c.name, c.school_id, s.name as school_name, s.slug as school_slug, c.grade, c.section
+    select c.id, c.name, c.school_id, s.name as school_name, s.slug as school_slug, c.grade, c.section,
+           to_char(c.birth_date, 'YYYY-MM-DD') as birth_date
       from ${schema.studentProfiles} c left join ${schema.schools} s on s.id = c.school_id
      where c.user_id = ${userId} order by c.created_at, c.name`)) as unknown as {
     id: string;
@@ -37,6 +42,7 @@ export async function listChildren(db: Executor, userId: string): Promise<Child[
     school_slug: string | null;
     grade: number | null;
     section: string | null;
+    birth_date: string | null;
   }[];
   return rows.map((r) => ({
     id: r.id,
@@ -46,6 +52,7 @@ export async function listChildren(db: Executor, userId: string): Promise<Child[
     schoolSlug: r.school_slug,
     grade: r.grade === null ? null : Number(r.grade),
     section: r.section,
+    birthDate: r.birth_date,
   }));
 }
 
@@ -53,11 +60,24 @@ function clean(input: ChildInput) {
   const name = input.name.trim().replace(/\s+/g, ' ');
   if (name.length < 1 || name.length > 60) throw invalid('name must be 1 to 60 characters');
   const grade = input.grade ?? null;
-  if (grade !== null && (!Number.isInteger(grade) || grade < -2 || grade > 12))
-    throw invalid('class must be Nursery to Class 12');
+  if (grade !== null && (!Number.isInteger(grade) || grade < GRADE_MIN || grade > GRADE_MAX))
+    throw invalid('unknown class');
   const section = input.section?.trim().toUpperCase() || null;
   if (section && !/^[A-Z0-9]{1,4}$/.test(section)) throw invalid('section is 1 to 4 letters');
-  return { name, schoolId: input.schoolId || null, grade, section };
+  const birthDate = input.birthDate?.trim() || null;
+  if (birthDate) {
+    const d = new Date(`${birthDate}T00:00:00Z`);
+    const today = new Date();
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(birthDate) ||
+      Number.isNaN(d.getTime()) ||
+      d.toISOString().slice(0, 10) !== birthDate ||
+      d > today ||
+      today.getUTCFullYear() - d.getUTCFullYear() > 30
+    )
+      throw invalid('birth date must be a real date in the last 30 years');
+  }
+  return { name, schoolId: input.schoolId || null, grade, section, birthDate };
 }
 
 export async function saveChild(

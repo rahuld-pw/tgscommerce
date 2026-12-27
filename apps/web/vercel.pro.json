@@ -40,6 +40,10 @@
       "schedule": "35 4 * * *"
     },
     {
+      "path": "/api/v1/cron/birthday-treats",
+      "schedule": "35 2 * * *"
+    },
+    {
       "path": "/api/v1/cron/campaign-send",
       "schedule": "40 * * * *"
     },
