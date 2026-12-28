@@ -311,6 +311,8 @@ export const en = {
     staffLink: 'Staff login',
   },
   admin: {
+    uploadsVanish:
+      'Uploaded photos are not being kept: this server saves them to a temporary folder. Set STORAGE_PROVIDER=supabase (with the Supabase service key) so photos stay.',
     bulkDelete: {
       selectAll: 'Select all on this page',
       selected: '{n} selected',
@@ -3530,7 +3532,7 @@ export const en = {
       },
       places: {
         title: 'Stores and schools',
-        hint: 'Stores, warehouses, delivery areas, delivery fees and schools, with store staff roles. Also clears the catalogue, stock and orders.',
+        hint: 'Stores, warehouses, delivery areas and schools, with store staff roles. Also clears the catalogue, stock and orders.',
       },
       customers: {
         title: 'Customer accounts',
@@ -3538,7 +3540,7 @@ export const en = {
       },
     },
     keeps:
-      'Always kept: staff and admin accounts, shop settings, shop name and logo, page content, integration keys, message templates, pincodes and the audit log. Uploaded images stay in storage.',
+      'Always kept: staff and admin accounts, shop settings, shop name and logo, page content, integration keys, message templates, delivery fees, pincodes and the audit log. Uploaded images stay in storage.',
     confirmLabel: 'Type {phrase} to confirm',
     submit: 'Delete for good',
     done: 'Cleared: {groups} ({n} rows).',

@@ -31,6 +31,7 @@ import { formatInr } from '@/lib/catalog-format';
 import { format, t } from '@/lib/i18n';
 import { pageAdmin } from '@/server/admin-page';
 import { currentUser } from '@/server/auth';
+import { uploadsWillVanish } from '@/server/services';
 
 const DAY = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', timeZone: 'UTC' });
 const LONG_DAY = new Intl.DateTimeFormat('en-IN', {
@@ -175,6 +176,14 @@ export default async function AdminDashboard() {
             examples: gaps.examples.map((q) => `“${q}”`).join(', '),
           })}
         </Link>
+      ) : null}
+      {uploadsWillVanish() ? (
+        <p
+          data-testid="storage-warning"
+          className="rounded-2xl bg-red-50 p-4 text-sm text-danger ring-1 ring-red-600/20"
+        >
+          {t.admin.uploadsVanish}
+        </p>
       ) : null}
       {notices.map(([text, href, id, cls], i) =>
         counts[i]! > 0 ? (

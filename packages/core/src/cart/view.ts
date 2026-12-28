@@ -1,4 +1,5 @@
 import { type Database, type Executor, schema, sql } from '@gk/db';
+import { PricingError } from '@gk/pricing';
 import type { ItemAvailability } from '../availability';
 import type { AllocationPlan, AllocProblemCode, PlanShipment } from '../checkout/allocate';
 import { planCart } from '../checkout/plan';
@@ -282,7 +283,7 @@ export async function viewCart(
   // The quote covers the lines that can be ordered, split into the planned shipments.
   let summary: CartQuote | null = null;
   const plan = planned?.plan ?? null;
-  const okIds = new Set(lines.filter((l) => !l.problem).map((l) => l.id));
+  let okIds = new Set(lines.filter((l) => !l.problem).map((l) => l.id));
   const quoteOf = (p: NonNullable<typeof planned>, ids: Set<string>) => {
     const parts = p.plan.parts.filter((x) => ids.has(x.lineId));
     const used = new Set(parts.map((x) => x.shipmentKey));
@@ -304,7 +305,24 @@ export async function viewCart(
       now,
     });
   };
-  if (planned && plan && okIds.size) summary = await quoteOf(planned, okIds);
+  if (planned && plan && okIds.size) {
+    try {
+      summary = await quoteOf(planned, okIds);
+    } catch (e) {
+      // No delivery fee rule covers a shipment (e.g. none set up yet): those lines cannot be
+      // delivered, so say so on the lines instead of failing the whole cart.
+      if (!(e instanceof PricingError) || e.code !== 'no_shipping_rule') throw e;
+      const delivered = new Set(
+        plan.shipments.filter((x) => x.mode !== 'pickup' && !x.backorder).map((x) => x.key),
+      );
+      const blocked = new Set(
+        plan.parts.filter((x) => delivered.has(x.shipmentKey)).map((x) => x.lineId),
+      );
+      for (const l of lines) if (blocked.has(l.id) && !l.problem) l.problem = 'not_deliverable';
+      okIds = new Set(lines.filter((l) => !l.problem).map((l) => l.id));
+      summary = okIds.size ? await quoteOf(planned, okIds).catch(() => null) : null;
+    }
+  }
 
   // What the other choice would cost (D-125): re-plan with the movable lines switched.
   const switchOptions: CartView['switchOptions'] = { toDelivery: null, toPickup: null };

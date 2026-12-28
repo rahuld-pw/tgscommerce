@@ -26,7 +26,7 @@ import { Check, Field, Grid, rupees, Select } from '@/components/admin/fields';
 import { ProductForm } from '@/components/admin/product-form';
 import { t } from '@/lib/i18n';
 import { pageAdmin } from '@/server/admin-page';
-import { storage } from '@/server/services';
+import { storage, uploadsWillVanish } from '@/server/services';
 import { classesReady } from '@/server/classes';
 
 export default async function EditProductPage({ params }: PageProps<'/admin/products/[id]'>) {
@@ -84,22 +84,24 @@ export default async function EditProductPage({ params }: PageProps<'/admin/prod
               action={saveSku.bind(null, p.id)}
               submitLabel={sku ? t.admin.save : t.admin.addSku}
               resetOnSuccess={!sku}
-              className={`grid items-end gap-3 rounded-2xl p-3.5 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[1.1fr_1.1fr_1.1fr_0.75fr_0.75fr_0.7fr_1fr_auto_auto] ${sku ? (sku.active ? 'bg-ink-100/40 ring-1 ring-ink-300/50' : 'bg-ink-100/70 opacity-70 ring-1 ring-ink-300/50') : 'border-2 border-dashed border-brand-300/70 bg-brand-50/40'}`}
+              className={`grid items-start gap-x-4 gap-y-3 rounded-2xl p-4 sm:grid-cols-2 lg:grid-cols-4 [&>.gk-form-actions]:col-span-full ${sku ? (sku.active ? 'bg-ink-100/40 ring-1 ring-ink-300/50' : 'bg-ink-100/70 opacity-70 ring-1 ring-ink-300/50') : 'border-2 border-dashed border-brand-300/70 bg-brand-50/40'}`}
             >
               {sku && <input type="hidden" name="id" value={sku.id} />}
               <Field name="skuCode" label="SKU code" defaultValue={sku?.skuCode} required />
               <Field name="title" label="Title" defaultValue={sku?.title} required />
-              <Field
-                name="options"
-                label="Options"
-                defaultValue={
-                  sku
-                    ? Object.entries(sku.options)
-                        .map(([k, v]) => `${k}=${v}`)
-                        .join('; ')
-                    : ''
-                }
-              />
+              <div className="sm:col-span-2">
+                <Field
+                  name="options"
+                  label="Options"
+                  defaultValue={
+                    sku
+                      ? Object.entries(sku.options)
+                          .map(([k, v]) => `${k}=${v}`)
+                          .join('; ')
+                      : ''
+                  }
+                />
+              </div>
               <Field
                 name="mrp"
                 label={t.admin.mrp}
@@ -121,14 +123,16 @@ export default async function EditProductPage({ params }: PageProps<'/admin/prod
                 defaultValue={sku?.weightG ?? 0}
               />
               <Field name="barcode" label="Barcode" defaultValue={sku?.barcode} />
-              <Field
-                name="backorderDays"
-                label={t.admin.backorderDays}
-                hint={t.admin.backorderDaysHint}
-                type="number"
-                defaultValue={sku?.backorderDays ?? ''}
-              />
-              <div>
+              <div className="sm:col-span-2">
+                <Field
+                  name="backorderDays"
+                  label={t.admin.backorderDays}
+                  hint={t.admin.backorderDaysHint}
+                  type="number"
+                  defaultValue={sku?.backorderDays ?? ''}
+                />
+              </div>
+              <div className="self-end pb-2 sm:col-span-2">
                 <Check name="active" label={t.admin.active} defaultChecked={sku?.active ?? true} />
                 <input type="hidden" name="sort" value={sku?.sort ?? skus.length} />
               </div>
@@ -177,6 +181,14 @@ export default async function EditProductPage({ params }: PageProps<'/admin/prod
             </li>
           ))}
         </ul>
+        {uploadsWillVanish() ? (
+          <p
+            data-testid="storage-warning"
+            className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-danger ring-1 ring-red-600/20"
+          >
+            {t.admin.uploadsVanish}
+          </p>
+        ) : null}
         <AdminForm
           action={uploadImage.bind(null, p.id)}
           submitLabel={t.admin.upload}

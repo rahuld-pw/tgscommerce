@@ -122,7 +122,7 @@ export const RESET_TABLES: Record<Exclude<ResetGroup, 'customers'>, readonly str
   ],
   // locations and schools themselves are deleted row by row after these (user_roles and
   // student_profiles, which are kept, point at them).
-  places: ['location_service_areas', 'invoice_sequences', 'shipping_fee_rules'],
+  places: ['location_service_areas', 'invoice_sequences'],
 };
 
 /** Never touched by a reset. */
@@ -142,6 +142,8 @@ export const RESET_KEEPS = [
   'integration_settings',
   'notification_templates',
   'pincodes',
+  // Delivery fees are shop set-up, not test data; the cart needs them to quote delivery.
+  'shipping_fee_rules',
   'rate_limits',
   'webhook_events',
   'audit_logs',

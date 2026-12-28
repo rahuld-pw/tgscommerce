@@ -40,6 +40,14 @@ function repoRoot(): string {
   return process.cwd();
 }
 
+/**
+ * True when uploads go to the server's own disk on a serverless host (Vercel), where each
+ * instance's disk is temporary: photos then vanish. Use Supabase Storage there.
+ */
+export function uploadsWillVanish(): boolean {
+  return !!process.env.VERCEL && (env().STORAGE_PROVIDER ?? 'local') === 'local';
+}
+
 export function storage(): StorageProvider {
   g.__gkStorage ??= createStorage(env(), repoRoot());
   return g.__gkStorage;

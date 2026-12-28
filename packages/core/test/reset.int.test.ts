@@ -6,12 +6,15 @@ import { seed } from '@gk/seed';
 import {
   type Actor,
   type AdminContext,
+  addToCart,
+  pricingChanged,
   RESET_KEEPS,
   RESET_PHRASE,
   RESET_TABLES,
   resetClosure,
   resetPreview,
   resetShopData,
+  viewCart,
 } from '../src';
 
 // Its own database: the reset empties everything the other suites rely on.
@@ -83,6 +86,19 @@ describe('start fresh (D-197)', () => {
     await expect(resetShopData(sup, { groups: ['orders'], confirm: 'yes' })).rejects.toThrow(
       /START FRESH/,
     );
+  });
+
+  it('a cart with no delivery fee rules shows the lines as not deliverable', async () => {
+    const [r] =
+      (await db.execute(sql`select s.id::text from skus s join products p on p.id = s.product_id
+      where p.slug = 'book-physics-11' and s.active limit 1`)) as unknown as { id: string }[];
+    const owner = { guestToken: 'reset-no-fees' };
+    await addToCart(db, owner, { skuId: r!.id, quantity: 1, fulfilment: 'delivery' });
+    await db.execute(sql`delete from shipping_fee_rules where mode <> 'pickup'`);
+    pricingChanged();
+    const view = await viewCart(db, owner, { pincode: '560094' });
+    expect(view.lines[0]!.problem).toBe('not_deliverable');
+    expect(view.ready).toBe(false);
   });
 
   it('empties everything but keeps staff, settings and templates', async () => {

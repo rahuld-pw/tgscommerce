@@ -487,6 +487,12 @@ Format: each entry says what was decided, why, and whether it is **Confirmed** (
 
 - Admin → Start fresh (`/admin/reset`, super admins only, permission `shop.reset`) empties the shop after testing. Groups: orders and customer activity, stock, catalogue, stores and schools, customer accounts. A group also clears what depends on it (`resetClosure`: stock → orders; catalogue → stock, orders; stores and schools → catalogue, stock, orders; customers → orders). The page shows row counts per group, and the admin must type START FRESH.
 - `resetShopData` (`packages/core/src/admin/reset.ts`) runs in one transaction on the owner connection. It uses one `TRUNCATE` over the chosen tables (the append-only ledgers refuse row deletes). Postgres refuses the TRUNCATE if a table outside the list still refers in, so it cannot spill into kept tables. Locations and schools are then deleted row by row, after removing store-scoped roles and unlinking children from schools. Customer accounts are profiles with no non-customer role.
-- Always kept: staff accounts and roles, settings, brand, page content, integration keys, message templates, pincodes, webhook ids and the audit log (the reset writes `shop.reset` with the counts). Uploaded image files stay in storage. Invoice number sequences are cleared with the stores, so numbering restarts.
+- Always kept: staff accounts and roles, settings, brand, page content, integration keys, message templates, delivery fee rules (the cart needs them), pincodes, webhook ids and the audit log (the reset writes `shop.reset` with the counts). Uploaded image files stay in storage. Invoice number sequences are cleared with the stores, so numbering restarts.
 - `test/reset.int.test.ts` runs on its own seeded database and fails if a new table is in neither `RESET_TABLES` nor `RESET_KEEPS`. Add every new table to one of them.
 - Staging has `SEED_DEMO_DATA=false`, so a deploy does not bring the demo data back.
+
+## D-198: cart without delivery fees, temporary uploads, SKU form (2026-12-28)
+
+- If no delivery fee rule covers a delivery shipment, `viewCart` marks those lines `not_deliverable` and quotes the rest, instead of failing the page (it used to throw `no_shipping_rule` on every cart and add-to-cart).
+- `uploadsWillVanish()` (`server/services.ts`): on Vercel with `STORAGE_PROVIDER=local`, uploads go to the instance's temporary disk and disappear; the admin dashboard and product photo section say so. Staging must use `STORAGE_PROVIDER=supabase` with `SUPABASE_SERVICE_ROLE_KEY` and the `catalog` (public) and `private` buckets.
+- The SKU form uses a 4-column grid over three rows (code, title, options; MRP, price, weight, barcode; back-order and active) with the button on its own row.
