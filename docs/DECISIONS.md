@@ -482,3 +482,11 @@ Format: each entry says what was decided, why, and whether it is **Confirmed** (
 
 - Admin → Import / export lists every column of each import with Required / When needed / Optional / Not read, what to put in it, and whether the heading must be present even when blank (`hsn_code`). The needs come from `csvFields(kind)` in `packages/core/src/admin/csv.ts`, built from the same column and required lists the importer uses, so they can't drift; the hints are in `t.admin.csvGuide.hints`.
 - "Blank template" downloads the headings only (`/admin/export/<kind>?template=1`, `csvTemplate`). The booklist CSV hint now names its required and optional columns too.
+
+## D-197: start fresh (2026-12-28)
+
+- Admin → Start fresh (`/admin/reset`, super admins only, permission `shop.reset`) empties the shop after testing. Groups: orders and customer activity, stock, catalogue, stores and schools, customer accounts. A group also clears what depends on it (`resetClosure`: stock → orders; catalogue → stock, orders; stores and schools → catalogue, stock, orders; customers → orders). The page shows row counts per group, and the admin must type START FRESH.
+- `resetShopData` (`packages/core/src/admin/reset.ts`) runs in one transaction on the owner connection. It uses one `TRUNCATE` over the chosen tables (the append-only ledgers refuse row deletes). Postgres refuses the TRUNCATE if a table outside the list still refers in, so it cannot spill into kept tables. Locations and schools are then deleted row by row, after removing store-scoped roles and unlinking children from schools. Customer accounts are profiles with no non-customer role.
+- Always kept: staff accounts and roles, settings, brand, page content, integration keys, message templates, pincodes, webhook ids and the audit log (the reset writes `shop.reset` with the counts). Uploaded image files stay in storage. Invoice number sequences are cleared with the stores, so numbering restarts.
+- `test/reset.int.test.ts` runs on its own seeded database and fails if a new table is in neither `RESET_TABLES` nor `RESET_KEEPS`. Add every new table to one of them.
+- Staging has `SEED_DEMO_DATA=false`, so a deploy does not bring the demo data back.

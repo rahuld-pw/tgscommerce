@@ -69,3 +69,21 @@ test('product list pages: page numbers and rows per page', async ({ page }) => {
   await pager.getByRole('link', { name: '50', exact: true }).click();
   await expect(page).toHaveURL(/size=50/);
 });
+
+test('start fresh: super admins only, and the typed phrase is required', async ({ page }) => {
+  await staffLogin(page, 'admin@gurukulam.test', '/admin');
+  await page.goto('/admin/reset');
+  await expect(page.getByTestId('reset-groups')).toContainText('Stores and schools');
+  await page.getByLabel(/Orders and customer activity/).check();
+  await page.getByLabel('Type START FRESH to confirm').fill('nope');
+  await page.getByRole('button', { name: 'Delete for good' }).click();
+  await expect(page.getByTestId('form-status')).toContainText('START FRESH');
+  // Nothing was cleared.
+  await page.goto('/admin/products');
+  await expect(page.getByTestId('product-table')).toBeVisible();
+
+  await page.context().clearCookies();
+  await staffLogin(page, 'catalog@gurukulam.test', '/admin');
+  const res = await page.goto('/admin/reset');
+  expect(res?.status()).toBe(404);
+});

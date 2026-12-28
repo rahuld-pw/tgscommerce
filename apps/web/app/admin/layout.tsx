@@ -93,7 +93,10 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         { href: '/admin/notifications', label: t.notify.title, icon: 'bell' },
         { href: '/admin/audit', label: t.audit.title, icon: 'list' },
         ...(isSuperAdmin(user)
-          ? [{ href: '/admin/integrations', label: t.integrations.title, icon: 'plug' as const }]
+          ? [
+              { href: '/admin/integrations', label: t.integrations.title, icon: 'plug' as const },
+              { href: '/admin/reset', label: t.reset.nav, icon: 'alert' as const },
+            ]
           : []),
       ],
     },

@@ -3507,6 +3507,42 @@ export const en = {
     alert: '{n} reviews are waiting to be checked.',
   },
   /** Instant search, gallery, recently viewed, compare, kit finder, deals and prizes (D-187). */
+  reset: {
+    nav: 'Start fresh',
+    title: 'Start fresh',
+    intro:
+      'Empty the shop after testing, then add your real stores, schools and products. Pick what to clear; anything that depends on it is cleared too.',
+    danger: 'This deletes data for good',
+    what: 'What to clear',
+    rows: '{n} rows',
+    groups: {
+      orders: {
+        title: 'Orders and customer activity',
+        hint: 'Orders, payments, refunds, returns, carts, invoices, messages, credits, points, pre-orders, reviews, wishlists, campaigns and reports data.',
+      },
+      stock: {
+        title: 'Stock',
+        hint: 'Stock levels and the stock ledger, transfers, counts, receipts, purchase orders and write-offs. Also clears orders.',
+      },
+      catalog: {
+        title: 'Catalogue',
+        hint: 'Products, kits, booklists, categories, brands, lists, offers, coupons, home slides and pop-ups. Also clears stock and orders.',
+      },
+      places: {
+        title: 'Stores and schools',
+        hint: 'Stores, warehouses, delivery areas, delivery fees and schools, with store staff roles. Also clears the catalogue, stock and orders.',
+      },
+      customers: {
+        title: 'Customer accounts',
+        hint: 'Every account that has no staff, partner or admin role, with its addresses and children. Also clears orders.',
+      },
+    },
+    keeps:
+      'Always kept: staff and admin accounts, shop settings, shop name and logo, page content, integration keys, message templates, pincodes and the audit log. Uploaded images stay in storage.',
+    confirmLabel: 'Type {phrase} to confirm',
+    submit: 'Delete for good',
+    done: 'Cleared: {groups} ({n} rows).',
+  },
   approvals: {
     nav: 'Approvals',
     title: 'Approvals',
