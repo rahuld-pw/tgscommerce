@@ -90,6 +90,100 @@ export const PRICE_COLUMNS = [
   'price_inr',
 ] as const;
 
+/** Columns the file must have (a heading; hsn_code may be left blank, D-184). */
+export const PRODUCT_REQUIRED = [
+  'product_slug',
+  'product_name',
+  'category_slug',
+  'hsn_code',
+  'gst_rate_percent',
+  'sku_code',
+  'sku_title',
+  'mrp_inr',
+  'price_inr',
+] as const;
+export const KIT_REQUIRED = [
+  'kit_slug',
+  'kit_name',
+  'category_slug',
+  'kit_sku_code',
+  'hsn_code',
+  'gst_rate_percent',
+  'stock_mode',
+  'pricing_mode',
+] as const;
+export const PRICE_REQUIRED = ['sku_code', 'mrp_inr', 'price_inr'] as const;
+
+/**
+ * What each column needs, for the import page's field guide (D-196):
+ * `required` = a value on every row, `conditional` = needed on some rows (the hint says when),
+ * `optional` = may be blank, `ignored` = only there to help you read the file.
+ */
+export type CsvFieldNeed = 'required' | 'conditional' | 'optional' | 'ignored';
+
+const FIELD_NEEDS: Record<CsvKind, Partial<Record<string, CsvFieldNeed>>> = {
+  products: {
+    product_slug: 'required',
+    product_name: 'required',
+    category_slug: 'required',
+    gst_rate_percent: 'required',
+    sku_code: 'required',
+    sku_title: 'required',
+    mrp_inr: 'required',
+    price_inr: 'required',
+  },
+  kits: {
+    kit_slug: 'required',
+    kit_name: 'required',
+    category_slug: 'required',
+    kit_sku_code: 'required',
+    gst_rate_percent: 'required',
+    stock_mode: 'required',
+    pricing_mode: 'required',
+    fixed_price_inr: 'conditional',
+    discount_type: 'conditional',
+    discount_value: 'conditional',
+    component_sku_code: 'conditional',
+    component_qty: 'conditional',
+  },
+  prices: {
+    sku_code: 'required',
+    mrp_inr: 'required',
+    price_inr: 'required',
+    product_name: 'ignored',
+    sku_title: 'ignored',
+  },
+};
+
+export interface CsvField {
+  column: string;
+  need: CsvFieldNeed;
+  /** The heading must be in the file, even when the cells are blank. */
+  headerRequired: boolean;
+}
+
+/** Every column of an import, in file order, with what it needs. */
+export function csvFields(kind: CsvKind): CsvField[] {
+  const [columns, required]: [readonly string[], readonly string[]] =
+    kind === 'products'
+      ? [PRODUCT_COLUMNS, PRODUCT_REQUIRED]
+      : kind === 'kits'
+        ? [KIT_COLUMNS, KIT_REQUIRED]
+        : [PRICE_COLUMNS, PRICE_REQUIRED];
+  return columns.map((column) => ({
+    column,
+    need: FIELD_NEEDS[kind][column] ?? 'optional',
+    headerRequired: required.includes(column),
+  }));
+}
+
+/** A blank file with the headings only, to fill in. */
+export function csvTemplate(kind: CsvKind): string {
+  return `\uFEFF${csvFields(kind)
+    .map((f) => f.column)
+    .join(',')}\r\n`;
+}
+
 // ---------------------------------------------------------------- cell helpers
 
 /** "299", "299.5", "1,299.50" → paise. Rejects more than 2 decimals and negatives. */
@@ -324,17 +418,7 @@ export async function importProductsCsv(
   text: string,
   opts: { dryRun: boolean },
 ): Promise<ImportResult> {
-  const required = [
-    'product_slug',
-    'product_name',
-    'category_slug',
-    'hsn_code',
-    'gst_rate_percent',
-    'sku_code',
-    'sku_title',
-    'mrp_inr',
-    'price_inr',
-  ];
+  const required = PRODUCT_REQUIRED;
   const { rows, errors } = parseCsv(text, PRODUCT_COLUMNS, required);
 
   // Parse every row; group SKUs by product slug.
@@ -557,7 +641,7 @@ export async function importPricesCsv(
   text: string,
   opts: { dryRun: boolean },
 ): Promise<ImportResult> {
-  const { rows, errors } = parseCsv(text, PRICE_COLUMNS, ['sku_code', 'mrp_inr', 'price_inr']);
+  const { rows, errors } = parseCsv(text, PRICE_COLUMNS, PRICE_REQUIRED);
   const parsed: { line: number; code: string; mrp: number; price: number }[] = [];
   const seen = new Map<string, number>();
   for (const { line, cells: c } of rows) {
@@ -659,16 +743,7 @@ export async function importKitsCsv(
   text: string,
   opts: { dryRun: boolean },
 ): Promise<ImportResult> {
-  const required = [
-    'kit_slug',
-    'kit_name',
-    'category_slug',
-    'kit_sku_code',
-    'hsn_code',
-    'gst_rate_percent',
-    'stock_mode',
-    'pricing_mode',
-  ];
+  const required = KIT_REQUIRED;
   const { rows, errors } = parseCsv(text, KIT_COLUMNS, required);
   type Group = {
     line: number;

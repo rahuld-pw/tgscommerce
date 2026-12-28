@@ -143,7 +143,7 @@ function ShipmentCard({ s, names }: { s: Shipment; names: Map<string, string> })
       {s.mode === 'pickup' ? (
         <Muted>{format(t.orders.storeHours, { address: s.location.address })}</Muted>
       ) : null}
-      {s.mode === 'own_delivery' &&
+      {s.mode !== 'pickup' &&
       !s.deliveryOtp &&
       [
         'awaiting_transfer',
@@ -152,6 +152,10 @@ function ShipmentCard({ s, names }: { s: Shipment; names: Map<string, string> })
         'packing',
         'ready_to_ship',
         'rescheduled',
+        'awb_assigned',
+        'picked_up_by_courier',
+        'in_transit',
+        'ndr',
       ].includes(s.status) ? (
         <Muted>{t.orders.deliveryCodeSoon}</Muted>
       ) : null}
@@ -188,7 +192,7 @@ function ShipmentCard({ s, names }: { s: Shipment; names: Map<string, string> })
             })}
           </Muted>
           {s.tracking.length === 0 ? <Muted>{t.orders.courierNoScans}</Muted> : null}
-          {s.tracking.slice(0, 5).map((x) => (
+          {s.tracking.slice(-5).map((x) => (
             <Muted key={x.at + x.status}>
               {istDateTime(x.at)} · {x.status}
               {x.location ? ` · ${x.location}` : ''}

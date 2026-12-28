@@ -73,6 +73,30 @@ class Writer {
     if (cur) out.push(cur);
     return out.length ? out : [''];
   }
+  /** Break a code (SKU, ISBN) into lines that fit, after hyphens or slashes, else anywhere. */
+  wrapCode(s: string, width: number, size = 9): string[] {
+    const fits = (x: string) => this.font.widthOfTextAtSize(x, size) <= width;
+    const parts = safe(s).split(/(?<=[-/_])/);
+    const out: string[] = [];
+    let cur = '';
+    for (const p of parts) {
+      if (fits(cur + p)) {
+        cur += p;
+        continue;
+      }
+      if (cur) out.push(cur);
+      cur = '';
+      for (const ch of p) {
+        if (!fits(cur + ch) && cur) {
+          out.push(cur);
+          cur = '';
+        }
+        cur += ch;
+      }
+    }
+    if (cur) out.push(cur);
+    return out.length ? out : [''];
+  }
   rule() {
     this.page.drawLine({
       start: { x: M, y: this.y },
@@ -281,20 +305,31 @@ export async function renderInvoicePdf(inv: InvoiceDoc): Promise<Uint8Array> {
 export async function renderPackingSlipPdf(slip: PackingSlipDoc): Promise<Uint8Array> {
   const { doc, w } = await open();
   doc.setTitle(`Packing slip ${slip.shipmentNo}`);
+  const R = A4[0] - M;
   w.text('Packing slip', M, { size: 16, bold: true });
-  w.text(slip.shipmentNo, 0, { right: A4[0] - M, bold: true, size: 12 });
-  w.down(16);
-  w.text(`Order ${slip.orderNo} · ${slip.date}`.replace('·', '-'), M);
-  w.text(`${slip.mode} from ${slip.location}`, 0, { right: A4[0] - M });
-  w.down(22);
+  w.text(slip.shipmentNo, 0, { right: R, bold: true, size: w.fit(slip.shipmentNo, 220, 12, true) });
+  w.down(18);
+  // One fact per line: long store names no longer run into the order number.
+  w.text(`Order ${slip.orderNo} - ${slip.date}`, M);
+  w.down(12);
+  for (const l of w.wrap(`${slip.mode} from ${slip.location}`, R - M)) {
+    w.text(l, M, { color: GREY });
+    w.down(12);
+  }
+  w.down(10);
   const h = party(w, 'CUSTOMER', slip.customer, M);
   w.down(h + 20);
   w.rule();
   w.down(12);
+  // Columns: [box 0-20] [code 24-150] [item 156-(R-44)] [qty right-aligned at R].
+  const COL_CODE = M + 24;
+  const COL_ITEM = M + 156;
+  const CODE_W = COL_ITEM - COL_CODE - 8;
+  const ITEM_W = R - 44 - COL_ITEM;
   w.text('Pick', M, { bold: true, size: 8 });
-  w.text('Code', M + 30, { bold: true, size: 8 });
-  w.text('Item', M + 130, { bold: true, size: 8 });
-  w.text('Qty', 0, { bold: true, size: 8, right: A4[0] - M });
+  w.text('Code', COL_CODE, { bold: true, size: 8 });
+  w.text('Item', COL_ITEM, { bold: true, size: 8 });
+  w.text('Qty', 0, { bold: true, size: 8, right: R });
   w.down(6);
   w.rule();
   w.down(14);
@@ -307,26 +342,40 @@ export async function renderPackingSlipPdf(slip: PackingSlipDoc): Promise<Uint8A
       borderColor: GREY,
       borderWidth: 0.7,
     });
-  for (const it of slip.items) {
-    w.ensure(14);
+  const row = (
+    code: string,
+    title: string,
+    qty: number,
+    o: { size: number; indent: number; bold?: boolean; grey?: boolean },
+  ) => {
+    const lines = w.wrap(title, ITEM_W - o.indent, o.size);
+    const codes = w.wrapCode(code, CODE_W - o.indent, o.size);
+    const lh = o.size + 3;
+    const rows = Math.max(lines.length, codes.length);
+    w.ensure(rows * lh + 4);
     box();
-    w.text(it.code, M + 30, { size: 9 });
-    w.text(it.title, M + 130, { size: 9, bold: !!it.components?.length });
-    w.text(String(it.quantity), 0, { size: 9, right: A4[0] - M, bold: true });
-    w.down(14);
-    for (const c of it.components ?? []) {
-      w.ensure(12);
-      box();
-      w.text(c.code, M + 42, { size: 8, color: GREY });
-      w.text(c.title, M + 142, { size: 8 });
-      w.text(String(c.quantity), 0, { size: 8, right: A4[0] - M });
-      w.down(12);
-    }
+    w.text(String(qty), 0, { size: o.size, right: R, bold: !o.grey });
+    const top = w.y;
+    codes.forEach((l, i) => {
+      w.y = top - i * lh;
+      w.text(l, COL_CODE + o.indent, { size: o.size, color: o.grey ? GREY : undefined });
+    });
+    lines.forEach((l, i) => {
+      w.y = top - i * lh;
+      w.text(l, COL_ITEM + o.indent, { size: o.size, bold: o.bold });
+    });
+    w.y = top - (rows - 1) * lh;
+    w.down(lh + 4);
+  };
+  for (const it of slip.items) {
+    row(it.code, it.title, it.quantity, { size: 9, indent: 0, bold: !!it.components?.length });
+    for (const c of it.components ?? [])
+      row(c.code, c.title, c.quantity, { size: 8, indent: 12, grey: true });
   }
   w.rule();
   w.down(16);
   for (const n of slip.notes) {
-    for (const l of w.wrap(n, A4[0] - 2 * M)) {
+    for (const l of w.wrap(n, R - M)) {
       w.ensure(11);
       w.text(l, M);
       w.down(11);

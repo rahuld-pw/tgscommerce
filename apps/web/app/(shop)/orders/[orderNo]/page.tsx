@@ -276,7 +276,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
                     </p>
                   )}
                 {!s.deliveryOtp &&
-                  s.mode === 'own_delivery' &&
+                  s.mode !== 'pickup' &&
                   [
                     'awaiting_transfer',
                     'awaiting_stock',
@@ -284,6 +284,10 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
                     'packing',
                     'ready_to_ship',
                     'rescheduled',
+                    'awb_assigned',
+                    'picked_up_by_courier',
+                    'in_transit',
+                    'ndr',
                   ].includes(s.status) && (
                     <p className="text-sm text-ink-500" data-testid="delivery-code-soon">
                       {t.orders.deliveryCodeSoon}

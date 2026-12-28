@@ -10,6 +10,7 @@ import type {
 } from '@gk/shipping';
 import type { AddressSnapshot } from '../checkout/order';
 import { DomainError, forbidden, invalid, notFound } from '../errors';
+import { isPositiveInt, readSetting } from '../settings';
 import { istParts } from '../time';
 import {
   type FulfilmentActor,
@@ -23,11 +24,13 @@ import { allowedBy, type ShipmentStatus, TERMINAL, TRANSITIONS } from './machine
 import { createReturn } from './returns';
 import {
   lockShipment,
+  queueNotice,
   type OrderRow,
   type ShipmentRow,
   shipmentStock,
   transition,
 } from './transition';
+import { issueDeliveryOtp } from './verify';
 
 /**
  * Courier fulfilment (SPEC §9.4, PLAN §F Phase 7): booking an AWB with a provider (or typing a
@@ -587,6 +590,8 @@ export async function applyTracking(
           moved.push(to);
         }
       }
+      if (moved.includes('out_for_delivery') && locked.shipment.status === 'out_for_delivery')
+        await courierCodeOut(fx, locked, deps.pepper);
       await fx.tx
         .update(schema.shipments)
         .set({ lastTrackingSyncAt: fx.now })
@@ -595,6 +600,17 @@ export async function applyTracking(
     },
     opts,
   );
+}
+
+/**
+ * A courier parcel is out for delivery: issue a delivery code, show it on the order page and
+ * send it, as for own delivery (D-194). The customer gives it to the courier at the door.
+ */
+async function courierCodeOut(fx: FxContext, locked: Locked, pepper: string) {
+  const ttl = await readSetting(fx.tx, 'delivery_otp_ttl_minutes', 240, isPositiveInt);
+  // A courier day is longer than one own-delivery run: keep the code for at least a day.
+  await issueDeliveryOtp(fx, locked.shipment.id, pepper, Math.max(ttl, 24 * 60));
+  await queueNotice(fx, locked.order, locked.shipment, 'delivery.otp', {}, { always: true });
 }
 
 /** Side effects of reaching a courier state (whoever moved it). */
@@ -825,6 +841,7 @@ export async function setCourierStatus(
         onlyAs: input.to === 'rto_delivered' ? ['staff', 'admin'] : ['admin'],
       });
       await afterCourierMove(fx, locked, input.to, reason);
+      if (input.to === 'out_for_delivery') await courierCodeOut(fx, locked, deps.pepper);
       return { status: locked.shipment.status };
     },
     opts,

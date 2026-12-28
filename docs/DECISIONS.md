@@ -465,3 +465,20 @@ Format: each entry says what was decided, why, and whether it is **Confirmed** (
 - Write-offs: a manager's own big write-off, or a manager approving a staff request, stays `pending` and goes to the admins; free stock is checked first so a hopeless write-off fails at once. On approval it is applied (the `damage` move); on rejection it is rejected.
 - Refunds: `createRefund` marks a big refund `held_for_approval` (provider and manual refunds; store credit is never held). Held refunds are not sent by `processRefund`, not retried by `refund-retry` and cannot be marked paid. Approval releases and sends it; rejection marks it failed with "Not approved" and it is never retried.
 - The person who asked (and, for write-offs, whoever recorded it) can never decide; every decision is audited. If applying fails after approval (stock moved, offer clash) the request becomes `failed` with the reason. Queue `/admin/approvals`, dashboard notice.
+
+## D-194: delivery codes for courier parcels, resend from the shipment screen (2026-12-28)
+
+- Testing on staging used courier orders only, so no delivery code ever appeared. Now, when a courier shipment reaches `out_for_delivery` (a tracking scan, a webhook or an admin move), `courierCodeOut` issues a delivery code (valid for at least 24 h), shows it with the QR on the customer's order page and app, and sends `delivery.otp`. The customer gives it to the courier at the door. Our system does not check it for third-party couriers, whose own proof of delivery still applies.
+- Store staff and admins get a "Delivery code" card on the shipment screen (both own delivery and courier) with Resend; the agent's web screen and the app say when no resends are left instead of hiding the button. The existing limits (60 s gap, 5 sends) apply.
+- The order page's "your code will show here" note now also covers courier shipments before they are out for delivery.
+- Courier scans on the customer page are listed oldest first, like the status timeline (latest scan last); the app shows the last five.
+
+## D-195: bulk delete for super admins (2026-12-28)
+
+- Products, kits and booklists get tick boxes and "Delete selected" for super admins only (permission `catalog.delete`; central catalogue admins don't see it). Up to 200 rows a time, with a browser confirm.
+- `bulkDeleteProducts(ctx, kind, ids)` deletes each product in a savepoint. When anything still refers to its SKUs (orders, the stock ledger or levels, carts, kits, receipts), it is archived instead, so history and the ledger stay whole (rules 7 and 12). `bulkDeleteBooklists` closes lists that have open or notified pre-orders instead of deleting them (pre-orders and packs would otherwise go with them). Every row is audited; the message says how many were deleted, archived and closed.
+
+## D-196: CSV import field guide (2026-12-28)
+
+- Admin → Import / export lists every column of each import with Required / When needed / Optional / Not read, what to put in it, and whether the heading must be present even when blank (`hsn_code`). The needs come from `csvFields(kind)` in `packages/core/src/admin/csv.ts`, built from the same column and required lists the importer uses, so they can't drift; the hints are in `t.admin.csvGuide.hints`.
+- "Blank template" downloads the headings only (`/admin/export/<kind>?template=1`, `csvTemplate`). The booklist CSV hint now names its required and optional columns too.

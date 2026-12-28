@@ -275,7 +275,10 @@ async function orderDetail(
           })
           .from(schema.shipmentTrackingEvents)
           .where(sql`${schema.shipmentTrackingEvents.shipmentId} = any(${uuidArray(shipIds)})`)
-          .orderBy(sql`${schema.shipmentTrackingEvents.eventAt} desc`),
+          .orderBy(
+            // Oldest first, like the status timeline above it (its last row is "now").
+            sql`${schema.shipmentTrackingEvents.eventAt}, ${schema.shipmentTrackingEvents.createdAt}`,
+          ),
       ])
     : [[], [], [], [], [], []];
   const items2: OrderItemView[] = items.map((i) => ({

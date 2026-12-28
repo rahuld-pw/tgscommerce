@@ -9,6 +9,7 @@ export type Permission =
   | 'catalog.read'
   | 'catalog.write'
   | 'catalog.import'
+  | 'catalog.delete'
   | 'locations.write'
   | 'schools.write'
   | 'pricing.write'
@@ -32,6 +33,8 @@ const RULES: Record<Permission, (u: HasRoles) => boolean> = {
   'catalog.read': isAdmin,
   'catalog.write': isAdmin,
   'catalog.import': isAdmin,
+  // Bulk delete removes rows for good: super admins only (D-195).
+  'catalog.delete': isSuperAdmin,
   'schools.write': isAdmin,
   // Offers, coupons and shipping fees: central admins (SPEC §3).
   'pricing.write': isAdmin,

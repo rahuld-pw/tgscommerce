@@ -294,6 +294,22 @@ describe('courier booking', () => {
       'out_for_delivery',
     ]);
     expect(evs.at(-1)!.actor).toBe('provider_webhook');
+    // D-194: the customer gets a delivery code for the courier, and a message with it.
+    const codes = await db
+      .select()
+      .from(schema.verificationCodes)
+      .where(
+        sql`${schema.verificationCodes.shipmentId} = ${o.shipment.id} and ${schema.verificationCodes.kind} = 'delivery_otp' and ${schema.verificationCodes.consumedAt} is null`,
+      );
+    expect(codes).toHaveLength(1);
+    expect(codes[0]!.codeCipher).toBeTruthy();
+    const notes = await db
+      .select({ key: schema.notifications.templateKey })
+      .from(schema.notifications)
+      .where(
+        sql`${schema.notifications.templateKey} = 'delivery.otp' and ${schema.notifications.payload}->>'shipmentId' = ${o.shipment.id}`,
+      );
+    expect(notes.length).toBeGreaterThan(0);
   });
 
   it('NDR → admin decides → return to origin restocks and refunds the goods only', async () => {

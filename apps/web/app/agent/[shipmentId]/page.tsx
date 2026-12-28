@@ -184,16 +184,19 @@ export default async function AgentDropPage({ params }: PageProps<'/agent/[shipm
             </label>
             <GpsFields />
           </AdminForm>
-          {v.otpSendsLeft != null && v.otpSendsLeft > 0 && (
-            <AdminForm
-              action={resendOtpAction}
-              className="mt-3"
-              variant="secondary"
-              submitLabel={`${t.agent.resend} (${format(t.agent.sendsLeft, { n: v.otpSendsLeft })})`}
-            >
-              <input type="hidden" name="shipmentId" value={v.id} />
-            </AdminForm>
-          )}
+          {v.otpSendsLeft != null &&
+            (v.otpSendsLeft > 0 ? (
+              <AdminForm
+                action={resendOtpAction}
+                className="mt-3"
+                variant="secondary"
+                submitLabel={`${t.agent.resend} (${format(t.agent.sendsLeft, { n: v.otpSendsLeft })})`}
+              >
+                <input type="hidden" name="shipmentId" value={v.id} />
+              </AdminForm>
+            ) : (
+              <p className="mt-3 text-sm text-ink-500">{t.agent.noResendsLeft}</p>
+            ))}
         </Card>
       )}
 

@@ -98,6 +98,13 @@ test('courier: book, label, hand over, scans, NDR → return to origin', async (
   await page.goto(`/orders/${orderNo}`);
   await expect(page.getByTestId('courier-tracking')).toContainText(/AWB FK\d+/);
   await expect(page.getByTestId('courier-scans')).toContainText('UNDELIVERED');
+  // Oldest scan first, latest (the current one) last, like the status timeline.
+  const scans = page.getByTestId('courier-scans').locator('li');
+  await expect(scans.last()).toContainText(/UNDELIVERED|RTO/);
+  const texts = await scans.allInnerTexts();
+  expect(texts.findIndex((x) => x.includes('IN TRANSIT'))).toBeLessThan(
+    texts.findIndex((x) => x.includes('OUT FOR DELIVERY')),
+  );
 
   await staff.goto(shipmentUrl);
   await staff.getByLabel('Reason').fill('parcel back on the shelf');

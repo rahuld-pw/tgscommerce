@@ -7,6 +7,9 @@ import {
   addProductRelation,
   adminSkuIdsByCode,
   archiveProduct,
+  bulkDeleteBooklists,
+  bulkDeleteProducts,
+  type BulkDeleteResult,
   CSV_IMPORTERS,
   type CsvKind,
   csvKinds,
@@ -123,6 +126,39 @@ export async function archiveProductAction(productId: string, _: FormState): Pro
     catalogListsChanged();
     return 'Archived';
   });
+}
+
+const bulkMessage = (r: BulkDeleteResult) =>
+  [
+    format(t.admin.bulkDelete.deleted, { n: r.deleted }),
+    r.archived ? format(t.admin.bulkDelete.archived, { n: r.archived }) : '',
+    r.closed ? format(t.admin.bulkDelete.closed, { n: r.closed }) : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+/** Delete the ticked products or kits (super admins, D-195). */
+export async function bulkDeleteProductsAction(
+  kind: 'standard' | 'kit',
+  _: FormState,
+  fd: FormData,
+): Promise<FormState> {
+  return runAdmin(
+    async (ctx) => {
+      const r = await bulkDeleteProducts(ctx, kind, fd.getAll('ids').map(String));
+      catalogListsChanged();
+      return bulkMessage(r);
+    },
+    [kind === 'kit' ? '/admin/kits' : '/admin/products'],
+  );
+}
+
+/** Delete the ticked booklists (super admins, D-195). */
+export async function bulkDeleteBooklistsAction(_: FormState, fd: FormData): Promise<FormState> {
+  return runAdmin(
+    async (ctx) => bulkMessage(await bulkDeleteBooklists(ctx, fd.getAll('ids').map(String))),
+    ['/admin/booklists'],
+  );
 }
 
 function parseOptions(text: string | undefined): Record<string, string> {

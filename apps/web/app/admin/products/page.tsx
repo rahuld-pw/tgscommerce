@@ -1,4 +1,5 @@
-import { adminProducts } from '@gk/core';
+import { adminProducts, can } from '@gk/core';
+import { bulkDeleteProductsAction } from '@/app/admin/actions';
 import { ProductTable } from '@/components/admin/product-table';
 import { t } from '@/lib/i18n';
 import { pageAdmin } from '@/server/admin-page';
@@ -19,6 +20,11 @@ export default async function ProductsAdminPage({ searchParams }: PageProps<'/ad
       page={page}
       pageSize={pageSize}
       q={q}
+      bulkDelete={
+        can(ctx.actor, 'catalog.delete')
+          ? bulkDeleteProductsAction.bind(null, 'standard')
+          : undefined
+      }
     />
   );
 }

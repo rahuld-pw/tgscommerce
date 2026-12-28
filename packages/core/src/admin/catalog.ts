@@ -16,6 +16,7 @@ import {
 import { invalidateCatalogMeta, invalidateServiceable, invalidateStock } from '../availability';
 import { invalid, notFound } from '../errors';
 import { uuidArray } from '../sql';
+import { pricingChanged } from '../pricing/load';
 import { replaceProductTerms, syncTextTerms } from '../catalog/terms';
 import { resolveProductBrand } from '../catalog/brands';
 import { type AdminContext, adminTx, type Audit } from './tx';
@@ -548,4 +549,130 @@ export async function upsertSchool(ctx: AdminContext, raw: SchoolInput) {
     });
     return row!;
   });
+}
+
+// ---------------------------------------------------------------- bulk delete (D-195)
+
+export interface BulkDeleteResult {
+  /** Rows removed for good. */
+  deleted: number;
+  /** Products or kits still used by orders, stock records, carts or kits: archived instead. */
+  archived: number;
+  /** Booklists with live pre-orders: closed instead. */
+  closed: number;
+}
+
+const isDbFkError = (e: unknown) => {
+  const err = e as { code?: string; cause?: { code?: string } };
+  return (err.cause?.code ?? err.code) === '23503';
+};
+
+/**
+ * Delete products or kits in bulk (super admins). Anything still referenced is archived, so
+ * past orders, invoices and the stock ledger keep their rows (rule 7).
+ */
+export async function bulkDeleteProducts(
+  ctx: AdminContext,
+  kind: 'standard' | 'kit',
+  ids: readonly string[],
+): Promise<BulkDeleteResult> {
+  const list = [...new Set(ids)].filter((x) => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 200);
+  if (!list.length) throw invalid('choose at least one row');
+  const out: BulkDeleteResult = { deleted: 0, archived: 0, closed: 0 };
+  await adminTx(ctx, 'catalog.delete', async (tx, audit) => {
+    const rows = await tx
+      .select()
+      .from(schema.products)
+      .where(
+        sql`${schema.products.id} = any(${uuidArray(list)}) and ${schema.products.type} = ${kind}`,
+      );
+    for (const row of rows) {
+      try {
+        // A savepoint: if anything still references a SKU, undo just this row.
+        await tx.transaction(async (sp) => {
+          await sp.delete(schema.products).where(sql`${schema.products.id} = ${row.id}`);
+        });
+        out.deleted++;
+        await audit({
+          action: 'product.delete',
+          entityType: 'product',
+          entityId: row.id,
+          before: row,
+        });
+      } catch (e) {
+        if (!isDbFkError(e)) throw e;
+        if (row.status !== 'archived') {
+          await tx
+            .update(schema.products)
+            .set({ status: 'archived', updatedAt: new Date() })
+            .where(sql`${schema.products.id} = ${row.id}`);
+          await audit({
+            action: 'product.archive',
+            entityType: 'product',
+            entityId: row.id,
+            before: { status: row.status },
+            after: { status: 'archived', reason: 'bulk delete: still in use' },
+          });
+        }
+        out.archived++;
+      }
+    }
+  });
+  invalidateCatalog();
+  return out;
+}
+
+/** Delete booklists in bulk (super admins); lists with live pre-orders are closed instead. */
+export async function bulkDeleteBooklists(
+  ctx: AdminContext,
+  ids: readonly string[],
+): Promise<BulkDeleteResult> {
+  const list = [...new Set(ids)].filter((x) => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 200);
+  if (!list.length) throw invalid('choose at least one row');
+  const out: BulkDeleteResult = { deleted: 0, archived: 0, closed: 0 };
+  await adminTx(ctx, 'catalog.delete', async (tx, audit) => {
+    const rows = await tx
+      .select()
+      .from(schema.booklists)
+      .where(sql`${schema.booklists.id} = any(${uuidArray(list)})`);
+    for (const row of rows) {
+      const [live] = await tx
+        .select({ n: sql<number>`count(*)::int` })
+        .from(schema.preorders)
+        .where(
+          sql`${schema.preorders.booklistId} = ${row.id} and ${schema.preorders.status} in ('open', 'notified')`,
+        );
+      if ((live?.n ?? 0) > 0) {
+        if (row.status !== 'closed') {
+          await tx
+            .update(schema.booklists)
+            .set({ status: 'closed', updatedAt: new Date() })
+            .where(sql`${schema.booklists.id} = ${row.id}`);
+          await audit({
+            action: 'booklist.close',
+            entityType: 'booklist',
+            entityId: row.id,
+            before: { status: row.status },
+            after: { status: 'closed', reason: 'bulk delete: live pre-orders' },
+          });
+        }
+        out.closed++;
+        continue;
+      }
+      await tx.delete(schema.booklists).where(sql`${schema.booklists.id} = ${row.id}`);
+      if (row.offerCampaignId)
+        await tx
+          .delete(schema.offerCampaigns)
+          .where(sql`${schema.offerCampaigns.id} = ${row.offerCampaignId}`);
+      await audit({
+        action: 'booklist.delete',
+        entityType: 'booklist',
+        entityId: row.id,
+        before: row,
+      });
+      out.deleted++;
+    }
+  });
+  pricingChanged();
+  return out;
 }

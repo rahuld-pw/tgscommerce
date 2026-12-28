@@ -10,6 +10,7 @@ import {
   markPackedAction,
   reallocateAction,
   rescheduleAction,
+  resendOtpAction,
   startPackingAction,
 } from '@/app/actions/fulfilment';
 import { AdminForm } from '@/components/admin/admin-form';
@@ -201,6 +202,27 @@ export function ShipmentPanel({
         (v.courier || v.status === 'ready_to_ship' || v.status === 'awb_assigned') && (
           <CourierCard v={v} options={courier} admin={admin} simulate={simulateScans} />
         )}
+
+      {staff && v.status === 'out_for_delivery' && v.otpSendsLeft != null && (
+        <Card data-testid="resend-code">
+          <CardTitle>{t.fulfilment.deliveryCode}</CardTitle>
+          <p className="text-xs text-ink-500">
+            {format(t.fulfilment.deliveryCodeHint, { hint: v.codeHint ?? '··' })}
+          </p>
+          {v.otpSendsLeft > 0 ? (
+            <AdminForm
+              action={resendOtpAction}
+              className="mt-2"
+              variant="secondary"
+              submitLabel={`${t.agent.resend} (${format(t.agent.sendsLeft, { n: v.otpSendsLeft })})`}
+            >
+              <input type="hidden" name="shipmentId" value={v.id} />
+            </AdminForm>
+          ) : (
+            <p className="mt-2 text-sm text-ink-500">{t.agent.noResendsLeft}</p>
+          )}
+        </Card>
+      )}
 
       {canAssign && (
         <Card>

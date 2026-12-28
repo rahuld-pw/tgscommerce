@@ -4,9 +4,13 @@ import type { AdminProductRow } from '@gk/core';
 import { Badge, buttonVariants } from '@gk/ui';
 import { formatInr } from '@/lib/catalog-format';
 import { format, t } from '@/lib/i18n';
+import type { FormState } from '@/server/admin-action';
 import { storage } from '@/server/services';
 import { placeholderEmoji } from '../catalog/product-card';
 import { PlusIcon, SearchIcon } from '../icons';
+import { BulkDelete, RowCheck } from './bulk-delete';
+
+type BulkAction = (prev: FormState, fd: FormData) => Promise<FormState>;
 
 const STATUS_TONE = { active: 'success', draft: 'warning', archived: 'neutral' } as const;
 
@@ -20,6 +24,7 @@ export function ProductTable({
   page,
   pageSize,
   q,
+  bulkDelete,
 }: {
   title: string;
   newHref: string;
@@ -29,6 +34,8 @@ export function ProductTable({
   page: number;
   pageSize: number;
   q?: string;
+  /** Super admins: tick rows and delete them in one go (D-195). */
+  bulkDelete?: BulkAction;
 }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const s = storage();
@@ -36,6 +43,85 @@ export function ProductTable({
     `${base}?page=${n}${q ? `&q=${encodeURIComponent(q)}` : ''}` as Route;
   const first = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const last = Math.min(total, page * pageSize);
+  const table = (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm" data-testid="product-table">
+        <thead className="text-left">
+          <tr>
+            {bulkDelete && <th className="w-8" aria-hidden="true" />}
+            <th>{t.admin.name}</th>
+            <th className="hidden md:table-cell">{t.admin.category}</th>
+            <th>{t.admin.status}</th>
+            <th className="hidden text-right sm:table-cell">{t.panel.table.skus}</th>
+            <th className="text-right">{t.panel.table.from}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.id}>
+              {bulkDelete && (
+                <td>
+                  <RowCheck id={r.id} label={format(t.admin.bulkDelete.row, { name: r.name })} />
+                </td>
+              )}
+              <td>
+                <div className="flex items-center gap-3">
+                  <span className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-brand-50 to-accent-50 text-lg">
+                    {r.image_key ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- 40px admin thumbnail
+                      <img
+                        src={s.publicUrl(r.image_key)}
+                        alt=""
+                        loading="lazy"
+                        className="size-full object-cover"
+                      />
+                    ) : (
+                      <span aria-hidden="true">
+                        {placeholderEmoji({
+                          type: r.type,
+                          categoryName: r.category,
+                          name: r.name,
+                        })}
+                      </span>
+                    )}
+                  </span>
+                  <span className="min-w-0">
+                    <Link href={`${base}/${r.id}` as Route}>{r.name}</Link>
+                    <span className="block truncate text-xs text-ink-500">
+                      {r.slug}
+                      <span className="md:hidden"> · {r.category}</span>
+                    </span>
+                  </span>
+                </div>
+              </td>
+              <td className="hidden md:table-cell">
+                <span className="inline-flex rounded-md bg-ink-100 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-ink-700">
+                  {r.category}
+                </span>
+              </td>
+              <td>
+                <Badge tone={STATUS_TONE[r.status]}>{t.panel.table.status[r.status]}</Badge>
+              </td>
+              <td className="hidden text-right sm:table-cell">{r.sku_count}</td>
+              <td className="text-right font-semibold">
+                {r.min_price != null ? formatInr(r.min_price) : '—'}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+  const empty = (
+    <div className="rounded-2xl border border-dashed border-ink-300 bg-white p-10 text-center text-sm text-ink-500">
+      <p>{t.panel.table.noResults}</p>
+      {q && (
+        <Link href={base as Route} className="mt-2 inline-block font-medium text-brand-700">
+          {t.panel.table.clear}
+        </Link>
+      )}
+    </div>
+  );
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
@@ -64,77 +150,15 @@ export function ProductTable({
         </div>
       </div>
 
-      {rows.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-ink-300 bg-white p-10 text-center text-sm text-ink-500">
-          <p>{t.panel.table.noResults}</p>
-          {q && (
-            <Link href={base as Route} className="mt-2 inline-block font-medium text-brand-700">
-              {t.panel.table.clear}
-            </Link>
-          )}
-        </div>
+      {bulkDelete ? (
+        // Stays mounted when the last rows go, so the result message is still shown.
+        <BulkDelete action={bulkDelete} labels={t.admin.bulkDelete}>
+          {rows.length === 0 ? empty : table}
+        </BulkDelete>
+      ) : rows.length === 0 ? (
+        empty
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm" data-testid="product-table">
-            <thead className="text-left">
-              <tr>
-                <th>{t.admin.name}</th>
-                <th className="hidden md:table-cell">{t.admin.category}</th>
-                <th>{t.admin.status}</th>
-                <th className="hidden text-right sm:table-cell">{t.panel.table.skus}</th>
-                <th className="text-right">{t.panel.table.from}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id}>
-                  <td>
-                    <div className="flex items-center gap-3">
-                      <span className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-brand-50 to-accent-50 text-lg">
-                        {r.image_key ? (
-                          // eslint-disable-next-line @next/next/no-img-element -- 40px admin thumbnail
-                          <img
-                            src={s.publicUrl(r.image_key)}
-                            alt=""
-                            loading="lazy"
-                            className="size-full object-cover"
-                          />
-                        ) : (
-                          <span aria-hidden="true">
-                            {placeholderEmoji({
-                              type: r.type,
-                              categoryName: r.category,
-                              name: r.name,
-                            })}
-                          </span>
-                        )}
-                      </span>
-                      <span className="min-w-0">
-                        <Link href={`${base}/${r.id}` as Route}>{r.name}</Link>
-                        <span className="block truncate text-xs text-ink-500">
-                          {r.slug}
-                          <span className="md:hidden"> · {r.category}</span>
-                        </span>
-                      </span>
-                    </div>
-                  </td>
-                  <td className="hidden md:table-cell">
-                    <span className="inline-flex rounded-md bg-ink-100 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-ink-700">
-                      {r.category}
-                    </span>
-                  </td>
-                  <td>
-                    <Badge tone={STATUS_TONE[r.status]}>{t.panel.table.status[r.status]}</Badge>
-                  </td>
-                  <td className="hidden text-right sm:table-cell">{r.sku_count}</td>
-                  <td className="text-right font-semibold">
-                    {r.min_price != null ? formatInr(r.min_price) : '—'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        table
       )}
 
       {total > 0 && (
