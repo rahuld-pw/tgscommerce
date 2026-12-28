@@ -7,7 +7,7 @@ import { choosePincode, staffLogin } from './helpers';
  */
 test('a shared class list fills the cart in one tap', async ({ page, request }) => {
   test.setTimeout(90_000);
-  await staffLogin(page, 'admin@gurukulam.test', '/admin/booklists');
+  await staffLogin(page, 'admin@penpencil.test', '/admin/booklists');
   const row = page.getByTestId('share-list-row').filter({ hasText: 'Class 1' }).first();
   await expect(row).toBeVisible();
   const buttons = row.getByTestId('share-buttons');

@@ -21,7 +21,7 @@ export const legal = {
   missing: '[to be confirmed]',
   privacyTitle: 'Privacy policy',
   privacyIntro:
-    '{entity} ("we") runs Gurukulam Store. This policy explains what personal data we collect when you shop with us on the website or the app, why, who we share it with, how long we keep it and the choices you have.',
+    '{entity} ("we") runs PenPencil Store. This policy explains what personal data we collect when you shop with us on the website or the app, why, who we share it with, how long we keep it and the choices you have.',
   privacy: [
     {
       title: 'What we collect',
@@ -94,7 +94,7 @@ export const legal = {
   ] satisfies LegalSection[],
   termsTitle: 'Terms of use',
   termsIntro:
-    'These terms apply when you use Gurukulam Store, run by {entity}, {address}. By placing an order you agree to them.',
+    'These terms apply when you use PenPencil Store, run by {entity}, {address}. By placing an order you agree to them.',
   terms: [
     {
       title: 'Your account',

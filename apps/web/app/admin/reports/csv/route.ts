@@ -19,8 +19,8 @@ export async function GET(req: Request) {
       if (c.kind === 'paise') labels[c.key] = `${labels[c.key] ?? c.key} (Rs)`;
     const name =
       params.kind === 'stock' || params.kind === 'dead'
-        ? `gurukulam-${params.kind}-${new Date().toISOString().slice(0, 10)}`
-        : `gurukulam-${params.kind}${params.kind === 'sales' ? `-${params.group}` : ''}-${params.from}-to-${params.to}`;
+        ? `penpencil-${params.kind}-${new Date().toISOString().slice(0, 10)}`
+        : `penpencil-${params.kind}${params.kind === 'sales' ? `-${params.group}` : ''}-${params.from}-to-${params.to}`;
     return new Response(reportCsv(report, labels), {
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',

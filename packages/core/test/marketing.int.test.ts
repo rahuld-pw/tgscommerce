@@ -22,8 +22,8 @@ let campaignId = '';
 const created: { kind: 'slide' | 'sponsored' | 'popup'; id: string }[] = [];
 
 beforeAll(async () => {
-  admin = await actor('admin@gurukulam.test');
-  manager = await actor('manager.gk-blr-n@gurukulam.test');
+  admin = await actor('admin@penpencil.test');
+  manager = await actor('manager.gk-blr-n@penpencil.test');
   const [p] = (await db.execute(
     sql`select p.id from products p where p.status = 'active' and p.type = 'standard'
          and exists (select 1 from skus s where s.product_id = p.id and s.active) order by p.slug limit 1`,

@@ -39,7 +39,7 @@ const parcel: CreateShipmentInput = {
   orderDate: new Date('2026-12-16T05:00:00Z'),
   pickupRef: 'GK-BLR-N',
   from: {
-    name: 'Gurukulam North',
+    name: 'PenPencil North',
     phone: '9800000000',
     line1: 'School Rd',
     city: 'Bengaluru',

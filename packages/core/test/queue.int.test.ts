@@ -38,7 +38,7 @@ afterAll(() => handle.close());
 
 describe('pickup desk queue tokens (D-164)', () => {
   it('numbers tokens per day, calls them in order and serves on handover', async () => {
-    const staff = await actor('staff.gk-blr-n@gurukulam.test');
+    const staff = await actor('staff.gk-blr-n@penpencil.test');
     const a = await readyPickup();
     const b = await readyPickup();
 
@@ -90,7 +90,7 @@ describe('pickup desk queue tokens (D-164)', () => {
     await expect(
       takeQueueToken(db, { userId: a.userId, shipmentId: a.shipmentId, now: DAY }),
     ).rejects.toThrow(/not ready/);
-    const south = await actor('staff.gk-blr-s@gurukulam.test');
+    const south = await actor('staff.gk-blr-s@penpencil.test');
     await expect(queueBoard(south, NORTH, { now: DAY })).rejects.toThrow();
     await expect(issueQueueToken(south, { locationId: NORTH, now: DAY })).rejects.toThrow();
   });

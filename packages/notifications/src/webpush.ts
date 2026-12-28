@@ -33,7 +33,7 @@ export function parseSubscription(token: string): PushSubscription | null {
 /** The JSON the service worker reads in its `push` handler (see apps/web/public/sw.js). */
 export function webPushPayload(m: OutMessage): string {
   return JSON.stringify({
-    title: m.subject ?? 'Gurukulam Store',
+    title: m.subject ?? 'PenPencil Store',
     body: m.body,
     url: m.data?.link ?? '/',
     tag: m.data?.tag ?? m.id,

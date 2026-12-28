@@ -36,7 +36,7 @@ test('a parent asks for help on an order and the shop replies', async ({ page, b
   await expect(card.getByTestId('help-status')).toHaveText('Waiting for the store');
 
   const admin = await browser.newPage();
-  await staffLogin(admin, 'admin@gurukulam.test', '/admin');
+  await staffLogin(admin, 'admin@penpencil.test', '/admin');
   await admin.goto('/admin/help?status=open');
   const row = admin.getByTestId('help-row').filter({ hasText: orderNo });
   await row.getByRole('link').click();

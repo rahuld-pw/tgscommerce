@@ -11,4 +11,4 @@ export const API_URL = `${API_BASE_URL}/api/v1`;
 export const mediaUrl = (key: string | null | undefined) =>
   key ? `${API_URL}/media/${key.split('/').map(encodeURIComponent).join('/')}` : null;
 
-export const APP_SCHEME = 'gurukulam';
+export const APP_SCHEME = 'penpencil';

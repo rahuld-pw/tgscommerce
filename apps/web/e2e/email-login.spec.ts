@@ -47,7 +47,7 @@ test('REST: login methods and email code login', async ({ request }) => {
 });
 
 test('super admins manage integrations; secrets are never sent back', async ({ page }) => {
-  await staffLogin(page, 'admin@gurukulam.test', '/admin');
+  await staffLogin(page, 'admin@penpencil.test', '/admin');
   await panelLink(page, 'Integrations');
   const card = page.getByTestId('integration-delhivery');
   await card.getByLabel('API token').fill('dlv-secret-token-e2e');
@@ -91,7 +91,7 @@ test('super admins manage integrations; secrets are never sent back', async ({ p
 });
 
 test('central admins do not see integrations', async ({ page }) => {
-  await staffLogin(page, 'catalog@gurukulam.test', '/admin');
+  await staffLogin(page, 'catalog@penpencil.test', '/admin');
   await expect(page.getByRole('link', { name: 'Integrations' })).toHaveCount(0);
   const r = await page.goto('/admin/integrations');
   expect(r?.status()).toBe(404);

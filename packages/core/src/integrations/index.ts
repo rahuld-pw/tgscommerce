@@ -57,12 +57,12 @@ export const INTEGRATIONS: readonly IntegrationDef[] = [
       f('SMTP_PORT', { kind: 'number', placeholder: '465' }),
       f('SMTP_USER', { kind: 'email' }),
       f('SMTP_PASSWORD', { secret: true }),
-      f('EMAIL_FROM', { required: false, placeholder: 'Gurukulam Store <you@gmail.com>' }),
+      f('EMAIL_FROM', { required: false, placeholder: 'PenPencil Store <you@gmail.com>' }),
     ],
     toEnv: (v) => ({
       NOTIFY_EMAIL: 'smtp',
       SMTP_URL: smtpUrl(v),
-      EMAIL_FROM: v.EMAIL_FROM || `Gurukulam Store <${v.SMTP_USER}>`,
+      EMAIL_FROM: v.EMAIL_FROM || `PenPencil Store <${v.SMTP_USER}>`,
     }),
   },
   {

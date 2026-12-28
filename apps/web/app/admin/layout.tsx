@@ -81,6 +81,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         { href: '/admin/purchase-orders', label: t.purchaseOrders.nav, icon: 'list' },
         { href: '/admin/write-offs', label: t.writeOffs.nav, icon: 'return' },
         { href: '/admin/locations', label: t.admin.locations, icon: 'pin' },
+        { href: '/admin/pincodes', label: t.pincodes.nav, icon: 'pin' },
         { href: '/admin/import', label: t.admin.importExport, icon: 'upload' },
       ],
     },

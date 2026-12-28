@@ -106,18 +106,18 @@ describe('sessions', () => {
 describe('staff password login', () => {
   it('accepts the right password and rejects a wrong one', async () => {
     await service.provider.createUser({
-      email: 'staff.test@gurukulam.test',
+      email: 'staff.test@penpencil.test',
       password: 'Correct-horse-1',
     });
-    const s = await service.loginWithPassword('Staff.Test@gurukulam.test', 'Correct-horse-1');
-    expect(s.user.email).toBe('staff.test@gurukulam.test');
+    const s = await service.loginWithPassword('Staff.Test@penpencil.test', 'Correct-horse-1');
+    expect(s.user.email).toBe('staff.test@penpencil.test');
     await expect(
-      service.loginWithPassword('staff.test@gurukulam.test', 'wrong-password'),
+      service.loginWithPassword('staff.test@penpencil.test', 'wrong-password'),
     ).rejects.toMatchObject({
       code: 'invalid_credentials',
     });
     await expect(
-      service.loginWithPassword('nobody@gurukulam.test', 'whatever-123'),
+      service.loginWithPassword('nobody@penpencil.test', 'whatever-123'),
     ).rejects.toMatchObject({
       code: 'invalid_credentials',
     });
@@ -127,18 +127,18 @@ describe('staff password login', () => {
 describe('failure-only limits', () => {
   it('successful password logins do not consume the limit; repeated failures lock the account', async () => {
     await service.provider.createUser({
-      email: 'lock.test@gurukulam.test',
+      email: 'lock.test@penpencil.test',
       password: 'Right-password-1',
     });
     for (let i = 0; i < 12; i++)
-      await service.loginWithPassword('lock.test@gurukulam.test', 'Right-password-1');
+      await service.loginWithPassword('lock.test@penpencil.test', 'Right-password-1');
     for (let i = 0; i < 10; i++) {
       await expect(
-        service.loginWithPassword('lock.test@gurukulam.test', 'wrong-password-x'),
+        service.loginWithPassword('lock.test@penpencil.test', 'wrong-password-x'),
       ).rejects.toMatchObject({ code: 'invalid_credentials' });
     }
     await expect(
-      service.loginWithPassword('lock.test@gurukulam.test', 'Right-password-1'),
+      service.loginWithPassword('lock.test@penpencil.test', 'Right-password-1'),
     ).rejects.toMatchObject({ code: 'rate_limited' });
   });
 });

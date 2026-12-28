@@ -1,5 +1,5 @@
 import { logger } from '@gk/logger';
-import type { GeoProvider, GeocodeResult, LatLng } from './types';
+import type { GeoProvider, GeocodeResult, LatLng, PincodePlace } from './types';
 
 interface GoogleComponent {
   long_name: string;
@@ -7,7 +7,18 @@ interface GoogleComponent {
 }
 interface GoogleResponse {
   status: string;
-  results: { address_components: GoogleComponent[] }[];
+  results: {
+    address_components: GoogleComponent[];
+    geometry?: { location?: { lat: number; lng: number } };
+  }[];
+}
+
+/** Forward lookup result → place. */
+export function parseGooglePlace(body: GoogleResponse): PincodePlace | null {
+  const loc = body.status === 'OK' ? body.results[0]?.geometry?.location : undefined;
+  if (!loc) return null;
+  const g = parseGoogle(body);
+  return { lat: loc.lat, lng: loc.lng, city: g?.city ?? null, state: g?.state ?? null };
 }
 
 export function parseGoogle(body: GoogleResponse): GeocodeResult | null {
@@ -47,6 +58,18 @@ export function createGoogleProvider(opts: {
         return parseGoogle((await res.json()) as GoogleResponse);
       } catch (err) {
         logger.warn({ err }, 'google reverse geocode failed');
+        return null;
+      }
+    },
+    async locatePincode(pincode: string) {
+      if (!/^[1-9]\d{5}$/.test(pincode)) return null;
+      const url = `https://maps.googleapis.com/maps/api/geocode/json?components=postal_code:${pincode}|country:IN&key=${encodeURIComponent(opts.apiKey)}`;
+      try {
+        const res = await doFetch(url, { signal: AbortSignal.timeout(opts.timeoutMs ?? 4000) });
+        if (!res.ok) return null;
+        return parseGooglePlace((await res.json()) as GoogleResponse);
+      } catch (err) {
+        logger.warn({ err }, 'google pincode lookup failed');
         return null;
       }
     },

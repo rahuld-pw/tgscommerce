@@ -12,7 +12,7 @@ test.describe('day close', () => {
       sql`select id from locations where code = 'GK-BLR-N'`,
     )) as unknown as { id: string }[];
     await h.close();
-    await staffLogin(page, 'manager.gk-blr-n@gurukulam.test', `/store/${north!.id}/today`);
+    await staffLogin(page, 'manager.gk-blr-n@penpencil.test', `/store/${north!.id}/today`);
     await panelLink(page, 'Day close');
     await expect(page.getByTestId('till-expected')).toBeVisible();
     // Counting nothing is short if anything was taken today, else balanced.
@@ -27,7 +27,7 @@ test.describe('day close', () => {
     expect(['balanced', 'short']).toContain(status);
 
     await page.context().clearCookies();
-    await staffLogin(page, 'admin@gurukulam.test', '/admin/tills');
+    await staffLogin(page, 'admin@penpencil.test', '/admin/tills');
     await page.getByRole('link', { name: 'All days' }).click();
     const row = page.getByTestId('till-overview').locator('tr', { hasText: 'GK-BLR-N' }).first();
     await expect(row).toBeVisible();

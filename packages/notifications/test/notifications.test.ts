@@ -151,7 +151,7 @@ describe('email and push', () => {
       msg({
         channel: 'push',
         pushTokens: ['ExponentPushToken[a]', 'ExponentPushToken[b]'],
-        data: { url: 'gurukulam://orders/GK-1' },
+        data: { url: 'penpencil://orders/GK-1' },
       }),
     );
     expect(r).toEqual({

@@ -139,7 +139,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
     <div className="space-y-5">
       {fromApp && (
         <a
-          href={`gurukulam://orders/${order.orderNo}`}
+          href={`penpencil://orders/${order.orderNo}`}
           className="flex h-12 items-center justify-center rounded-full bg-brand-600 font-semibold text-white shadow-sm"
           data-testid="back-to-app"
         >

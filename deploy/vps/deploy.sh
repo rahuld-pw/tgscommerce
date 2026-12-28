@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Zero-downtime release on the VPS (D-103). Run in /srv/gurukulam as the deploy user:
+# Zero-downtime release on the VPS (D-103). Run in /srv/penpencil as the deploy user:
 #   ./deploy.sh <tag>          # e.g. the git sha the workflow built
 #   ./deploy.sh rollback       # back to the previous tag (migrations are forward-only)
 # Steps: pull images → migrate → start a second web container on the new image → wait for its

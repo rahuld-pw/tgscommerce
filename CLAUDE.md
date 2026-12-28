@@ -1,4 +1,4 @@
-# CLAUDE.md — Gurukulam Store
+# CLAUDE.md — PenPencil Store
 
 Education e-commerce (books, stationery, uniforms, kits) for web + Android + iOS.
 Requirements: `docs/SPEC.md`. Plan, schema, state machines: `docs/PLAN.md`. Assumptions: `docs/DECISIONS.md`.
@@ -275,3 +275,4 @@ Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 5
 - D-195: bulk delete (super admins, `catalog.delete`): `bulkDeleteProducts(ctx, kind, ids)` (archives rows still in use), `bulkDeleteBooklists` (closes lists with live pre-orders); web `BulkDelete` / `RowCheck` (`components/admin/bulk-delete.tsx`), `ProductTable bulkDelete`. E2E `e2e/bulk-tools.spec.ts`.
 - D-196: CSV field guide: `csvFields(kind)` / `csvTemplate(kind)` (`admin/csv.ts`), hints `t.admin.csvGuide`; template download `/admin/export/<kind>?template=1`.
 - D-197: start fresh (`/admin/reset`, `shop.reset`): `resetShopData` / `resetPreview` / `resetClosure` in `admin/reset.ts`; a new table must be listed in `RESET_TABLES` or `RESET_KEEPS` (`test/reset.int.test.ts`). PDFs use `PdfLink` (new tab + download). Admin product lists: `?size=` 20/50/100.
+- D-198/D-199: `viewCart` marks lines `not_deliverable` when no fee rule covers them; `uploadsWillVanish()`, `deliveryFeesMissing()` dashboard notices. Pincodes: `/admin/pincodes` (`savePincode` with `GeoProvider.locatePincode`, `importPincodes`, `listPincodes` in `admin/pincodes.ts`). The shop name is PenPencil (seed emails `@penpencil.test`).

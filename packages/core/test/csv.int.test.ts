@@ -19,8 +19,8 @@ import { actor, db, handle, sku } from './helpers';
 let admin: AdminContext;
 let manager: AdminContext;
 beforeAll(async () => {
-  admin = await actor('catalog@gurukulam.test');
-  manager = await actor('manager.gk-blr-n@gurukulam.test');
+  admin = await actor('catalog@penpencil.test');
+  manager = await actor('manager.gk-blr-n@penpencil.test');
 });
 afterAll(() => handle.close());
 
@@ -162,7 +162,7 @@ describe('kits CSV', () => {
 
     const add = [
       'kit_slug,kit_name,category_slug,kit_sku_code,hsn_code,gst_rate_percent,school_slug,grade,stock_mode,pricing_mode,discount_type,discount_value,component_sku_code,component_qty,component_optional',
-      `art-kit-2,Art Kit Class 2,kits,KIT-ART-2,9609,12,gurukulam-bengaluru-north,2,virtual,components_minus_discount,percent,10,${
+      `art-kit-2,Art Kit Class 2,kits,KIT-ART-2,9609,12,penpencil-bengaluru-north,2,virtual,components_minus_discount,percent,10,${
         (
           await db
             .select()
@@ -170,7 +170,7 @@ describe('kits CSV', () => {
             .where(sql`${schema.skus.id} = ${sku('crayons-24')}`)
         )[0]!.skuCode
       },2,no`,
-      `art-kit-2,Art Kit Class 2,kits,KIT-ART-2,9609,12,gurukulam-bengaluru-north,2,virtual,components_minus_discount,percent,10,${
+      `art-kit-2,Art Kit Class 2,kits,KIT-ART-2,9609,12,penpencil-bengaluru-north,2,virtual,components_minus_discount,percent,10,${
         (
           await db
             .select()

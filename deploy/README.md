@@ -1,4 +1,4 @@
-# Deploying Gurukulam Store
+# Deploying PenPencil Store
 
 The same code runs in two ways, chosen by environment variables only (rule 13, D-103):
 
@@ -15,7 +15,7 @@ Every variable is described in `.env.example`; VPS-only ones are in `deploy/vps/
 
 ## 1. Supabase (staging and production)
 
-Create two projects in region `ap-south-1` (Mumbai): `gurukulam-staging` and `gurukulam-prod`. For each:
+Create two projects in region `ap-south-1` (Mumbai): `penpencil-staging` and `penpencil-prod`. For each:
 
 1. **Database URLs.**
    - `DATABASE_URL` is the transaction pooler (port 6543). On Vercel also set `DATABASE_POOL_MODE=session` and `DATABASE_POOL_MAX=2`: the app then uses the session pooler on the same host, because pipelined queries hang in transaction mode (D-106). The web app attaches its pool with `attachDatabasePool`, so suspended instances do not keep those connections (D-111).
@@ -73,13 +73,13 @@ Sized for 8 GB RAM / 4 vCPU (Ubuntu 22.04 or 24.04). Memory limits are in `docke
 1. Create the server with your SSH key. Then, as root, run `bash setup.sh deploy`. It:
    - sets up the firewall (22/80/443) and fail2ban, with SSH by key only and no root login;
    - creates the `deploy` user and installs Docker, 4 GB swap, unattended upgrades and Docker log rotation (10 MB × 5 per container);
-   - creates `/srv/gurukulam` and installs the backup timer.
-2. As `deploy`: `cp env.example /srv/gurukulam/.env`, then fill in every value (app variables from `.env.example`) and `chmod 600 .env`.
+   - creates `/srv/penpencil` and installs the backup timer.
+2. As `deploy`: `cp env.example /srv/penpencil/.env`, then fill in every value (app variables from `.env.example`) and `chmod 600 .env`.
 3. Point DNS (A/AAAA) for `DOMAIN` and `www.DOMAIN` at the server. Caddy gets certificates on first start.
 4. In GitHub → Settings → Environments, create `staging` and `production` (add required reviewers for production):
    - **Secrets:** `VPS_HOST`, `VPS_USER=deploy`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS` (`ssh-keyscan -t ed25519 <host>`), and optionally `SENTRY_AUTH_TOKEN`.
    - **Variables:** `APP_DOMAIN`, plus optional `NEXT_PUBLIC_SENTRY_DSN`, `SUPABASE_URL`, `IMAGE_OPTIMIZATION`, `SENTRY_ORG` and `SENTRY_PROJECT`.
-5. Run **Actions → Deploy (VPS)** for the environment. Then `sudo systemctl start gurukulam-backup.timer`.
+5. Run **Actions → Deploy (VPS)** for the environment. Then `sudo systemctl start penpencil-backup.timer`.
 
 ### Every release
 

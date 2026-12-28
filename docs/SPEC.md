@@ -1,4 +1,4 @@
-# Gurukulam Store — Claude Code Build Prompt
+# PenPencil Store — Claude Code Build Prompt
 
 > How to use: put this file in an empty repo as `docs/SPEC.md`, open Claude Code in that folder, and paste the **Kickoff prompt** in section 0. Build one phase at a time and review each before moving on.
 
@@ -7,7 +7,7 @@
 ## 0. Kickoff prompt (paste into Claude Code)
 
 ```
-You are the lead engineer on "Gurukulam Store", an education-focused e-commerce platform
+You are the lead engineer on "PenPencil Store", an education-focused e-commerce platform
 (web + Android + iOS) that sells books, stationery, uniforms/dress, and educational kits to
 students. The full specification is in docs/SPEC.md. Read it fully before doing anything.
 
@@ -33,11 +33,11 @@ Begin with step 1.
 
 ## 1. Product summary
 
-Gurukulam Store sells education-related products (books, stationery, school dress/uniforms, educational kits, and anything else for students).
+PenPencil Store sells education-related products (books, stationery, school dress/uniforms, educational kits, and anything else for students).
 
 Inventory lives in two kinds of locations:
 - **Central warehouse(s)**: ship anywhere we serve.
-- **School stores**: each Gurukulam school acts as a mini-warehouse for its city. It supports in-store pickup, local delivery by our own staff, and dispatch through third-party couriers.
+- **School stores**: each PenPencil school acts as a mini-warehouse for its city. It supports in-store pickup, local delivery by our own staff, and dispatch through third-party couriers.
 
 When a user opens the website or app, we detect their location and show only products that can be delivered to that location. For each item we also show which fulfilment modes are available:
 - If the item is in stock at a store in the user's city, the user can choose **Store pickup** or **Home delivery**.
@@ -111,7 +111,7 @@ Write this as a single well-tested function, `resolveAvailability(items[], pinco
 
 - **Categories** (nested): Books, Stationery, Dress/Uniforms, Educational Kits, and others. Admin-managed.
 - **Products** with **variants (SKUs)**: for example, a uniform shirt varies by size and colour, and a book varies by edition or medium. Each SKU has a price (MRP and selling price), HSN code, GST rate, weight and dimensions (for shipping), images, and attributes. Tag products with school, class/grade, board, subject, and language.
-- **Kits / bundles**: a kit is a sellable item made of component SKUs with quantities, for example "Class 5 CBSE Kit – Gurukulam Bengaluru". Support:
+- **Kits / bundles**: a kit is a sellable item made of component SKUs with quantities, for example "Class 5 CBSE Kit – PenPencil Bengaluru". Support:
   - **Virtual kits**: stock = min over components of (component stock ÷ quantity) at a location. Selling a kit reserves the components.
   - **Pre-assembled kits** (optional per kit): the kit has its own stock, created by an "assemble" action that consumes component stock.
   - Kit pricing is either a fixed kit price or the sum of components minus a kit discount.

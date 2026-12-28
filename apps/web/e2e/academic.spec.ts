@@ -66,7 +66,7 @@ test.describe('admin', () => {
   });
 
   test('admins add a section, tag a kit with it, and remove it', async ({ page }) => {
-    await staffLogin(page, 'catalog@gurukulam.test', '/admin/lists');
+    await staffLogin(page, 'catalog@penpencil.test', '/admin/lists');
     await page.goto('/admin/lists?kind=section');
     await page.getByLabel('Name', { exact: true }).fill(name);
     await page.getByRole('button', { name: 'Save' }).click();

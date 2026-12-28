@@ -32,8 +32,8 @@ const APR = fromIst('2027-04-02T12:00');
 const DEC = fromIst('2026-12-10T12:00');
 
 beforeAll(async () => {
-  admin = await actor('catalog@gurukulam.test');
-  staff = await actor('manager.gk-blr-n@gurukulam.test');
+  admin = await actor('catalog@penpencil.test');
+  staff = await actor('manager.gk-blr-n@penpencil.test');
   const [c] = (await db.execute(
     sql`select id from profiles where phone = '+919900000001'`,
   )) as unknown as { id: string }[];
@@ -231,17 +231,17 @@ describe('coupons', () => {
     await db.delete(schema.couponRedemptions).where(sql`coupon_id = ${c!.id}`);
   });
 
-  it('GURUKULAM10: school families only; best of both against a non-stackable offer', async () => {
+  it('PENPENCIL10: school families only; best of both against a non-stackable offer', async () => {
     const other = await quoteCart(db, {
       lines: bigCart,
-      couponCode: 'GURUKULAM10',
+      couponCode: 'PENPENCIL10',
       userId: staffId,
       now: APR,
     });
     expect(other.couponProblem?.code).toBe('school_not_eligible');
     const ok = await quoteCart(db, {
       lines: bigCart,
-      couponCode: 'GURUKULAM10',
+      couponCode: 'PENPENCIL10',
       userId: customerId,
       now: APR,
     });
@@ -249,7 +249,7 @@ describe('coupons', () => {
     // January: textbook has 20% off (not stackable) and the coupon is 10% → the offer stays.
     const jan = await quoteCart(db, {
       lines: [{ skuId: maths1, quantity: 1 }],
-      couponCode: 'GURUKULAM10',
+      couponCode: 'PENPENCIL10',
       userId: customerId,
       now: JAN,
     });
@@ -334,7 +334,7 @@ describe('admin pricing', () => {
         scopes: [{ scope: 'category', refId: randomUUID() }],
       }),
     ).rejects.toMatchObject({ code: 'invalid' });
-    const mgr = await actor('manager.gk-blr-n@gurukulam.test');
+    const mgr = await actor('manager.gk-blr-n@penpencil.test');
     if (mgr)
       await expect(saveCampaign(mgr, { ...base, tiers: [base.tiers[0]!] })).rejects.toMatchObject({
         code: 'forbidden',
@@ -380,7 +380,7 @@ describe('admin pricing', () => {
   it('scope text round-trips and reports unknown targets by line', async () => {
     const scopes = await resolveScopeText(
       admin,
-      'all\ncategory: Textbooks\nsku: book-mathematics-1\nkit: kit-blr-north-1\nschool: gurukulam-bengaluru-north\ngrade: 5',
+      'all\ncategory: Textbooks\nsku: book-mathematics-1\nkit: kit-blr-north-1\nschool: penpencil-bengaluru-north\ngrade: 5',
     );
     expect(scopes.map((s) => s.scope)).toEqual([
       'all',

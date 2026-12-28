@@ -89,14 +89,15 @@ export function parsePincodeDirectory(text: string): { rows: PincodeRow[]; skipp
   let skipped = 0;
   for (const r of res.data) {
     const pincode = (r.pincode ?? '').trim();
-    const district = (r.district ?? r.districtname ?? '').trim();
+    const cityCol = (r.city ?? '').trim();
+    const district = (r.district ?? r.districtname ?? '').trim() || cityCol;
     const state = (r.statename ?? r.state ?? '').trim();
     if (!/^[1-9]\d{5}$/.test(pincode) || !district || !state) {
       skipped++;
       continue;
     }
-    const lat = num(r.latitude);
-    const lng = num(r.longitude);
+    const lat = num(r.latitude ?? r.lat);
+    const lng = num(r.longitude ?? r.lng);
     const rank = officeRank(r.officetype ?? '', r.delivery ?? r.deliverystatus ?? '');
     const office = (r.officename ?? '').trim() || null;
     let acc = byPin.get(pincode);
@@ -104,7 +105,7 @@ export function parsePincodeDirectory(text: string): { rows: PincodeRow[]; skipp
       acc = {
         pincode,
         officeName: office,
-        city: cityForDistrict(district),
+        city: cityCol || cityForDistrict(district),
         district: titleCase(district),
         state: titleCase(state),
         lat: null,
@@ -119,7 +120,7 @@ export function parsePincodeDirectory(text: string): { rows: PincodeRow[]; skipp
       Object.assign(acc, {
         rank,
         officeName: office,
-        city: cityForDistrict(district),
+        city: cityCol || cityForDistrict(district),
         district: titleCase(district),
         state: titleCase(state),
       });

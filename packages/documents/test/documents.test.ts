@@ -32,7 +32,7 @@ const invoice: InvoiceDoc = {
   shipmentNo: 'GK-261215-00001-1',
   placeOfSupply: 'Karnataka',
   seller: {
-    name: 'Gurukulam Store',
+    name: 'PenPencil Store',
     lines: ['1 School Road', 'Bengaluru 560094'],
     gstin: '29AAAAA0000A1Z5',
     state: 'Karnataka',
@@ -102,7 +102,7 @@ describe('pdf renderers', () => {
       orderNo: 'GK-261215-00001',
       date: '15 Dec 2026',
       mode: 'Pickup',
-      location: 'Gurukulam BLR North',
+      location: 'PenPencil BLR North',
       customer: { name: 'Asha Rao', lines: [], phone: '+919900000001' },
       items: [
         {

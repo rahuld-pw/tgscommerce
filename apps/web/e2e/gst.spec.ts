@@ -3,7 +3,7 @@ import { staffLogin } from './helpers';
 
 /** GST returns export (D-163): admins see this month's GSTR-1 tables and download them. */
 test('admins see GSTR-1 tables and download the CSV', async ({ page }) => {
-  await staffLogin(page, 'admin@gurukulam.test', '/admin/gst');
+  await staffLogin(page, 'admin@penpencil.test', '/admin/gst');
   await expect(page.getByRole('heading', { name: 'GST returns (GSTR-1)' })).toBeVisible();
   // Invoices are stamped when orders are placed, so look at the current IST month.
   const month = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 7);

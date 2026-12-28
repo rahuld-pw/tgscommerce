@@ -570,7 +570,7 @@ export async function invoiceDocument(
       shipmentNo: s.shipmentNo,
       placeOfSupply: inv.placeOfSupplyState,
       seller: {
-        name: seller?.legalName || seller?.name || 'Gurukulam Store',
+        name: seller?.legalName || seller?.name || 'PenPencil Store',
         lines: seller ? [seller.name, seller.addressLine, `${seller.city} ${seller.pincode}`] : [],
         gstin: inv.sellerGstin,
         state: seller?.state ?? null,

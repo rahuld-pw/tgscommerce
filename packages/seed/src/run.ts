@@ -16,7 +16,7 @@ try {
   const summary = await seed({
     db: handle.db,
     auth,
-    staffPassword: process.env.SEED_STAFF_PASSWORD ?? 'Gurukulam@2026',
+    staffPassword: process.env.SEED_STAFF_PASSWORD ?? 'PenPencil@2026',
   });
   // Optional: make a real address a super admin (it signs in with an email code, D-104).
   const adminEmail = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();

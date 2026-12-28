@@ -2,7 +2,7 @@
 
 Setup: `pnpm db:up && pnpm db:reset && pnpm db:seed && pnpm dev` (web + API on port 3000). Start the app with `EXPO_PUBLIC_API_BASE_URL=http://<your LAN IP>:3000 pnpm --filter @gk/mobile dev` and open it in a development build (`eas build --profile development`) on an Android phone and an iPhone. Camera, push and the payment browser need a real device.
 
-Accounts: customer — any mobile number, OTP = `FAKE_OTP_CODE`. Staff (Staff login tab, password `SEED_STAFF_PASSWORD`): `staff.gk-blr-n@gurukulam.test`, `manager.gk-blr-n@gurukulam.test`, `agent.gk-blr-n@gurukulam.test`.
+Accounts: customer — any mobile number, OTP = `FAKE_OTP_CODE`. Staff (Staff login tab, password `SEED_STAFF_PASSWORD`): `staff.gk-blr-n@penpencil.test`, `manager.gk-blr-n@penpencil.test`, `agent.gk-blr-n@penpencil.test`.
 
 ## Shopping
 
@@ -18,7 +18,7 @@ Accounts: customer — any mobile number, OTP = `FAKE_OTP_CODE`. Staff (Staff lo
 
 - [ ] Checkout with a delivery line: pick or add an address; with only pickup lines: "no address needed".
 - [ ] Cash on delivery (if enabled) → the order page opens at once.
-- [ ] Pay online → the browser opens the payment page already signed in (no login prompt). Pay with the test button → the order page shows **Back to the Gurukulam app** → tapping it returns to the app's order screen.
+- [ ] Pay online → the browser opens the payment page already signed in (no login prompt). Pay with the test button → the order page shows **Back to the PenPencil app** → tapping it returns to the app's order screen.
 - [ ] Close the browser without paying → "Waiting for the payment…" with **Open the payment page again** and **check status**. Paying later still places the order.
 - [ ] Opening the same handoff link a second time (copy it from the browser) lands on the login page.
 
@@ -33,15 +33,15 @@ Accounts: customer — any mobile number, OTP = `FAKE_OTP_CODE`. Staff (Staff lo
 
 - [ ] After login the app asks for notification permission (development/production builds). Account → "Turn on notifications" shows the state.
 - [ ] `select token, platform from push_tokens` shows the device. Log out → the row is gone.
-- [ ] Send a test push with the Expo push tool to that token with data `{"url":"gurukulam://orders/<order no>"}` → tapping it opens that order. A URL like `gurukulam://admin` is ignored.
-- [ ] `npx uri-scheme open gurukulam://orders/<order no> --android` (or tap a link) opens the order screen.
+- [ ] Send a test push with the Expo push tool to that token with data `{"url":"penpencil://orders/<order no>"}` → tapping it opens that order. A URL like `penpencil://admin` is ignored.
+- [ ] `npx uri-scheme open penpencil://orders/<order no> --android` (or tap a link) opens the order screen.
 
 ## Store mode
 
 - [ ] Log in as `staff.gk-blr-n@…` → the app opens in **Store mode** at GK-BLR-N (only that store). The "⋯" menu switches to shopping or signs out.
 - [ ] Queue: filter chips and search by order number. Open a confirmed shipment → **Start packing** → **Ready for pickup** (pickup) or assign an agent and **Out for delivery** (our delivery). A stale screen (changed on the web meanwhile) shows an error and reloads.
 - [ ] Pickup desk: type a wrong code → "that pickup code is not right · 4 tries left". Scan the customer's QR → the match card with items → **Hand over** → "Handed over (order …)". The customer app shows "Delivered".
-- [ ] Scanning a non-Gurukulam QR shows "That QR code is not a Gurukulam pickup code."
+- [ ] Scanning a non-PenPencil QR shows "That QR code is not a PenPencil pickup code."
 - [ ] Stock: search "SHIRT", "Low stock only", paging. Numbers match the web stock page.
 - [ ] Counts: start a count, enter quantities, **Save counts** (differences shown), **Submit for approval** (only when every line is counted). Approve it as the manager on the web; the app shows "Approved".
 - [ ] As `staff.gk-blr-n`, the API refuses another store's data: no other store appears in the list.

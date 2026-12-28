@@ -25,7 +25,7 @@ test('a store packs a pre-order bag and the parent sees it is ready', async ({ p
   expect(res.ok()).toBe(true);
 
   await page.context().clearCookies();
-  await staffLogin(page, 'staff.gk-blr-n@gurukulam.test', `/store/${ids!.north}/pack-ahead`);
+  await staffLogin(page, 'staff.gk-blr-n@penpencil.test', `/store/${ids!.north}/pack-ahead`);
   await expect(page.getByTestId('pick-list').first()).toContainText('BOOK-ENGLISH-1');
   const bag = page.getByTestId('pack-bag').filter({ hasText: `••${phone.slice(-4)}` });
   await expect(bag).toContainText('Ready to pack');

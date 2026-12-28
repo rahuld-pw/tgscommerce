@@ -2,8 +2,8 @@
 
 Setup: `pnpm db:up && pnpm db:reset && pnpm db:seed && pnpm dev`, open http://localhost:3000. Payments use the fake provider. Staff log in on the "Staff login" tab with `SEED_STAFF_PASSWORD`:
 
-- Bengaluru North: `staff.gk-blr-n@gurukulam.test`, `manager.gk-blr-n@gurukulam.test`, agent `agent.gk-blr-n@gurukulam.test`
-- Admin: `admin@gurukulam.test`
+- Bengaluru North: `staff.gk-blr-n@penpencil.test`, `manager.gk-blr-n@penpencil.test`, agent `agent.gk-blr-n@penpencil.test`
+- Admin: `admin@penpencil.test`
 
 Customers: any mobile number, OTP = `FAKE_OTP_CODE`. Use pincode `560094` and the uniform shirt (no seeded offers). Keep the customer in one browser and staff in another (or a private window).
 

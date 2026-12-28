@@ -8,7 +8,7 @@ curl -s -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/v1/cro
 
 With the default fake providers nothing leaves the machine: sent messages are recorded in memory and appear as `sent` in the outbox.
 
-Accounts: admin `admin@gurukulam.test` (Staff login tab, password `SEED_STAFF_PASSWORD`); customer: any mobile number, OTP = `FAKE_OTP_CODE`.
+Accounts: admin `admin@penpencil.test` (Staff login tab, password `SEED_STAFF_PASSWORD`); customer: any mobile number, OTP = `FAKE_OTP_CODE`.
 
 ## Messages to customers
 

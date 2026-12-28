@@ -35,7 +35,7 @@ beforeAll(async () => {
   await setStock('pens-blue', { 'store-blr-north': 30 });
 });
 afterAll(async () => {
-  const manager = await actor('manager.gk-blr-n@gurukulam.test');
+  const manager = await actor('manager.gk-blr-n@penpencil.test');
   await setDeliveryWindows(manager, NORTH, { windows: [], days: [], capacity: null });
   await handle.close();
 });
@@ -66,8 +66,8 @@ describe('delivery windows (D-165)', () => {
   });
 
   it('parents book a window within capacity; agents see drops by window', async () => {
-    const manager = await actor('manager.gk-blr-n@gurukulam.test');
-    const staff = await actor('staff.gk-blr-n@gurukulam.test');
+    const manager = await actor('manager.gk-blr-n@penpencil.test');
+    const staff = await actor('staff.gk-blr-n@penpencil.test');
     await expect(
       setDeliveryWindows(staff, NORTH, {
         windows: parseWindows('09:00-12:00'),
@@ -117,7 +117,7 @@ describe('delivery windows (D-165)', () => {
     await expect(deliverySlots(db, b.userId, a.shipmentId, NOW)).rejects.toThrow();
 
     // The agent's list puts drops in window order: b (Tue 16:00) before a (Wed 09:00).
-    const agent = await actor('agent.gk-blr-n@gurukulam.test');
+    const agent = await actor('agent.gk-blr-n@penpencil.test');
     await db.execute(sql`
       update shipments set agent_id = ${agent.actor.userId}, status = 'packing'
        where id in (${a.shipmentId}, ${b.shipmentId})`);

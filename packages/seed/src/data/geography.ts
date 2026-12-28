@@ -1,5 +1,5 @@
 /**
- * Seed geography. PLACEHOLDER cities (DECISIONS D-012): replace with the cities where Gurukulam
+ * Seed geography. PLACEHOLDER cities (DECISIONS D-012): replace with the cities where PenPencil
  * schools operate. Everything else in the seed (stores, service areas, stock, users) is derived
  * from this file, so this is the only place to change.
  *
@@ -135,7 +135,7 @@ export const pincodes: SeedPincode[] = [
     lat: 12.2858,
     lng: 76.6302,
   },
-  // Courier-only cities (no Gurukulam store) to exercise "delivery only" availability
+  // Courier-only cities (no PenPencil store) to exercise "delivery only" availability
   {
     pincode: '600001',
     officeName: 'Chennai GPO',
@@ -206,7 +206,7 @@ export const locations: SeedLocation[] = [
     key: 'cwh-blr',
     type: 'central_warehouse',
     code: 'CWH-BLR',
-    name: 'Gurukulam Central Warehouse',
+    name: 'PenPencil Central Warehouse',
     addressLine: 'Plot 12, Bommasandra Industrial Area',
     city: 'Bengaluru',
     state: 'Karnataka',
@@ -220,8 +220,8 @@ export const locations: SeedLocation[] = [
     key: 'store-blr-north',
     type: 'school_store',
     code: 'GK-BLR-N',
-    name: 'Gurukulam Store – Bengaluru North',
-    addressLine: 'Gurukulam School Campus, RMV Extension',
+    name: 'PenPencil Store – Bengaluru North',
+    addressLine: 'PenPencil School Campus, RMV Extension',
     city: 'Bengaluru',
     state: 'Karnataka',
     pincode: '560094',
@@ -231,8 +231,8 @@ export const locations: SeedLocation[] = [
     ownDeliveryPincodes: ['560001', '560038', '560064', '560092', '560094'],
     school: {
       key: 'school-blr-north',
-      name: 'Gurukulam School, Bengaluru North',
-      slug: 'gurukulam-bengaluru-north',
+      name: 'PenPencil School, Bengaluru North',
+      slug: 'penpencil-bengaluru-north',
       board: 'CBSE',
     },
   },
@@ -240,8 +240,8 @@ export const locations: SeedLocation[] = [
     key: 'store-blr-south',
     type: 'school_store',
     code: 'GK-BLR-S',
-    name: 'Gurukulam Store – Bengaluru South',
-    addressLine: 'Gurukulam School Campus, JP Nagar 7th Phase',
+    name: 'PenPencil Store – Bengaluru South',
+    addressLine: 'PenPencil School Campus, JP Nagar 7th Phase',
     city: 'Bengaluru',
     state: 'Karnataka',
     pincode: '560078',
@@ -251,8 +251,8 @@ export const locations: SeedLocation[] = [
     ownDeliveryPincodes: ['560001', '560034', '560076', '560078', '560099'],
     school: {
       key: 'school-blr-south',
-      name: 'Gurukulam School, Bengaluru South',
-      slug: 'gurukulam-bengaluru-south',
+      name: 'PenPencil School, Bengaluru South',
+      slug: 'penpencil-bengaluru-south',
       board: 'CBSE',
     },
   },
@@ -260,8 +260,8 @@ export const locations: SeedLocation[] = [
     key: 'store-mys',
     type: 'school_store',
     code: 'GK-MYS',
-    name: 'Gurukulam Store – Mysuru',
-    addressLine: 'Gurukulam School Campus, Vijayanagar 2nd Stage',
+    name: 'PenPencil Store – Mysuru',
+    addressLine: 'PenPencil School Campus, Vijayanagar 2nd Stage',
     city: 'Mysuru',
     state: 'Karnataka',
     pincode: '570017',
@@ -271,8 +271,8 @@ export const locations: SeedLocation[] = [
     ownDeliveryPincodes: ['570001', '570009', '570017', '570023'],
     school: {
       key: 'school-mys',
-      name: 'Gurukulam School, Mysuru',
-      slug: 'gurukulam-mysuru',
+      name: 'PenPencil School, Mysuru',
+      slug: 'penpencil-mysuru',
       board: 'CBSE',
     },
   },

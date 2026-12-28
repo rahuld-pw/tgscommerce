@@ -7,7 +7,7 @@ test('a double click adds to the cart once', async ({ page }) => {
   await choosePincode(page, '560094');
   await page.goto('/p/uniform-shirt');
   const add = page.getByTestId('add-to-cart');
-  await add.getByLabel(/Pickup at Gurukulam School, Bengaluru North/).check();
+  await add.getByLabel(/Pickup at PenPencil School, Bengaluru North/).check();
   await add.getByRole('button', { name: 'Add to cart' }).dblclick();
   await expect(page.getByTestId('cart-status')).toContainText('Added to cart');
   await expect(page.getByTestId('cart-count')).toHaveText('1');
@@ -20,7 +20,7 @@ test('a double click adds to the cart once', async ({ page }) => {
 
 test('a double click on an admin form saves once', async ({ page }) => {
   const note = `guard-${Date.now()}`;
-  await staffLogin(page, 'admin@gurukulam.test', '/admin/credits');
+  await staffLogin(page, 'admin@penpencil.test', '/admin/credits');
   await page.getByLabel('Amount (₹)').fill('10');
   await page.getByLabel('Note (who it is for, why)').fill(note);
   await page.getByRole('button', { name: 'Issue' }).dblclick();

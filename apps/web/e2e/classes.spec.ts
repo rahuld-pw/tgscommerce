@@ -16,7 +16,7 @@ test('admins rename a class, add one and the shop and app use the names', async 
   browser,
   request,
 }) => {
-  await staffLogin(page, 'catalog@gurukulam.test', '/admin/classes');
+  await staffLogin(page, 'catalog@penpencil.test', '/admin/classes');
   await expect(page.getByRole('heading', { name: 'Classes', level: 1 })).toBeVisible();
   const first = page.getByTestId('class-level').first();
   await first.getByRole('textbox').fill('Pre-KG');

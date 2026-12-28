@@ -137,7 +137,7 @@ describe('daily payment check (D-161)', () => {
     ]);
 
     // Admins see the runs, newest first.
-    const admin = await actor('admin@gurukulam.test');
+    const admin = await actor('admin@penpencil.test');
     const list = await listPaymentChecks(admin);
     expect(list[0]!.id).toBe(gone.id);
     expect((await getPaymentCheck(admin, bad.id)).issueCount).toBe(bad.issues.length);
@@ -156,7 +156,7 @@ describe('daily payment check (D-161)', () => {
   });
 
   it('is for admins only', async () => {
-    const manager = await actor('manager.gk-blr-n@gurukulam.test');
+    const manager = await actor('manager.gk-blr-n@penpencil.test');
     await expect(listPaymentChecks(manager)).rejects.toThrow();
   });
 });

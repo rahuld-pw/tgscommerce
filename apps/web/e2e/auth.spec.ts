@@ -46,7 +46,7 @@ test('the customer login has no staff tab; the footer links to the staff login',
 });
 
 test('store staff only see their own store', async ({ page }) => {
-  await staffLogin(page, 'staff.gk-mys@gurukulam.test', '/store');
+  await staffLogin(page, 'staff.gk-mys@penpencil.test', '/store');
   await expect(page).toHaveURL(/\/store$/);
   const cards = page.getByTestId('store-card');
   await expect(cards).toHaveCount(1);
@@ -56,7 +56,7 @@ test('store staff only see their own store', async ({ page }) => {
 });
 
 test('admins can open the admin dashboard and see every store', async ({ page }) => {
-  await staffLogin(page, 'admin@gurukulam.test', '/admin');
+  await staffLogin(page, 'admin@penpencil.test', '/admin');
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   await page.goto('/store');
   await expect(page.getByTestId('store-card')).toHaveCount(4);
@@ -64,7 +64,7 @@ test('admins can open the admin dashboard and see every store', async ({ page })
 
 test('wrong staff password shows an error', async ({ page }) => {
   await page.goto('/staff/login');
-  await page.getByLabel('Email').fill('admin@gurukulam.test');
+  await page.getByLabel('Email').fill('admin@penpencil.test');
   await page.getByLabel('Password').fill('not-the-password');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.locator('#pw-error')).toHaveText('Incorrect email or password');

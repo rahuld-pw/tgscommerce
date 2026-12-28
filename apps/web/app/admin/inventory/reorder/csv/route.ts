@@ -42,7 +42,7 @@ export async function GET() {
     return new Response(csv, {
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',
-        'Content-Disposition': `attachment; filename="gurukulam-reorder-${date}.csv"`,
+        'Content-Disposition': `attachment; filename="penpencil-reorder-${date}.csv"`,
         'Cache-Control': 'private, no-store',
       },
     });

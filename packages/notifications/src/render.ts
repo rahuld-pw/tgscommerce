@@ -89,7 +89,7 @@ export function renderEmailHtml(
     )
     .map((p) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:${C.ink}">${p}</p>`)
     .join('');
-  const shop = e(layout.shopName || 'Gurukulam Store');
+  const shop = e(layout.shopName || 'PenPencil Store');
   const logo = httpsOnly(layout.logoUrl);
   const head = logo
     ? `<img src="${e(logo)}" alt="${shop}" height="40" style="display:block;height:40px;max-width:200px;border:0">`

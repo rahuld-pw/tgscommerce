@@ -49,20 +49,20 @@ describe('pickup QR', () => {
 
 describe('deep links', () => {
   it('maps app, web and bare URLs to screens', () => {
-    expect(routeForUrl('gurukulam://orders/GK-261216-00042')).toBe('/orders/GK-261216-00042');
-    expect(routeForUrl('gurukulam://cart')).toBe('/cart');
+    expect(routeForUrl('penpencil://orders/GK-261216-00042')).toBe('/orders/GK-261216-00042');
+    expect(routeForUrl('penpencil://cart')).toBe('/cart');
     expect(routeForUrl('https://store.example/orders/GK-261216-00042?x=1')).toBe(
       '/orders/GK-261216-00042',
     );
     expect(routeForUrl('/account/orders')).toBe('/orders');
-    expect(routeForUrl('gurukulam://product/class-5-maths')).toBe('/product/class-5-maths');
-    expect(routeForUrl('gurukulam://agent/0b9f3a52-0c1e-4b39-9d5c-3d9c1f5a7e11')).toBe(
+    expect(routeForUrl('penpencil://product/class-5-maths')).toBe('/product/class-5-maths');
+    expect(routeForUrl('penpencil://agent/0b9f3a52-0c1e-4b39-9d5c-3d9c1f5a7e11')).toBe(
       '/agent/0b9f3a52-0c1e-4b39-9d5c-3d9c1f5a7e11',
     );
   });
   it('ignores anything it does not know', () => {
     expect(routeForUrl(null)).toBeNull();
-    expect(routeForUrl('gurukulam://admin')).toBeNull();
+    expect(routeForUrl('penpencil://admin')).toBeNull();
     expect(routeForUrl('https://evil.example/orders/../admin')).toBeNull();
     expect(routeForUrl('javascript:alert(1)')).toBeNull();
   });
@@ -131,7 +131,7 @@ describe('growth helpers', () => {
     const id = '68824f1c-1d65-549f-8b3a-dfdd3159b3f2';
     expect(routeForUrl(`https://shop.example/booklists/${id}`)).toBe(`/booklists/${id}`);
     expect(routeForUrl('https://shop.example/account/rewards')).toBe('/rewards');
-    expect(routeForUrl('gurukulam://preorders')).toBe('/preorders');
+    expect(routeForUrl('penpencil://preorders')).toBe('/preorders');
     expect(routeForUrl('https://shop.example/account/secret')).toBeNull();
   });
 });
@@ -141,7 +141,7 @@ describe('marketing links in the app', () => {
     expect(appRouteForSitePath('/c/notebooks')).toBe('/category/notebooks');
     expect(appRouteForSitePath('/p/crayons-24/')).toBe('/product/crayons-24');
     expect(appRouteForSitePath('/kits/kit-blr-north-1')).toBe('/kit/kit-blr-north-1');
-    expect(appRouteForSitePath('/schools/gurukulam-mysuru')).toBe('/school/gurukulam-mysuru');
+    expect(appRouteForSitePath('/schools/penpencil-mysuru')).toBe('/school/penpencil-mysuru');
     expect(appRouteForSitePath('/search?q=geometry box')).toBe('/search?q=geometry%20box');
     expect(appRouteForSitePath('/booklists')).toBe('/booklists');
     expect(appRouteForSitePath('/admin')).toBeNull();

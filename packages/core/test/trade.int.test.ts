@@ -84,8 +84,8 @@ afterAll(() => handle.close());
 
 describe('purchase orders (D-178)', () => {
   it('suggests what to order, then sends and receives a purchase order', async () => {
-    const manager = await actor('manager.gk-blr-n@gurukulam.test');
-    const staff = await actor('staff.gk-blr-n@gurukulam.test');
+    const manager = await actor('manager.gk-blr-n@penpencil.test');
+    const staff = await actor('staff.gk-blr-n@penpencil.test');
     await setReorderLevel(manager, {
       locationId: NORTH,
       skuId: sku('pencils-hb'),
@@ -153,8 +153,8 @@ describe('purchase orders (D-178)', () => {
 
 describe('write-offs (D-179)', () => {
   it('staff ask, a manager approves; the ledger and the monthly report follow', async () => {
-    const manager = await actor('manager.gk-blr-n@gurukulam.test');
-    const staff = await actor('staff.gk-blr-n@gurukulam.test');
+    const manager = await actor('manager.gk-blr-n@penpencil.test');
+    const staff = await actor('staff.gk-blr-n@penpencil.test');
     const before = await level('crayons-24');
     const asked = await requestWriteOff(staff, {
       locationId: NORTH,
@@ -194,7 +194,7 @@ describe('write-offs (D-179)', () => {
 
 describe('bulk quotes (D-180)', () => {
   it('quote → accept → on-account order within the credit limit → payment', async () => {
-    const admin = await actor('admin@gurukulam.test');
+    const admin = await actor('admin@penpencil.test');
     const school = await customer('Green Valley School');
     const q = await requestBulkQuote(db, school.id, {
       institutionName: 'Green Valley School',
@@ -323,7 +323,7 @@ describe('wishlists (D-181)', () => {
     expect(await openSharedWishlist(db, 'nosuchcode')).toBeNull();
 
     // An offer on the product: one nudge, then none for the same campaign.
-    const catalog = await actor('catalog@gurukulam.test');
+    const catalog = await actor('catalog@penpencil.test');
     const { id: camp } = await saveCampaign(catalog, {
       name: `Wish ${run}`,
       priority: 1,
@@ -370,8 +370,8 @@ describe('wishlists (D-181)', () => {
 
 describe('reviews (D-182)', () => {
   it('only buyers who received it review; moderation sets the product rating', async () => {
-    const staff = await actor('staff.gk-blr-n@gurukulam.test');
-    const admin = await actor('admin@gurukulam.test');
+    const staff = await actor('staff.gk-blr-n@penpencil.test');
+    const admin = await actor('admin@penpencil.test');
     const buyer = await customer('Ravi Kumar');
     const crayons = await productOf('crayons-24');
     expect((await reviewEligibility(db, buyer.id, crayons)).reason).toBe('not_received');

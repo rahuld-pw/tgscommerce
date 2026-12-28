@@ -1,5 +1,5 @@
 import { logger } from '@gk/logger';
-import type { GeoProvider, GeocodeResult, LatLng } from './types';
+import type { GeoProvider, GeocodeResult, LatLng, PincodePlace } from './types';
 
 export interface NominatimOptions {
   baseUrl?: string;
@@ -35,6 +35,26 @@ export function parseNominatim(body: NominatimResponse): GeocodeResult | null {
   };
 }
 
+interface NominatimSearchHit extends NominatimResponse {
+  lat?: string;
+  lon?: string;
+}
+
+/** First search hit → place, or null without usable coordinates. */
+export function parseNominatimSearch(hits: NominatimSearchHit[]): PincodePlace | null {
+  const h = hits[0];
+  const lat = Number(h?.lat);
+  const lng = Number(h?.lon);
+  if (!h || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  const a = h.address ?? {};
+  return {
+    lat,
+    lng,
+    city: a.city ?? a.town ?? a.state_district ?? a.county ?? a.village ?? null,
+    state: a.state ?? null,
+  };
+}
+
 /** OpenStreetMap Nominatim reverse geocoder. Wrap with withGridCache (usage policy: ≤1 req/s). */
 export function createNominatimProvider(opts: NominatimOptions): GeoProvider {
   const base = opts.baseUrl ?? 'https://nominatim.openstreetmap.org';
@@ -52,6 +72,21 @@ export function createNominatimProvider(opts: NominatimOptions): GeoProvider {
         return parseNominatim((await res.json()) as NominatimResponse);
       } catch (err) {
         logger.warn({ err }, 'nominatim reverse geocode failed');
+        return null;
+      }
+    },
+    async locatePincode(pincode: string) {
+      if (!/^[1-9]\d{5}$/.test(pincode)) return null;
+      const url = `${base}/search?format=jsonv2&addressdetails=1&limit=1&countrycodes=in&postalcode=${pincode}`;
+      try {
+        const res = await doFetch(url, {
+          headers: { 'User-Agent': opts.userAgent, 'Accept-Language': 'en' },
+          signal: AbortSignal.timeout(opts.timeoutMs ?? 4000),
+        });
+        if (!res.ok) return null;
+        return parseNominatimSearch((await res.json()) as NominatimSearchHit[]);
+      } catch (err) {
+        logger.warn({ err }, 'nominatim pincode lookup failed');
         return null;
       }
     },

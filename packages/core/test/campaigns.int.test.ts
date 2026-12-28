@@ -33,7 +33,7 @@ async function parent(opts: { marketing: boolean; grade?: number; orderedAt?: st
 }
 
 beforeAll(async () => {
-  admin = await actor('admin@gurukulam.test');
+  admin = await actor('admin@penpencil.test');
   await db.insert(schema.schools).values({
     id: schoolId,
     name: `Campaign School ${schoolId.slice(0, 6)}`,

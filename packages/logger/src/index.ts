@@ -5,7 +5,7 @@ const level = process.env.LOG_LEVEL ?? (process.env.NODE_ENV === 'test' ? 'silen
 /** Root logger. JSON lines in production; redacts secrets and personal data. */
 export const logger: Logger = pino({
   level,
-  base: { service: process.env.SERVICE_NAME ?? 'gurukulam' },
+  base: { service: process.env.SERVICE_NAME ?? 'penpencil' },
   redact: {
     paths: [
       'password',

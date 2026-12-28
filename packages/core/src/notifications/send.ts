@@ -385,12 +385,12 @@ async function loadVars(
     // `url` opens the mobile app; `link` is the web page browsers open (Web Push, D-107).
     data: {
       url: orderNo
-        ? `gurukulam://orders/${orderNo}`
+        ? `penpencil://orders/${orderNo}`
         : path === '/cart'
-          ? 'gurukulam://cart'
+          ? 'penpencil://cart'
           : path?.startsWith('/p/')
-            ? `gurukulam://product/${path.slice(3).split('?')[0]}`
-            : 'gurukulam://',
+            ? `penpencil://product/${path.slice(3).split('?')[0]}`
+            : 'penpencil://',
       link: vars.link,
     },
   };

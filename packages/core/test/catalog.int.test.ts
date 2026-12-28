@@ -114,7 +114,7 @@ describe('product, kit and school pages', () => {
   });
 
   it('school page for a grade', async () => {
-    const page = await getSchoolPage(db, 'gurukulam-bengaluru-north', 1);
+    const page = await getSchoolPage(db, 'penpencil-bengaluru-north', 1);
     expect(page.grades).toContain(1);
     expect(page.kits.map((k) => k.slug)).toEqual(['kit-blr-north-1']);
     expect(page.booklist.some((b) => b.slug === 'book-mathematics-1')).toBe(true);

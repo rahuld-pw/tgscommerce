@@ -33,8 +33,8 @@ async function rejects(p: Promise<unknown>, code: string) {
 }
 
 beforeAll(async () => {
-  central = await actor('catalog@gurukulam.test');
-  manager = await actor('manager.gk-blr-n@gurukulam.test');
+  central = await actor('catalog@penpencil.test');
+  manager = await actor('manager.gk-blr-n@penpencil.test');
   const [row] = await db.execute<{ value: unknown }>(
     sql`select value from settings where key = ${SITE_BRAND_KEY}`,
   );

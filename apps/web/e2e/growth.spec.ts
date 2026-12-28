@@ -43,7 +43,7 @@ test.describe('admin-only shop settings', () => {
   });
 
   test('admins switch pay at store off and on', async ({ page }) => {
-    await staffLogin(page, 'admin@gurukulam.test', '/admin/settings');
+    await staffLogin(page, 'admin@penpencil.test', '/admin/settings');
     const box = page.locator('input[name="payAtStoreEnabled"]');
     await box.uncheck();
     await box.locator('xpath=ancestor::form').getByRole('button').last().click();
@@ -53,22 +53,22 @@ test.describe('admin-only shop settings', () => {
   });
 
   test('admins save the shop UPI id for the pickup desk QR', async ({ page }) => {
-    await staffLogin(page, 'admin@gurukulam.test', '/admin/settings');
+    await staffLogin(page, 'admin@penpencil.test', '/admin/settings');
     const vpa = page.locator('input[name="upiVpa"]');
     const save = () => vpa.locator('xpath=ancestor::form').getByRole('button').last().click();
     await vpa.fill('not a upi id');
     await save();
     await expect(page.getByText('That is not a UPI id').first()).toBeVisible();
-    await vpa.fill('gurukulam.e2e@okicici');
-    await page.locator('input[name="upiPayeeName"]').fill('Gurukulam Store');
+    await vpa.fill('penpencil.e2e@okicici');
+    await page.locator('input[name="upiPayeeName"]').fill('PenPencil Store');
     await save();
     await expect(page.getByText('Settings saved').first()).toBeVisible();
     await page.reload();
-    await expect(page.locator('input[name="upiVpa"]')).toHaveValue('gurukulam.e2e@okicici');
+    await expect(page.locator('input[name="upiVpa"]')).toHaveValue('penpencil.e2e@okicici');
   });
 
   test('cart reminders: channels stay off until a provider is linked', async ({ page }) => {
-    await staffLogin(page, 'admin@gurukulam.test', '/admin/settings');
+    await staffLogin(page, 'admin@penpencil.test', '/admin/settings');
     const card = page.getByTestId('cart-reminders');
     // E2E runs with fake providers only: nothing is linked.
     for (const c of ['email', 'whatsapp', 'sms', 'push']) {
@@ -106,7 +106,7 @@ test.describe('admin-only shop settings', () => {
       /\/p\/geometry-box$/,
     );
 
-    await staffLogin(page, 'catalog@gurukulam.test', '/admin/content');
+    await staffLogin(page, 'catalog@penpencil.test', '/admin/content');
     const card = page.getByTestId('seo-card');
     await card.locator('#f-description').fill('School books and kits, delivered.');
     await card.locator('input[name="googleVerification"]').fill('e2eToken_123');
@@ -132,7 +132,7 @@ test.describe('admin-only shop settings', () => {
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
       'base64',
     );
-    await staffLogin(page, 'catalog@gurukulam.test', '/admin/content');
+    await staffLogin(page, 'catalog@penpencil.test', '/admin/content');
     const card = page.getByTestId('brand-card');
     await card
       .locator('#f-favicon')
@@ -148,14 +148,14 @@ test.describe('admin-only shop settings', () => {
 });
 
 test('store staff see today’s pickup board', async ({ page }) => {
-  await staffLogin(page, 'manager.gk-blr-n@gurukulam.test', '/store');
+  await staffLogin(page, 'manager.gk-blr-n@penpencil.test', '/store');
   const store = await page.locator('main a[href^="/store/"]').first().getAttribute('href');
   await page.goto(`${store!.match(/^\/store\/[^/?]+/)![0]}/today`);
   await expect(page.getByTestId('store-today')).toBeVisible();
 });
 
 test('admins open the school partner dashboard', async ({ page }) => {
-  await staffLogin(page, 'admin@gurukulam.test', '/partner');
+  await staffLogin(page, 'admin@penpencil.test', '/partner');
   await expect(page.getByTestId('partner-dashboard')).toBeVisible();
 });
 

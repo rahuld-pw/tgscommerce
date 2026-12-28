@@ -4,9 +4,9 @@ Setup: `pnpm db:up && pnpm db:reset && pnpm db:seed && pnpm dev`, open http://lo
 
 Seeded staff (one of each per school store; codes `gk-blr-n`, `gk-blr-s`, `gk-mys`):
 
-- `manager.gk-blr-n@gurukulam.test` (store manager, Bengaluru North)
-- `staff.gk-blr-n@gurukulam.test` (store staff, Bengaluru North)
-- `admin@gurukulam.test` (super admin, also operates the central warehouse CWH-BLR)
+- `manager.gk-blr-n@penpencil.test` (store manager, Bengaluru North)
+- `staff.gk-blr-n@penpencil.test` (store staff, Bengaluru North)
+- `admin@penpencil.test` (super admin, also operates the central warehouse CWH-BLR)
 
 ## Store panel basics
 

@@ -1,4 +1,4 @@
-# Performance review — Gurukulam Store
+# Performance review — PenPencil Store
 
 Phase 10 review (2026-12-16). Re-run before launch and whenever the catalogue grows past about 10× the volume below.
 

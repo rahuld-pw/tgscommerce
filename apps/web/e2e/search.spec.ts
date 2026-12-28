@@ -24,7 +24,7 @@ test('admins see searches that found nothing and add a search word', async ({ pa
   await expect(page.getByTestId('search-note')).toContainText('Try fewer words');
   await page.reload(); // searched twice: the dashboard notice counts it
 
-  await staffLogin(page, 'admin@gurukulam.test', '/admin');
+  await staffLogin(page, 'admin@penpencil.test', '/admin');
   await expect(page.getByTestId('search-gaps-alert')).toContainText('found nothing');
   await page.getByTestId('search-gaps-alert').click();
   await expect(page).toHaveURL(/\/admin\/search/);

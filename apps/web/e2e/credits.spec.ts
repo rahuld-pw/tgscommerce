@@ -7,7 +7,7 @@ import { choosePincode, customerLogin, freshPhone, staffLogin } from './helpers'
  */
 test('issue a gift card and pay a whole order with it', async ({ browser }) => {
   const admin = await browser.newPage();
-  await staffLogin(admin, 'admin@gurukulam.test', '/admin/credits');
+  await staffLogin(admin, 'admin@penpencil.test', '/admin/credits');
   await admin.getByLabel('Amount (₹)').fill('1000');
   await admin.getByLabel('Note (who it is for, why)').fill('E2E gift');
   await admin.getByRole('button', { name: 'Issue' }).click();
@@ -22,7 +22,7 @@ test('issue a gift card and pay a whole order with it', async ({ browser }) => {
   await page.goto('/p/uniform-shirt');
   await page
     .getByTestId('add-to-cart')
-    .getByLabel(/Pickup at Gurukulam School, Bengaluru North/)
+    .getByLabel(/Pickup at PenPencil School, Bengaluru North/)
     .check();
   await page.getByTestId('add-to-cart').getByRole('button', { name: 'Add to cart' }).click();
   await expect(page.getByTestId('cart-status')).toContainText('Added to cart');

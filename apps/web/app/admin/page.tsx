@@ -3,6 +3,7 @@ import type { Route } from 'next';
 import type { SVGProps } from 'react';
 import {
   dashboardStats,
+  deliveryFeesMissing,
   latePurchaseOrders,
   listPaymentChecks,
   openBulkRequests,
@@ -71,6 +72,7 @@ export default async function AdminDashboard() {
       pendingReviewCount(ctx),
       pendingApprovalCount(ctx.db),
     ]);
+  const feesMissing = await deliveryFeesMissing(ctx.db);
   const notices: [string, Route, string, string][] = [
     [
       format(t.approvals.alert, { n: approvals }),
@@ -175,6 +177,15 @@ export default async function AdminDashboard() {
             n: gaps.count,
             examples: gaps.examples.map((q) => `“${q}”`).join(', '),
           })}
+        </Link>
+      ) : null}
+      {feesMissing ? (
+        <Link
+          href={'/admin/shipping-fees' as Route}
+          data-testid="fees-missing"
+          className="block rounded-2xl bg-red-50 p-4 text-sm text-danger ring-1 ring-red-600/20 hover:bg-red-100"
+        >
+          {t.admin.deliveryFeesMissing}
         </Link>
       ) : null}
       {uploadsWillVanish() ? (

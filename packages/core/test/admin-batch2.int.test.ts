@@ -29,8 +29,8 @@ async function rejects(p: Promise<unknown>, code: string) {
 }
 
 beforeAll(async () => {
-  superAdmin = await actor('admin@gurukulam.test');
-  central = await actor('catalog@gurukulam.test');
+  superAdmin = await actor('admin@penpencil.test');
+  central = await actor('catalog@penpencil.test');
 });
 afterAll(async () => {
   await db.execute(sql`delete from offer_campaigns where name = ${`t2-${stamp}`}`);

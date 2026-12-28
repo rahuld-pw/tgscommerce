@@ -40,7 +40,7 @@ Local setup: `pnpm db:up && pnpm db:reset && pnpm db:seed && pnpm build && pnpm 
 - [ ] `./deploy.sh rollback` goes back to the previous tag (`/api/health` version changes), then deploy the latest again.
 - [ ] `docker stats`: web, worker and caddy stay within their limits under normal browsing.
 - [ ] Stop the worker (`docker compose stop worker`): the heartbeat monitor alerts within ~10 minutes. Start it again.
-- [ ] `sudo systemctl start gurukulam-backup.service`: a dump appears under `daily/` in the bucket and the backup ping arrives. On a Sunday (IST), also under `weekly/`.
+- [ ] `sudo systemctl start penpencil-backup.service`: a dump appears under `daily/` in the bucket and the backup ping arrives. On a Sunday (IST), also under `weekly/`.
 - [ ] `./restore.sh drill` completes: counts printed, ledger mismatches 0. Note the date in the ops log.
 
 ## Staff accounts

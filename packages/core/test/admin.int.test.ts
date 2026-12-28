@@ -26,9 +26,9 @@ let catalogAdmin: AdminContext;
 let storeManager: AdminContext;
 
 beforeAll(async () => {
-  superAdmin = await actor('admin@gurukulam.test');
-  catalogAdmin = await actor('catalog@gurukulam.test');
-  storeManager = await actor('manager.gk-blr-n@gurukulam.test');
+  superAdmin = await actor('admin@penpencil.test');
+  catalogAdmin = await actor('catalog@penpencil.test');
+  storeManager = await actor('manager.gk-blr-n@penpencil.test');
 });
 afterAll(() => handle.close());
 
@@ -125,7 +125,7 @@ describe('products, SKUs and derived kit prices', () => {
     const detail = await getProductDetail(db, 'sanskrit-reader-6');
     expect(detail.skus[0]).toMatchObject({ skuCode: 'BK-SKT-6', pricePaise: 17_000 });
     expect(detail.grades).toEqual([6]);
-    const listed = await listProducts(db, { schoolSlug: 'gurukulam-bengaluru-north', grade: 6 });
+    const listed = await listProducts(db, { schoolSlug: 'penpencil-bengaluru-north', grade: 6 });
     expect(listed.items.map((i) => i.slug)).toContain('sanskrit-reader-6');
   });
 

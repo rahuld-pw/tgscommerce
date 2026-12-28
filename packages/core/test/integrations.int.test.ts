@@ -15,8 +15,8 @@ let superAdmin: AdminContext;
 let central: AdminContext;
 
 beforeAll(async () => {
-  superAdmin = await actor('admin@gurukulam.test');
-  central = await actor('catalog@gurukulam.test');
+  superAdmin = await actor('admin@penpencil.test');
+  central = await actor('catalog@penpencil.test');
   await db.delete(schema.integrationSettings);
 });
 afterAll(async () => {
@@ -71,7 +71,7 @@ describe('admin integrations', () => {
     const { env } = await integrationEnv(db, BASE);
     expect(env.NOTIFY_EMAIL).toBe('smtp');
     expect(env.SMTP_URL).toBe('smtps://store.test%40gmail.com:abcdefghijklmnop@smtp.gmail.com:465');
-    expect(env.EMAIL_FROM).toBe('Gurukulam Store <store.test@gmail.com>');
+    expect(env.EMAIL_FROM).toBe('PenPencil Store <store.test@gmail.com>');
 
     const view = (await listIntegrations(superAdmin, BASE)).find((i) => i.id === 'smtp')!;
     const pw = view.fields.find((x) => x.key === 'SMTP_PASSWORD')!;

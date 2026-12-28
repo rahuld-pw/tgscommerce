@@ -32,7 +32,7 @@ const run = Date.now().toString(36);
 
 describe('brands (D-177)', () => {
   it('admins add a brand with logo, maker and supplier details; products link to it', async () => {
-    const admin = await actor('admin@gurukulam.test');
+    const admin = await actor('admin@penpencil.test');
     const logo = await storeBrandLogo(admin, storage, PNG);
     expect(logo).toMatch(/^brands\/.+\.png$/);
     const { id } = await saveBrand(
@@ -130,7 +130,7 @@ describe('brands (D-177)', () => {
     )) as unknown as { brand_id: string | null }[];
     expect(after!.brand_id).toBeNull();
 
-    const staff = await actor('staff.gk-blr-n@gurukulam.test');
+    const staff = await actor('staff.gk-blr-n@penpencil.test');
     await expect(listBrands(staff)).rejects.toThrow();
     await expect(storeBrandLogo(staff, storage, PNG)).rejects.toThrow();
   });

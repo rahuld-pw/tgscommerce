@@ -16,7 +16,7 @@ test.describe('pickup queue', () => {
       sql`update queue_tokens set status = 'skipped' where location_id = ${north!.id} and status = 'waiting'`,
     );
     await h.close();
-    await staffLogin(page, 'staff.gk-blr-n@gurukulam.test', `/store/${north!.id}/today`);
+    await staffLogin(page, 'staff.gk-blr-n@penpencil.test', `/store/${north!.id}/today`);
     await panelLink(page, 'Queue');
     await expect(page.getByTestId('store-queue')).toBeVisible();
 

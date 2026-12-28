@@ -19,7 +19,7 @@ export interface OutMessage {
   templateId?: string | null;
   /** Template variables, in template order (MSG91 flows and WhatsApp templates fill these). */
   vars: [string, string][];
-  /** Push payload, e.g. { url: 'gurukulam://orders/GK-…' }. */
+  /** Push payload, e.g. { url: 'penpencil://orders/GK-…' }. */
   data?: Record<string, string>;
   locale?: string;
 }

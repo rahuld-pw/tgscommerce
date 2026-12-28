@@ -3,7 +3,7 @@ import { format, getMessages } from '../src';
 
 describe('i18n', () => {
   it('falls back to English for unknown locales', () => {
-    expect(getMessages('xx').app.name).toBe('Gurukulam Store');
+    expect(getMessages('xx').app.name).toBe('PenPencil Store');
   });
   it('formats placeholders', () => {
     expect(

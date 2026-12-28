@@ -41,8 +41,8 @@ afterAll(() => handle.close());
 
 describe('counter sales (D-173)', () => {
   it('finds items, prices the bill and rings up a cash sale as a delivered order', async () => {
-    const staffCtx = await actor('staff.gk-blr-n@gurukulam.test');
-    const staff = await asUser('staff.gk-blr-n@gurukulam.test');
+    const staffCtx = await actor('staff.gk-blr-n@penpencil.test');
+    const staff = await asUser('staff.gk-blr-n@penpencil.test');
     const found = await counterLookup(staffCtx, NORTH, 'pencils-hb');
     expect(found).toHaveLength(1);
     expect(found[0]).toMatchObject({ skuId: sku('pencils-hb'), free: 40 });
@@ -111,7 +111,7 @@ describe('counter sales (D-173)', () => {
   });
 
   it('links a customer by mobile and sends the bill; refuses short stock, UPI without a reference and other stores', async () => {
-    const staff = await asUser('staff.gk-blr-n@gurukulam.test');
+    const staff = await asUser('staff.gk-blr-n@penpencil.test');
     const phone = `98${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`;
     const sale = await counterSale(deps, staff, {
       locationId: NORTH,
@@ -148,7 +148,7 @@ describe('counter sales (D-173)', () => {
         idempotencyKey: key(),
       }),
     ).rejects.toMatchObject({ code: 'payment_required' });
-    const south = await asUser('staff.gk-blr-s@gurukulam.test');
+    const south = await asUser('staff.gk-blr-s@penpencil.test');
     await expect(
       counterSale(deps, south, {
         locationId: NORTH,
@@ -159,13 +159,13 @@ describe('counter sales (D-173)', () => {
     ).rejects.toMatchObject({ code: 'forbidden' });
 
     // Barcodes: managers set them, the scanner finds the item by it.
-    const manager = await actor('manager.gk-blr-n@gurukulam.test');
+    const manager = await actor('manager.gk-blr-n@penpencil.test');
     const code = `89${String(Math.floor(Math.random() * 1e11)).padStart(11, '0')}`;
     await setSkuBarcode(manager, NORTH, sku('pencils-hb'), code);
     const hit = await counterLookup(manager, NORTH, code);
     expect(hit.map((h) => h.skuId)).toEqual([sku('pencils-hb')]);
     await expect(
-      setSkuBarcode(await actor('staff.gk-blr-n@gurukulam.test'), NORTH, sku('shirt-24'), code),
+      setSkuBarcode(await actor('staff.gk-blr-n@penpencil.test'), NORTH, sku('shirt-24'), code),
     ).rejects.toMatchObject({ code: 'forbidden' });
     await setSkuBarcode(manager, NORTH, sku('pencils-hb'), null);
   });

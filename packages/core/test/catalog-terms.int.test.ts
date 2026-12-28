@@ -21,9 +21,9 @@ let storeManager: AdminContext;
 let warehouseManager: AdminContext;
 
 beforeAll(async () => {
-  catalogAdmin = await actor('catalog@gurukulam.test');
-  storeManager = await actor('manager.gk-blr-n@gurukulam.test');
-  warehouseManager = await actor('manager.cwh-blr@gurukulam.test');
+  catalogAdmin = await actor('catalog@penpencil.test');
+  storeManager = await actor('manager.gk-blr-n@penpencil.test');
+  warehouseManager = await actor('manager.cwh-blr@penpencil.test');
 });
 afterAll(() => handle.close());
 

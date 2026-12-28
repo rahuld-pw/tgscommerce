@@ -3,7 +3,7 @@ import { logout, staffLogin, unique } from './helpers';
 
 test('central admin creates a product with a SKU and finds it in the store', async ({ page }) => {
   const id = unique();
-  await staffLogin(page, 'catalog@gurukulam.test', '/admin');
+  await staffLogin(page, 'catalog@penpencil.test', '/admin');
   await page.goto('/admin/products/new');
   await page.getByLabel('Name').fill(`Drawing Book ${id}`);
   await page.getByLabel('Slug').fill(`drawing-book-${id}`);
@@ -34,7 +34,7 @@ test('central admin creates a product with a SKU and finds it in the store', asy
 });
 
 test('CSV export → dry-run import reports no changes', async ({ page }) => {
-  await staffLogin(page, 'catalog@gurukulam.test', '/admin/import');
+  await staffLogin(page, 'catalog@penpencil.test', '/admin/import');
   const download = page.waitForEvent('download');
   await page.getByRole('link', { name: /Prices/ }).click();
   const file = await (await download).path();
@@ -46,7 +46,7 @@ test('CSV export → dry-run import reports no changes', async ({ page }) => {
 });
 
 test('locations: read-only for central admin, editable by super admin', async ({ page }) => {
-  await staffLogin(page, 'catalog@gurukulam.test', '/admin/locations');
+  await staffLogin(page, 'catalog@penpencil.test', '/admin/locations');
   await page
     .getByRole('row')
     .filter({ hasText: /GK-BLR-S\b/ })
@@ -56,7 +56,7 @@ test('locations: read-only for central admin, editable by super admin', async ({
   await expect(page.getByRole('button', { name: 'Generate pincodes' })).toHaveCount(0);
 
   await logout(page);
-  await staffLogin(page, 'admin@gurukulam.test', '/admin/locations');
+  await staffLogin(page, 'admin@penpencil.test', '/admin/locations');
   await page
     .getByRole('row')
     .filter({ hasText: /GK-BLR-S\b/ })

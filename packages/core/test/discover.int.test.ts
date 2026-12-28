@@ -74,7 +74,7 @@ describe('discovery (D-187)', () => {
   });
 
   it('kit finder lists classes and what a class needs', async () => {
-    const school = await finderSchool(db, 'gurukulam-bengaluru-north');
+    const school = await finderSchool(db, 'penpencil-bengaluru-north');
     expect(school).not.toBeNull();
     const classes = await finderClasses(db, school!.id);
     expect(classes.length).toBeGreaterThan(0);
@@ -105,9 +105,9 @@ describe('deals and prizes (D-187)', () => {
     const s = await getFunSettings(db);
     expect(s.scratchEnabled).toBe(false);
     expect(s.spinEnabled).toBe(false);
-    const staff = await actor('staff.gk-blr-n@gurukulam.test');
+    const staff = await actor('staff.gk-blr-n@penpencil.test');
     await expect(saveFunSettings(staff, { ...s, spinEnabled: true })).rejects.toThrow();
-    const admin = await actor('admin@gurukulam.test');
+    const admin = await actor('admin@penpencil.test');
     await expect(
       saveFunSettings(admin, {
         ...s,
@@ -124,7 +124,7 @@ describe('deals and prizes (D-187)', () => {
   });
 
   it('one spin and one scratch per customer, each with a personal one-use coupon', async () => {
-    const admin = await actor('admin@gurukulam.test');
+    const admin = await actor('admin@penpencil.test');
     await saveFunSettings(admin, {
       ...DEFAULT_FUN_SETTINGS,
       scratchEnabled: true,
@@ -180,7 +180,7 @@ describe('deals and prizes (D-187)', () => {
         d.product.offer?.pricePaise ?? d.product.pricePaise,
       );
     }
-    const admin = await actor('admin@gurukulam.test');
+    const admin = await actor('admin@penpencil.test');
     const [p] = (await db.execute(
       sql`select product_id from skus where id = ${sku('pencils-hb')}`,
     )) as unknown as { product_id: string }[];

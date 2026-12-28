@@ -22,7 +22,7 @@ describe('store and agent performance (D-171)', () => {
       pickupLocationId: NORTH,
     });
     const [agent] = (await db.execute(
-      sql`select id from profiles where email = 'agent.gk-blr-n@gurukulam.test'`,
+      sql`select id from profiles where email = 'agent.gk-blr-n@penpencil.test'`,
     )) as unknown as { id: string }[];
     const [sh] = (await db.execute(sql`
       update shipments set mode = 'own_delivery', agent_id = ${agent!.id}, status = 'delivered',
@@ -34,12 +34,12 @@ describe('store and agent performance (D-171)', () => {
         (${sh!.id}, 'packing', 'ready_to_ship', 'system', now() - interval '1 hour'),
         (${sh!.id}, 'ready_to_ship', 'out_for_delivery', 'system', now() - interval '30 minutes')`);
 
-    const admin = await actor('admin@gurukulam.test');
+    const admin = await actor('admin@penpencil.test');
     const all = await storePerformance(admin, range);
     expect(all.columns.map((c) => c.key)).toContain('hoursToPack');
     expect(all.rows.length).toBeGreaterThanOrEqual(1);
 
-    const manager = await actor('manager.gk-blr-n@gurukulam.test');
+    const manager = await actor('manager.gk-blr-n@penpencil.test');
     const mine = await storePerformance(manager, range, { locationId: NORTH });
     expect(mine.rows).toHaveLength(1);
     expect(mine.rows[0]!.location).toContain('North');
@@ -53,11 +53,11 @@ describe('store and agent performance (D-171)', () => {
     expect(row.hoursToDeliver).not.toBeNull();
 
     // Store staff (not managers), and managers of other stores, are refused.
-    const staff = await actor('staff.gk-blr-n@gurukulam.test');
+    const staff = await actor('staff.gk-blr-n@penpencil.test');
     await expect(storePerformance(staff, range, { locationId: NORTH })).rejects.toMatchObject({
       code: 'forbidden',
     });
-    const south = await actor('manager.gk-blr-s@gurukulam.test');
+    const south = await actor('manager.gk-blr-s@penpencil.test');
     await expect(agentPerformance(south, range, { locationId: NORTH })).rejects.toMatchObject({
       code: 'forbidden',
     });

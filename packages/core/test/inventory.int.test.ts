@@ -66,12 +66,12 @@ async function rejects(p: Promise<unknown>, code: string) {
 }
 
 beforeAll(async () => {
-  admin = await actor('admin@gurukulam.test');
-  mgrNorth = await actor('manager.gk-blr-n@gurukulam.test');
-  staffNorth = await actor('staff.gk-blr-n@gurukulam.test');
-  mgrSouth = await actor('manager.gk-blr-s@gurukulam.test');
-  staffSouth = await actor('staff.gk-blr-s@gurukulam.test');
-  staffMys = await actor('staff.gk-mys@gurukulam.test');
+  admin = await actor('admin@penpencil.test');
+  mgrNorth = await actor('manager.gk-blr-n@penpencil.test');
+  staffNorth = await actor('staff.gk-blr-n@penpencil.test');
+  mgrSouth = await actor('manager.gk-blr-s@penpencil.test');
+  staffSouth = await actor('staff.gk-blr-s@penpencil.test');
+  staffMys = await actor('staff.gk-mys@penpencil.test');
 });
 
 afterAll(async () => {

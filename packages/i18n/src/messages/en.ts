@@ -2,7 +2,7 @@
 import { legal } from './en-legal';
 export const en = {
   app: {
-    name: 'Gurukulam Store',
+    name: 'PenPencil Store',
     tagline: 'Books, stationery, uniforms and kits for every student',
   },
   nav: {
@@ -65,7 +65,7 @@ export const en = {
     eyebrow: 'Back to school, sorted',
     title: 'Everything your child needs for school, in one place',
     subtitle:
-      'School-approved book and stationery kits, uniforms and supplies. Pick up at a Gurukulam store near you or get it delivered home.',
+      'School-approved book and stationery kits, uniforms and supplies. Pick up at a PenPencil store near you or get it delivered home.',
     findSchool: 'Find your school',
     browseAll: 'Browse all products',
     trustKits: 'School-approved kits',
@@ -111,7 +111,7 @@ export const en = {
     referCta: 'Invite parents',
   },
   footer: {
-    blurb: 'School supplies made simple for Gurukulam families.',
+    blurb: 'School supplies made simple for PenPencil families.',
     shop: 'Shop',
     help: 'Help',
     legal: 'Legal',
@@ -209,7 +209,7 @@ export const en = {
     tomorrow: 'tomorrow',
     onDate: 'on {date}',
     deliveryFrom: 'Delivered from {name}',
-    ownDelivery: 'Gurukulam delivery',
+    ownDelivery: 'PenPencil delivery',
     courier: 'Courier',
     howToGet: 'Pickup and delivery',
     chooseLocationFirst: 'Choose your location to see pickup and delivery options.',
@@ -280,13 +280,13 @@ export const en = {
     codeNotSent: 'We could not send the code right now. Please try again in a minute.',
     useAnotherAddress: 'Use a different email',
     useAnotherNumber: 'Use a different number',
-    codeEmailSubject: 'Your Gurukulam Store login code: {code}',
+    codeEmailSubject: 'Your PenPencil Store login code: {code}',
     codeEmailBody:
-      'Your Gurukulam Store login code is {code}. It expires in 5 minutes.\n\nIf you did not ask for this code, you can ignore this email. We will never ask you to share it.',
-    codeSms: '{code} is your Gurukulam Store login code. It expires in 5 minutes. Do not share it.',
+      'Your PenPencil Store login code is {code}. It expires in 5 minutes.\n\nIf you did not ask for this code, you can ignore this email. We will never ask you to share it.',
+    codeSms: '{code} is your PenPencil Store login code. It expires in 5 minutes. Do not share it.',
     loginTitle: 'Log in',
     loginIntro: 'Welcome back! We will send you a one-time code.',
-    newHere: 'New to Gurukulam Store?',
+    newHere: 'New to PenPencil Store?',
     createAccount: 'Create an account',
     signupTitle: 'Create your account',
     signupIntro:
@@ -311,6 +311,10 @@ export const en = {
     staffLink: 'Staff login',
   },
   admin: {
+    radiusPincodes:
+      'A radius only covers pincodes the shop knows, with a map position. Missing yours? Add them on',
+    deliveryFeesMissing:
+      'No delivery fees are set up, so customers cannot order delivery (they see “Cannot be delivered”). Add them under Shipping fees.',
     uploadsVanish:
       'Uploaded photos are not being kept: this server saves them to a temporary folder. Set STORAGE_PROVIDER=supabase (with the Supabase service key) so photos stay.',
     bulkDelete: {
@@ -975,7 +979,7 @@ export const en = {
   },
   orders: {
     title: 'My orders',
-    backToApp: 'Back to the Gurukulam app',
+    backToApp: 'Back to the PenPencil app',
     none: 'You have not placed any orders yet.',
     placed: 'Thank you! Your order is placed.',
     orderNo: 'Order {no}',
@@ -1408,8 +1412,8 @@ export const en = {
       permission: 'Camera access is needed to scan QR codes.',
       allow: 'Allow camera',
       scan: 'Scan QR',
-      notPickup: 'That QR code is not a Gurukulam pickup code.',
-      notDelivery: 'That QR code is not a Gurukulam delivery code.',
+      notPickup: 'That QR code is not a PenPencil pickup code.',
+      notDelivery: 'That QR code is not a PenPencil delivery code.',
       otherDelivery: 'That QR code is for another delivery. Check the order number.',
     },
     photos: {
@@ -1882,7 +1886,7 @@ export const en = {
     completing: 'Saving the sale…',
     done: 'Sale {orderNo} saved',
     giveBack: 'Give back {amount}',
-    invoice: 'Open GST invoice',
+    invoice: 'GST invoice',
     next: 'New sale',
     today: 'Today at the counter',
     todayTotals: '{n} bills · cash {cash} · UPI {upi}',
@@ -2346,7 +2350,7 @@ export const en = {
       RAZORPAY_KEY_SECRET:
         'That looks like a key id. The key secret is the other value Razorpay shows when the key is made.',
     },
-    testSubject: 'Gurukulam Store: test email',
+    testSubject: 'PenPencil Store: test email',
     testBody: 'Email sending works. Login codes and order emails will come from this address.',
     testSent: 'Test email sent to {email}.',
     testFailed: 'The test email failed: {error}',
@@ -2563,10 +2567,10 @@ export const en = {
     },
   },
   pwa: {
-    shortName: 'Gurukulam',
+    shortName: 'PenPencil',
     description: 'Order school books, uniforms and kits, and follow every order.',
     install: 'Install app',
-    installTitle: 'Get the Gurukulam app',
+    installTitle: 'Get the PenPencil app',
     installBody: 'Add the store to your home screen for faster ordering and order updates.',
     installLater: 'Not now',
     iosInstall: 'On iPhone: tap Share, then "Add to Home Screen".',
@@ -2592,7 +2596,7 @@ export const en = {
     saved: 'Done. You will get order updates here.',
     removed: 'Turned off for this device.',
     failed: 'Could not change notifications. Please try again.',
-    testTitle: 'Gurukulam Store',
+    testTitle: 'PenPencil Store',
     testBody: 'Notifications are working. We will tell you when your order moves.',
     testSent: 'Test sent. It should appear in a few seconds.',
     noDevice: 'Turn notifications on first.',
@@ -3056,9 +3060,9 @@ export const en = {
       sizeStep: 'Months before the size guide suggests one size up',
       sizeStepHint: 'Children usually outgrow a uniform in about a year; 9 months is the default.',
       upiVpa: 'Shop UPI id for the pickup desk QR',
-      upiVpaHint: 'For example gurukulam@okhdfcbank. Leave empty to hide the QR.',
+      upiVpaHint: 'For example penpencil@okhdfcbank. Leave empty to hide the QR.',
       upiPayee: 'Payee name shown in UPI apps',
-      upiVpaBad: 'That is not a UPI id. It looks like name@bank, for example gurukulam@okhdfcbank.',
+      upiVpaBad: 'That is not a UPI id. It looks like name@bank, for example penpencil@okhdfcbank.',
       reminders: 'Abandoned-cart reminders',
       remindersIntro:
         'One gentle reminder to signed-in shoppers who leave items in their cart. Another goes only if they change the cart and leave it again. Carts older than 7 days are left alone.',
@@ -3509,6 +3513,37 @@ export const en = {
     alert: '{n} reviews are waiting to be checked.',
   },
   /** Instant search, gallery, recently viewed, compare, kit finder, deals and prizes (D-187). */
+  pincodes: {
+    nav: 'Pincodes',
+    title: 'Pincodes',
+    intro:
+      'Delivery areas and delivery radii only cover pincodes listed here, and a radius also needs each pincode’s map position. Add the pincodes you serve, one by one or as a file.',
+    addTitle: 'Add a pincode',
+    addHint:
+      'Type the pincode and save: the city, state and map position are looked up for you. Fill them in yourself if the lookup misses.',
+    pincode: 'Pincode',
+    city: 'City',
+    state: 'State',
+    lat: 'Latitude',
+    lng: 'Longitude',
+    save: 'Save pincode',
+    saved: 'Saved {pincode} ({city}, {state}).',
+    savedNoCoords:
+      'Saved {pincode} ({city}, {state}) without a map position, so a delivery radius will not include it. Add the latitude and longitude.',
+    uploadTitle: 'Upload pincodes',
+    uploadHint:
+      'CSV with columns pincode, city, state, latitude, longitude. The India Post “All India Pincode Directory” file from data.gov.in also works; upload one state at a time (up to 4 MB).',
+    file: 'Pincode CSV file',
+    upload: 'Upload',
+    noFile: 'Choose a CSV file first.',
+    imported: 'Saved {n} pincodes ({coords} with a map position); skipped {skipped} rows.',
+    listTitle: 'Known pincodes',
+    total: '{n} pincodes',
+    noCoordsCount: '{n} without a map position',
+    search: 'Search pincode, city or state',
+    coords: 'Map position',
+    missing: 'Missing',
+  },
   reset: {
     nav: 'Start fresh',
     title: 'Start fresh',

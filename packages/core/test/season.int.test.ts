@@ -11,7 +11,7 @@ let saved: unknown;
 const schoolId = randomUUID();
 
 beforeAll(async () => {
-  admin = await actor('admin@gurukulam.test');
+  admin = await actor('admin@penpencil.test');
   await setStock('pencils-hb', { 'store-blr-north': 20 });
   saved = await getSeason(db);
   await db.insert(schema.schools).values({

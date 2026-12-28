@@ -51,7 +51,7 @@ afterAll(async () => {
 
 describe('abandoned-cart reminders (D-157)', () => {
   it('admins can only switch on channels with a linked provider', async () => {
-    const admin = await actor('admin@gurukulam.test');
+    const admin = await actor('admin@penpencil.test');
     await expect(
       saveCartReminderSettings(admin, { enabled: true, delayHours: 3, channels: ['whatsapp'] }, [
         'email',
@@ -113,7 +113,7 @@ describe('abandoned-cart reminders (D-157)', () => {
     expect(await rows(fresh.id)).toEqual([]);
     expect(await rows(stale.id)).toEqual([]);
 
-    const admin = await actor('admin@gurukulam.test');
+    const admin = await actor('admin@penpencil.test');
     await saveCartReminderSettings(admin, { enabled: false, delayHours: 3, channels: ['email'] }, [
       'email',
     ]);

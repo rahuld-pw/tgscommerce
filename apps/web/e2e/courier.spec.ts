@@ -38,7 +38,7 @@ test('courier: book, label, hand over, scans, NDR → return to origin', async (
   const orderNo = await orderToMumbai(page);
 
   const staff = await browser.newPage();
-  await staffLogin(staff, 'staff.cwh-blr@gurukulam.test', '/store');
+  await staffLogin(staff, 'staff.cwh-blr@penpencil.test', '/store');
   await staff.goto('/store');
   await staff.getByTestId('store-card').filter({ hasText: 'CWH-BLR' }).click();
   await expect(staff.getByTestId('store-location')).toBeVisible();
@@ -74,7 +74,7 @@ test('courier: book, label, hand over, scans, NDR → return to origin', async (
   expect(bad.status()).toBe(401);
 
   const admin = await browser.newPage();
-  await staffLogin(admin, 'admin@gurukulam.test', '/admin');
+  await staffLogin(admin, 'admin@penpencil.test', '/admin');
   await admin.goto(`/admin/orders/${shipmentId}`);
   const scan = async (label: string, expected: string) => {
     await admin.getByLabel('Scan', { exact: true }).selectOption(label);

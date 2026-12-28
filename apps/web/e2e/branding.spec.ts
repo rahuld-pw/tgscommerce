@@ -19,11 +19,11 @@ test.afterAll(async () => {
 test('the default mark is not the old letter tile', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('header').first().getByTestId('brand-mark')).toBeVisible();
-  await expect(page.locator('header').first()).toContainText('Gurukulam Store');
+  await expect(page.locator('header').first()).toContainText('PenPencil Store');
 });
 
 test('admins change the shop name and logo', async ({ page, request }) => {
-  await staffLogin(page, 'catalog@gurukulam.test', '/admin/content');
+  await staffLogin(page, 'catalog@penpencil.test', '/admin/content');
   const card = page.getByTestId('brand-card');
   await card.locator('#f-shopName').fill('Vidya Kart');
   await card
@@ -66,5 +66,5 @@ test('admins change the shop name and logo', async ({ page, request }) => {
   await expect(card.getByTestId('form-status')).toContainText('Shop name and logo saved');
   await page.goto('/');
   await expect(page.locator('header').first().getByTestId('brand-mark')).toBeVisible();
-  await expect(page.locator('header').first()).toContainText('Gurukulam Store');
+  await expect(page.locator('header').first()).toContainText('PenPencil Store');
 });

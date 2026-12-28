@@ -2,8 +2,8 @@
 
 Setup: `pnpm db:up && pnpm db:reset && pnpm db:seed && pnpm dev`, open http://localhost:3000. `SHIPPING_PROVIDERS=fake` (default) books with the test courier; payments use the fake provider. Staff log in on the "Staff login" tab with `SEED_STAFF_PASSWORD`:
 
-- Warehouse: `staff.cwh-blr@gurukulam.test`, `manager.cwh-blr@gurukulam.test`
-- Admin: `admin@gurukulam.test`
+- Warehouse: `staff.cwh-blr@penpencil.test`, `manager.cwh-blr@penpencil.test`
+- Admin: `admin@penpencil.test`
 
 Customer: any mobile number, OTP = `FAKE_OTP_CODE`, pincode `400001` (Mumbai: only the central warehouse serves it, by courier). Order the uniform shirt with a Mumbai address.
 

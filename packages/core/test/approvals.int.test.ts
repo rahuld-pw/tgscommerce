@@ -23,17 +23,17 @@ let manager: AdminContext;
 const NORTH = () => loc('store-blr-north');
 
 beforeAll(async () => {
-  admin = await actor('admin@gurukulam.test');
-  manager = await actor('manager.gk-blr-n@gurukulam.test');
+  admin = await actor('admin@penpencil.test');
+  manager = await actor('manager.gk-blr-n@penpencil.test');
   const id = randomUUID();
   await db.insert(schema.profiles).values({
     id,
     phone: `+9192${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`,
-    email: `second-${id.slice(0, 8)}@gurukulam.test`,
+    email: `second-${id.slice(0, 8)}@penpencil.test`,
     fullName: 'Second Admin',
   });
   await db.insert(schema.userRoles).values({ userId: id, role: 'central_admin' });
-  second = await actor(`second-${id.slice(0, 8)}@gurukulam.test`);
+  second = await actor(`second-${id.slice(0, 8)}@penpencil.test`);
   await setStock('notebook-unruled-96', { 'store-blr-north': 5_000 });
 });
 afterAll(() => handle.close());

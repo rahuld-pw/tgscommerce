@@ -179,7 +179,7 @@ describe('outbox sender', () => {
     expect(res.sent).toBeGreaterThanOrEqual(2);
     const sms = sent.find((m) => m.channel === 'sms' && m.to === u.phone)!;
     expect(sms.body).toBe(
-      `Gurukulam Store: order GK-T9 is placed. Total Rs 1,234.56. Track it at ${APP_URL}/orders/GK-T9`,
+      `PenPencil Store: order GK-T9 is placed. Total Rs 1,234.56. Track it at ${APP_URL}/orders/GK-T9`,
     );
     expect(sms.templateId).toBe('DLT-order_placed');
     expect(sms.vars[0]).toEqual(['orderNo', 'GK-T9']);
@@ -278,7 +278,7 @@ describe('outbox sender', () => {
     await send();
     const msg = sent.find((m) => m.channel === 'sms' && m.body.includes('482913'));
     expect(msg?.body).toBe(
-      `Gurukulam Store: share code 482913 with the delivery agent only when you receive order ${o.orderNo}.`,
+      `PenPencil Store: share code 482913 with the delivery agent only when you receive order ${o.orderNo}.`,
     );
     const [r] = (await db.execute(sql`
       select payload::text as payload, error from notifications
@@ -316,7 +316,7 @@ describe('outbox sender', () => {
     const push = sent.find((m) => m.channel === 'push' && m.to === `user:${u.id}`)!;
     expect(push.pushTokens?.sort()).toEqual(['ExpoTok[gone]', 'ExpoTok[good]']);
     expect(push.data).toEqual({
-      url: 'gurukulam://orders/GK-T13',
+      url: 'penpencil://orders/GK-T13',
       link: `${APP_URL}/orders/GK-T13`,
     });
     const tokens = await db

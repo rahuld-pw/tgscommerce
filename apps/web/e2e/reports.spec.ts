@@ -8,7 +8,7 @@ const rootEnv = new URL('../../../.env', import.meta.url).pathname;
 if (!process.env.CRON_SECRET && existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
 test('admin dashboard, reports and CSV export', async ({ page }) => {
-  await staffLogin(page, 'admin@gurukulam.test', '/admin');
+  await staffLogin(page, 'admin@penpencil.test', '/admin');
   await expect(page.getByTestId('dashboard-tiles')).toContainText('Orders today');
 
   await page.goto('/admin/reports?kind=sales&group=category');
@@ -20,7 +20,7 @@ test('admin dashboard, reports and CSV export', async ({ page }) => {
   const csv = await page.request.get('/admin/reports/csv?kind=sales&group=day');
   expect(csv.status()).toBe(200);
   expect(csv.headers()['content-type']).toContain('text/csv');
-  expect(csv.headers()['content-disposition']).toMatch(/gurukulam-sales-day-.*\.csv/);
+  expect(csv.headers()['content-disposition']).toMatch(/penpencil-sales-day-.*\.csv/);
   expect((await csv.text()).split(/\r?\n/)[0]).toBe(
     'Group,Orders,Units,MRP value (Rs),Offer discount (Rs),Coupon discount (Rs),Shipping (Rs),GST (Rs),Net sales (Rs),Order value (Rs)',
   );
@@ -36,13 +36,13 @@ test('admin dashboard, reports and CSV export', async ({ page }) => {
 });
 
 test('reports are admin-only', async ({ page }) => {
-  await staffLogin(page, 'staff.gk-blr-n@gurukulam.test', '/store');
+  await staffLogin(page, 'staff.gk-blr-n@penpencil.test', '/store');
   const res = await page.request.get('/admin/reports/csv?kind=stock');
   expect(res.status()).toBe(403);
 });
 
 test('template edits are validated and show in the audit log', async ({ page }) => {
-  await staffLogin(page, 'admin@gurukulam.test', '/admin/notifications/templates');
+  await staffLogin(page, 'admin@penpencil.test', '/admin/notifications/templates');
   const section = page.getByTestId('template-refund.processed');
   const sms = section.locator('form').first();
   const body = sms.getByLabel('Message');
@@ -69,7 +69,7 @@ test('the outbox delivers queued messages and lists them', async ({ page, reques
   expect(body.ok).toBe(true);
   expect(typeof body.result.claimed).toBe('number');
 
-  await staffLogin(page, 'admin@gurukulam.test', '/admin/notifications');
+  await staffLogin(page, 'admin@penpencil.test', '/admin/notifications');
   await page.goto('/admin/notifications?status=sent');
   await expect(page.getByRole('heading', { name: 'Notifications' })).toBeVisible();
   await expect(page.getByText(/Last 7 days: \d+ sent/)).toBeVisible();

@@ -1,4 +1,4 @@
-# Security review — Gurukulam Store
+# Security review — PenPencil Store
 
 Reviewed in Phase 10 (2026-12) against OWASP ASVS 4.0.3, level 2 for the parts that apply to this app.
 Re-run this review before each major release and after any new table, role or public endpoint.

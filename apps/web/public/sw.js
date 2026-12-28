@@ -1,5 +1,5 @@
 /* global self, caches */
-/* Gurukulam Store service worker (D-107).
+/* PenPencil Store service worker (D-107).
  * - Pages always come from the network (prices, stock and sessions must be live); when the
  *   network is down the offline page is shown instead.
  * - Build assets under /_next/static are content-hashed, so they are served cache-first.
@@ -60,7 +60,7 @@ self.addEventListener('push', (event) => {
   } catch {
     data = { body: event.data ? event.data.text() : '' };
   }
-  const title = data.title || 'Gurukulam Store';
+  const title = data.title || 'PenPencil Store';
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || '',

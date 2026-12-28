@@ -16,7 +16,7 @@ async function addShirt(page: Page, fulfilment: RegExp) {
 test('guest pickup cart → login merges it → pay → invoice', async ({ page }) => {
   await page.goto('/');
   await choosePincode(page, '560094');
-  await addShirt(page, /Pickup at Gurukulam School, Bengaluru North/);
+  await addShirt(page, /Pickup at PenPencil School, Bengaluru North/);
   await expect(page.getByTestId('cart-count')).toHaveText('1');
 
   await page.goto('/cart');

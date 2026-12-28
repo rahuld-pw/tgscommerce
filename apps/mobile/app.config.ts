@@ -10,20 +10,20 @@ const projectId = process.env.EAS_PROJECT_ID;
 const suffix = variant === 'production' ? '' : `.${variant}`;
 
 const config: ExpoConfig = {
-  name: variant === 'production' ? 'Gurukulam Store' : `Gurukulam (${variant})`,
-  slug: 'gurukulam-store',
-  scheme: 'gurukulam',
+  name: variant === 'production' ? 'PenPencil Store' : `PenPencil (${variant})`,
+  slug: 'penpencil-store',
+  scheme: 'penpencil',
   version: '0.8.0',
   orientation: 'portrait',
   userInterfaceStyle: 'light',
   icon: './assets/icon.png',
   ios: {
-    bundleIdentifier: `in.gurukulam.store${suffix}`,
+    bundleIdentifier: `in.penpencil.store${suffix}`,
     supportsTablet: false,
     infoPlist: { ITSAppUsesNonExemptEncryption: false },
   },
   android: {
-    package: `in.gurukulam.store${suffix}`,
+    package: `in.penpencil.store${suffix}`,
     adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#1e1b4b' },
     permissions: ['CAMERA', 'ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION'],
   },
@@ -35,14 +35,14 @@ const config: ExpoConfig = {
       'expo-camera',
       {
         cameraPermission:
-          'Gurukulam uses the camera to scan pickup QR codes and to take delivery proof photos.',
+          'PenPencil uses the camera to scan pickup QR codes and to take delivery proof photos.',
         recordAudioAndroid: false,
       },
     ],
     [
       'expo-image-picker',
       {
-        cameraPermission: 'Gurukulam uses the camera to take delivery proof photos.',
+        cameraPermission: 'PenPencil uses the camera to take delivery proof photos.',
         photosPermission: false,
       },
     ],
@@ -50,7 +50,7 @@ const config: ExpoConfig = {
       'expo-location',
       {
         locationWhenInUsePermission:
-          'Gurukulam uses your location to show what can be delivered to you and, for delivery staff, to record where a parcel was handed over.',
+          'PenPencil uses your location to show what can be delivered to you and, for delivery staff, to record where a parcel was handed over.',
       },
     ],
     [

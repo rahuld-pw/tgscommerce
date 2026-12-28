@@ -35,9 +35,9 @@ async function rejects(p: Promise<unknown>, code: string) {
 
 let savedContent: unknown;
 beforeAll(async () => {
-  superAdmin = await actor('admin@gurukulam.test');
-  central = await actor('catalog@gurukulam.test');
-  manager = await actor('manager.gk-blr-n@gurukulam.test');
+  superAdmin = await actor('admin@penpencil.test');
+  central = await actor('catalog@penpencil.test');
+  manager = await actor('manager.gk-blr-n@penpencil.test');
   const [row] = (await db.execute(
     sql`select value from settings where key = 'site_content'`,
   )) as unknown as { value: unknown }[];
@@ -159,9 +159,9 @@ describe('site content', () => {
     const saved = await saveSiteContent(
       central,
       {
-        footerBlurb: 'Books and kits for every Gurukulam class.',
+        footerBlurb: 'Books and kits for every PenPencil class.',
         contact: { email: 'Help@Example.test', phone: '+91 80 1234 5678' },
-        business: { entity: 'Gurukulam Supplies Pvt Ltd', gstin: '29abcde1234f1z5' },
+        business: { entity: 'PenPencil Supplies Pvt Ltd', gstin: '29abcde1234f1z5' },
         policies: { shipping: { body: 'We ship in 3 days.' } },
       },
       now,

@@ -15,7 +15,7 @@ async function northId() {
 test('store staff ring up a walk-in cash sale at the counter', async ({ page }) => {
   test.setTimeout(90_000);
   const north = await northId();
-  await staffLogin(page, 'staff.gk-blr-n@gurukulam.test', '/store');
+  await staffLogin(page, 'staff.gk-blr-n@penpencil.test', '/store');
   await page.goto(`/store/${north}/counter`);
   await expect(page.getByRole('heading', { name: 'Counter sale' })).toBeVisible();
 
@@ -39,7 +39,9 @@ test('store staff ring up a walk-in cash sale at the counter', async ({ page }) 
   const orderNo = /GK-\d{6}-\d+/.exec(await done.innerText())![0];
 
   // The invoice opens for staff of the store.
-  const href = await done.getByRole('link', { name: 'Open GST invoice' }).getAttribute('href');
+  const href = await done
+    .getByRole('link', { name: 'GST invoice (opens in a new tab)' })
+    .getAttribute('href');
   const pdf = await page.request.get(href!);
   expect(pdf.status()).toBe(200);
   expect(pdf.headers()['content-type']).toContain('application/pdf');
@@ -55,7 +57,7 @@ test('store staff ring up a walk-in cash sale at the counter', async ({ page }) 
 
 test('labels page draws a barcode for an item', async ({ page }) => {
   const north = await northId();
-  await staffLogin(page, 'staff.gk-blr-n@gurukulam.test', '/store');
+  await staffLogin(page, 'staff.gk-blr-n@penpencil.test', '/store');
   await page.goto(`/store/${north}/counter/labels?q=BOTTLE`);
   const sheet = page.getByTestId('label-sheet');
   await expect(sheet.locator('svg').first()).toBeVisible();

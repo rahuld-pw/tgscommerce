@@ -41,7 +41,7 @@ test('the product page suggests a size from past orders', async ({ page }) => {
   await h.close();
   await page.goto('/p/uniform-shirt');
   const guide = page.getByTestId('size-guide');
-  await expect(guide).toContainText('You bought size 22 of Gurukulam Uniform Shirt');
+  await expect(guide).toContainText('You bought size 22 of PenPencil Uniform Shirt');
   await expect(guide).toContainText('so we suggest 24');
   await expect(guide.getByRole('button', { name: 'Chosen' })).toBeVisible();
   await expect(page.locator('legend').filter({ hasText: 'Size' })).toContainText('24');

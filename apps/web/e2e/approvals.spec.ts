@@ -6,7 +6,7 @@ test.skip(({ isMobile }) => isMobile, 'admin flow: desktop only');
 /** Second-admin approvals (D-193): a deep discount waits; the asker can only withdraw it. */
 test('a deep offer waits for a second admin and the asker can withdraw it', async ({ page }) => {
   const id = unique();
-  await staffLogin(page, 'admin@gurukulam.test', '/admin/offers');
+  await staffLogin(page, 'admin@penpencil.test', '/admin/offers');
   await page.getByRole('link', { name: 'New offer campaign' }).click();
   await page.getByLabel('Name').fill(`E2E deep ${id}`);
   const start = new Date(Date.now() + 30 * 86_400_000 + 330 * 60_000).toISOString().slice(0, 16);

@@ -50,7 +50,7 @@ export async function unregisterPush() {
   await kv.del('push_token');
 }
 
-/** The `data.url` of a tapped notification (e.g. gurukulam://orders/GK-…). */
+/** The `data.url` of a tapped notification (e.g. penpencil://orders/GK-…). */
 export function notificationUrl(n: Notifications.Notification): string | null {
   const url = (n.request.content.data as { url?: unknown } | undefined)?.url;
   return typeof url === 'string' ? url : null;

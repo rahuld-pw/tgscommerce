@@ -10,7 +10,7 @@ export default defineConfig({
     url:
       process.env.DATABASE_URL_DIRECT ||
       process.env.DATABASE_URL ||
-      'postgres://gk:gk@localhost:5432/gurukulam',
+      'postgres://gk:gk@localhost:5432/penpencil',
   },
   strict: true,
   verbose: true,

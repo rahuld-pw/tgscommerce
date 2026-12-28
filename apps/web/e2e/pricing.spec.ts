@@ -9,7 +9,7 @@ test('offer campaign: tier builder → PDP offer price, label and countdown → 
   page,
 }) => {
   const id = unique();
-  await staffLogin(page, 'catalog@gurukulam.test', '/admin/offers');
+  await staffLogin(page, 'catalog@penpencil.test', '/admin/offers');
   await page.getByRole('link', { name: 'New offer campaign' }).click();
   await page.getByLabel('Name').fill(`E2E flash ${id}`);
   await page.getByLabel('Priority (higher wins ties)').fill('50');
@@ -65,7 +65,7 @@ async function shopperSees(shopper: Page, id: string) {
 
 test('coupon CRUD and server-side coupon check', async ({ page, request }) => {
   const code = `E2E${unique()}`.toUpperCase().slice(0, 20);
-  await staffLogin(page, 'catalog@gurukulam.test', '/admin/coupons');
+  await staffLogin(page, 'catalog@penpencil.test', '/admin/coupons');
   await page.getByRole('link', { name: 'New coupon' }).click();
   await page.getByLabel('Code', { exact: true }).fill(code);
   await page.getByLabel('Type').selectOption('flat');
@@ -119,7 +119,7 @@ test('coupon CRUD and server-side coupon check', async ({ page, request }) => {
 });
 
 test('delivery fee rules are editable', async ({ page }) => {
-  await staffLogin(page, 'catalog@gurukulam.test', '/admin/shipping-fees');
+  await staffLogin(page, 'catalog@penpencil.test', '/admin/shipping-fees');
   await expect(page.getByTestId('fee-rule')).not.toHaveCount(0);
   const courier = page.getByTestId('fee-rule').filter({
     has: page.locator('select[name="mode"] option[value="courier"]:checked'),

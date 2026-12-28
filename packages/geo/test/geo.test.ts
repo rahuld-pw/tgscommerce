@@ -5,7 +5,9 @@ import {
   ipLocationHint,
   isInIndia,
   parseGoogle,
+  parseGooglePlace,
   parseNominatim,
+  parseNominatimSearch,
   withGridCache,
 } from '../src';
 
@@ -66,9 +68,9 @@ describe('nominatim provider', () => {
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ address: { postcode: '560001', city: 'Bengaluru' } })),
       );
-    const p = createNominatimProvider({ userAgent: 'GurukulamStore/1.0', fetchImpl });
+    const p = createNominatimProvider({ userAgent: 'PenPencilStore/1.0', fetchImpl });
     expect((await p.reverseGeocode({ lat: 12.97, lng: 77.6 }))?.pincode).toBe('560001');
-    expect(fetchImpl.mock.calls[0]![1].headers['User-Agent']).toBe('GurukulamStore/1.0');
+    expect(fetchImpl.mock.calls[0]![1].headers['User-Agent']).toBe('PenPencilStore/1.0');
     fetchImpl.mockRejectedValueOnce(new Error('offline'));
     expect(await p.reverseGeocode({ lat: 1, lng: 1 })).toBeNull();
   });
@@ -95,5 +97,43 @@ describe('ipLocationHint', () => {
     };
     expect(ipLocationHint((k) => h[k])).toEqual({ pincode: '560001', city: 'Bengaluru Urban' });
     expect(ipLocationHint(() => null)).toBeNull();
+  });
+});
+
+describe('pincode lookup', () => {
+  it('reads the first Nominatim search hit', () => {
+    expect(
+      parseNominatimSearch([
+        { lat: '28.5706', lon: '77.3272', address: { city: 'Noida', state: 'Uttar Pradesh' } },
+      ]),
+    ).toEqual({ lat: 28.5706, lng: 77.3272, city: 'Noida', state: 'Uttar Pradesh' });
+    expect(parseNominatimSearch([])).toBeNull();
+  });
+
+  it('reads a Google forward geocode', () => {
+    expect(
+      parseGooglePlace({
+        status: 'OK',
+        results: [
+          {
+            geometry: { location: { lat: 28.57, lng: 77.32 } },
+            address_components: [
+              { long_name: 'Noida', types: ['locality'] },
+              { long_name: 'Uttar Pradesh', types: ['administrative_area_level_1'] },
+            ],
+          },
+        ],
+      }),
+    ).toEqual({ lat: 28.57, lng: 77.32, city: 'Noida', state: 'Uttar Pradesh' });
+  });
+
+  it('asks Nominatim by postal code and keeps it behind the cache', async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify([{ lat: '1', lon: '2' }])));
+    const p = withGridCache(
+      createNominatimProvider({ userAgent: 'PenPencilStore/1.0', fetchImpl }),
+    );
+    expect(await p.locatePincode!('201301')).toMatchObject({ lat: 1, lng: 2 });
+    expect(String((fetchImpl.mock.calls[0] as unknown[])[0])).toContain('postalcode=201301');
+    expect(await p.locatePincode!('12')).toBeNull();
   });
 });

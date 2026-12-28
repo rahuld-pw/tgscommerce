@@ -3,7 +3,7 @@ import { panelLink, staffLogin } from './helpers';
 
 /** Daily payment check (D-161): an admin runs it now and sees the result. */
 test('admins run the payment check and see the result', async ({ page }) => {
-  await staffLogin(page, 'admin@gurukulam.test', '/admin');
+  await staffLogin(page, 'admin@penpencil.test', '/admin');
   await panelLink(page, 'Payment check');
   await expect(page).toHaveURL(/\/admin\/payment-check$/);
   await page.getByRole('button', { name: 'Run now' }).click();

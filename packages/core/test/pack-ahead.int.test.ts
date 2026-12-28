@@ -11,9 +11,10 @@ import {
   packPreorder,
   unpackPreorder,
 } from '../src';
+import { sid } from '@gk/seed';
 import { actor, db, handle, loc, setStock, sku } from './helpers';
 
-const CLASS1 = '68824f1c-1d65-549f-8b3a-dfdd3159b3f2';
+const CLASS1 = sid('booklist:blr-north-1');
 const NORTH = loc('store-blr-north');
 const KEYS = ['book-english-1', 'book-hindi-1'];
 
@@ -49,7 +50,7 @@ afterAll(() => handle.close());
 
 describe('pack ahead (D-170)', () => {
   it('packs a bag, holds its stock, and frees it when unpacked or cancelled', async () => {
-    const staff = await actor('staff.gk-blr-n@gurukulam.test');
+    const staff = await actor('staff.gk-blr-n@penpencil.test');
     const p = await parentWithPreorder();
     const board = await packAheadBoard(staff, NORTH);
     const list = board.lists.find((l) => l.booklistId === CLASS1)!;
@@ -78,12 +79,12 @@ describe('pack ahead (D-170)', () => {
     expect(await reserved('book-english-1')).toBe(before);
 
     // Staff of another store cannot see or pack here.
-    const south = await actor('staff.gk-blr-s@gurukulam.test');
+    const south = await actor('staff.gk-blr-s@penpencil.test');
     await expect(packAheadBoard(south, NORTH)).rejects.toMatchObject({ code: 'forbidden' });
   });
 
   it('does not pack a bag that is short, and moves a packed bag into the cart', async () => {
-    const staff = await actor('staff.gk-blr-n@gurukulam.test');
+    const staff = await actor('staff.gk-blr-n@penpencil.test');
     await setStock('book-hindi-1', {});
     const short = await parentWithPreorder();
     await expect(packPreorder(staff, short.preorderId)).rejects.toMatchObject({
@@ -128,7 +129,7 @@ describe('pack ahead (D-170)', () => {
   });
 
   it('frees bags the family did not order within the hold', async () => {
-    const staff = await actor('staff.gk-blr-n@gurukulam.test');
+    const staff = await actor('staff.gk-blr-n@penpencil.test');
     const p = await parentWithPreorder();
     await packPreorder(staff, p.preorderId);
     await db.execute(sql`

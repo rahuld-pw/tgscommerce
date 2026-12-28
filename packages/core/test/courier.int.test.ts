@@ -315,7 +315,7 @@ describe('courier booking', () => {
   it('NDR → admin decides → return to origin restocks and refunds the goods only', async () => {
     const o = await courierOrder([{ skuKey: 'crayons-24', quantity: 3 }]);
     const staff = await readyToShip(o.shipment.id);
-    const admin = await asUser('admin@gurukulam.test');
+    const admin = await asUser('admin@penpencil.test');
     const r = await bookCourier(
       deps,
       staff,
@@ -396,7 +396,7 @@ describe('manual AWB and admin moves', () => {
   it('staff type the AWB; admins move it by hand; staff confirm the return', async () => {
     const o = await courierOrder([{ skuKey: 'watercolours', quantity: 2 }]);
     const staff = await readyToShip(o.shipment.id);
-    const admin = await asUser('admin@gurukulam.test');
+    const admin = await asUser('admin@penpencil.test');
     await expect(
       bookCourier(deps, staff, { shipmentId: o.shipment.id, provider: 'manual' }),
     ).rejects.toMatchObject({ code: 'invalid' });
@@ -446,7 +446,7 @@ describe('cancellation and polling', () => {
   it('cancelling a booked shipment cancels at the provider first, and refuses if that fails', async () => {
     const o = await courierOrder([{ skuKey: 'crayons-24', quantity: 1 }]);
     const staff = await readyToShip(o.shipment.id);
-    const admin = await asUser('admin@gurukulam.test');
+    const admin = await asUser('admin@penpencil.test');
     await bookCourier(
       deps,
       staff,

@@ -78,11 +78,11 @@ describe('start fresh (D-197)', () => {
   });
 
   it('is super admin only and needs the phrase', async () => {
-    const central = await ctxFor('catalog@gurukulam.test');
+    const central = await ctxFor('catalog@penpencil.test');
     await expect(
       resetShopData(central, { groups: ['orders'], confirm: RESET_PHRASE }),
     ).rejects.toThrow();
-    const sup = await ctxFor('admin@gurukulam.test');
+    const sup = await ctxFor('admin@penpencil.test');
     await expect(resetShopData(sup, { groups: ['orders'], confirm: 'yes' })).rejects.toThrow(
       /START FRESH/,
     );
@@ -102,7 +102,7 @@ describe('start fresh (D-197)', () => {
   });
 
   it('empties everything but keeps staff, settings and templates', async () => {
-    const sup = await ctxFor('admin@gurukulam.test');
+    const sup = await ctxFor('admin@penpencil.test');
     const staffBefore = await n(
       sql`select count(*)::int as n from user_roles where role in ('super_admin', 'central_admin')`,
     );

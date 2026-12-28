@@ -1,8 +1,8 @@
-# Gurukulam Store on one Ubuntu VPS (8 GB RAM). See deploy/README.md.
-# Lives in /srv/gurukulam next to .env (copied from deploy/vps/env.example).
+# PenPencil Store on one Ubuntu VPS (8 GB RAM). See deploy/README.md.
+# Lives in /srv/penpencil next to .env (copied from deploy/vps/env.example).
 #   docker compose up -d                      # DB option A/B: database elsewhere
 #   docker compose --profile db up -d         # DB option C: Postgres on this host
-name: gurukulam
+name: penpencil
 
 x-app: &app
   env_file: [.env]
@@ -58,7 +58,7 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-gk}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
-      POSTGRES_DB: ${POSTGRES_DB:-gurukulam}
+      POSTGRES_DB: ${POSTGRES_DB:-penpencil}
     command: >
       postgres -c shared_buffers=768MB -c effective_cache_size=2GB -c work_mem=16MB
       -c maintenance_work_mem=256MB -c max_connections=100 -c wal_compression=on

@@ -8,6 +8,7 @@ export function withGridCache(provider: GeoProvider, maxEntries = 5000): GeoProv
   const cache = new Map<string, GeocodeResult | null>();
   return {
     name: provider.name,
+    ...(provider.locatePincode ? { locatePincode: provider.locatePincode.bind(provider) } : {}),
     async reverseGeocode(point: LatLng) {
       const key = `${point.lat.toFixed(3)},${point.lng.toFixed(3)}`;
       if (cache.has(key)) {

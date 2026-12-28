@@ -2,8 +2,8 @@ export * from './types';
 export * from './distance';
 export * from './ip-hint';
 export { withGridCache } from './cache';
-export { createNominatimProvider, parseNominatim } from './nominatim';
-export { createGoogleProvider, parseGoogle } from './google';
+export { createNominatimProvider, parseNominatim, parseNominatimSearch } from './nominatim';
+export { createGoogleProvider, parseGoogle, parseGooglePlace } from './google';
 
 import { withGridCache } from './cache';
 import { createGoogleProvider } from './google';
@@ -28,7 +28,7 @@ export function createGeoProvider(env: {
       return withGridCache(
         createNominatimProvider({
           baseUrl: env.NOMINATIM_URL,
-          userAgent: `GurukulamStore/1.0 (+${env.APP_URL ?? 'https://example.invalid'})`,
+          userAgent: `PenPencilStore/1.0 (+${env.APP_URL ?? 'https://example.invalid'})`,
         }),
       );
     default:

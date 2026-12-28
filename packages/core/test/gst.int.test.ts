@@ -39,7 +39,7 @@ describe('GST returns export (D-163)', () => {
       quantity: 3,
       fulfilment: 'delivery',
     });
-    const admin = await actor('admin@gurukulam.test');
+    const admin = await actor('admin@penpencil.test');
     const r = await gstReturn(admin, { month: MONTH });
     expect(r.sellerState).toBe('29-Karnataka');
     expect(r.totals.invoices).toBeGreaterThanOrEqual(2);
@@ -76,9 +76,9 @@ describe('GST returns export (D-163)', () => {
   });
 
   it('needs a valid month and reports.read', async () => {
-    const admin = await actor('admin@gurukulam.test');
+    const admin = await actor('admin@penpencil.test');
     await expect(gstReturn(admin, { month: '2027-13' })).rejects.toThrow(/month/);
-    const manager = await actor('manager.gk-blr-n@gurukulam.test');
+    const manager = await actor('manager.gk-blr-n@penpencil.test');
     await expect(gstReturn(manager, { month: MONTH })).rejects.toThrow();
   });
 });

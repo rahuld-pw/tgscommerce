@@ -62,7 +62,7 @@ test('a parent asks for a bigger shirt and the store desk completes the exchange
   await expect(row).toContainText(/Pay ₹40/);
 
   const staff = await browser.newPage();
-  await staffLogin(staff, 'staff.gk-blr-n@gurukulam.test', `/store/${ids!.north}/exchanges`);
+  await staffLogin(staff, 'staff.gk-blr-n@penpencil.test', `/store/${ids!.north}/exchanges`);
   const desk = staff.getByTestId('desk-exchange').filter({ hasText: `${orderNo}-X1` });
   await expect(desk).toContainText(/Collect ₹40/);
   await desk.locator('select[name="condition"]').selectOption('resellable');

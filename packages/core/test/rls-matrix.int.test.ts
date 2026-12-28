@@ -280,9 +280,9 @@ beforeAll(async () => {
   o.shipmentId = ship!.id;
   expect(ship!.locationId).toBe(loc('cwh-blr'));
 
-  staff.here = await userByEmail('staff.cwh-blr@gurukulam.test');
-  staff.other = await userByEmail('staff.gk-blr-n@gurukulam.test');
-  staff.agentOther = await userByEmail('agent.gk-blr-n@gurukulam.test');
+  staff.here = await userByEmail('staff.cwh-blr@penpencil.test');
+  staff.other = await userByEmail('staff.gk-blr-n@penpencil.test');
+  staff.agentOther = await userByEmail('agent.gk-blr-n@penpencil.test');
   otherLocations = (
     (await db.execute(sql`select id from locations where code = 'GK-BLR-N'`)) as unknown as {
       id: string;
@@ -505,7 +505,7 @@ describe('RLS writes', () => {
   });
 
   it('nobody can rewrite the audit trail or the stock ledger', async () => {
-    const admin = await userByEmail('admin@gurukulam.test');
+    const admin = await userByEmail('admin@penpencil.test');
     const r = await as({ userId: admin }, async (tx) => ({
       audit: await attempt(tx, sql`delete from audit_logs`),
       ledger: await attempt(tx, sql`update inventory_movements set qty_on_hand_delta = 0`),

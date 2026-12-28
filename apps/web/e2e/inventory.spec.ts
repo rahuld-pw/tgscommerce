@@ -12,7 +12,7 @@ async function openStore(page: Page, code: string) {
 const status = (page: Page) => page.getByTestId('form-status');
 
 test('manager adjusts stock; staff only see it', async ({ page, browser }) => {
-  await staffLogin(page, 'manager.gk-blr-n@gurukulam.test', '/store');
+  await staffLogin(page, 'manager.gk-blr-n@penpencil.test', '/store');
   const base = await openStore(page, 'GK-BLR-N');
   await page.getByLabel('Search SKU code or name').fill('eraser');
   await page.getByRole('button', { name: 'Apply' }).click();
@@ -33,7 +33,7 @@ test('manager adjusts stock; staff only see it', async ({ page, browser }) => {
   await expect(status(page)).toContainText('delta');
 
   const staff = await browser.newPage();
-  await staffLogin(staff, 'staff.gk-blr-n@gurukulam.test', '/store');
+  await staffLogin(staff, 'staff.gk-blr-n@penpencil.test', '/store');
   await staff.goto(page.url());
   await expect(staff.getByText('Only the store manager or an admin')).toBeVisible();
   await expect(staff.getByLabel('Change (units)')).toHaveCount(0);
@@ -47,7 +47,7 @@ test('transfer: store manager requests, admin approves and dispatches, store sta
   page,
   browser,
 }) => {
-  await staffLogin(page, 'manager.gk-blr-n@gurukulam.test', '/store');
+  await staffLogin(page, 'manager.gk-blr-n@penpencil.test', '/store');
   await openStore(page, 'GK-BLR-N');
   await panelLink(page, 'Transfers');
   await page.getByLabel(/Lines: one per row/).fill('ERASER, 3\nPENCILS-HB, 2');
@@ -58,7 +58,7 @@ test('transfer: store manager requests, admin approves and dispatches, store sta
   const transferId = page.url().split('/').pop()!;
 
   const admin = await browser.newPage();
-  await staffLogin(admin, 'admin@gurukulam.test', '/admin');
+  await staffLogin(admin, 'admin@penpencil.test', '/admin');
   await admin.goto('/admin/transfers?status=requested');
   await admin.getByRole('link', { name: transferNo }).click();
   await admin.getByRole('button', { name: 'Approve' }).click();
@@ -69,7 +69,7 @@ test('transfer: store manager requests, admin approves and dispatches, store sta
   await admin.close();
 
   const staff = await browser.newPage();
-  await staffLogin(staff, 'staff.gk-blr-n@gurukulam.test', '/store');
+  await staffLogin(staff, 'staff.gk-blr-n@penpencil.test', '/store');
   const base = await openStore(staff, 'GK-BLR-N');
   await staff.goto(`${base}/transfers/${transferId}`);
   await staff.getByLabel('Received ERASER').fill('2');
@@ -83,7 +83,7 @@ test('transfer: store manager requests, admin approves and dispatches, store sta
 });
 
 test('cycle count: staff count and submit, manager approves', async ({ page, browser }) => {
-  await staffLogin(page, 'staff.gk-blr-s@gurukulam.test', '/store');
+  await staffLogin(page, 'staff.gk-blr-s@penpencil.test', '/store');
   await openStore(page, 'GK-BLR-S');
   await panelLink(page, 'Stock counts');
   await page.getByLabel('Category (optional)').selectOption({ label: '— Notebooks' });
@@ -108,7 +108,7 @@ test('cycle count: staff count and submit, manager approves', async ({ page, bro
   const url = page.url();
 
   const mgr = await browser.newPage();
-  await staffLogin(mgr, 'manager.gk-blr-s@gurukulam.test', '/store');
+  await staffLogin(mgr, 'manager.gk-blr-s@penpencil.test', '/store');
   await mgr.goto(url);
   await mgr.getByRole('button', { name: 'Approve and adjust stock' }).click();
   await expect(mgr.getByTestId('status-badge')).toHaveText('Approved');
@@ -116,7 +116,7 @@ test('cycle count: staff count and submit, manager approves', async ({ page, bro
 });
 
 test('pre-assembled kits can be broken up and rebuilt', async ({ page }) => {
-  await staffLogin(page, 'staff.gk-mys@gurukulam.test', '/store');
+  await staffLogin(page, 'staff.gk-mys@penpencil.test', '/store');
   await openStore(page, 'GK-MYS');
   await panelLink(page, 'Assemble kits');
   const card = page.getByTestId('kit-card').filter({ hasText: 'KIT-MYS-8' });
@@ -129,7 +129,7 @@ test('pre-assembled kits can be broken up and rebuilt', async ({ page }) => {
 });
 
 test('admin inventory overview, reorder CSV and ledger check', async ({ page }) => {
-  await staffLogin(page, 'admin@gurukulam.test', '/admin');
+  await staffLogin(page, 'admin@penpencil.test', '/admin');
   await panelLink(page, 'Inventory');
   await expect(page.getByTestId('inventory-summary').locator('tbody tr')).toHaveCount(4);
   await page.getByRole('button', { name: 'Check ledger' }).click();

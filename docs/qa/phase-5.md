@@ -9,7 +9,7 @@ Uniforms and bags carry no seeded offers, so their totals do not depend on the d
 - [ ] Choose pincode `560094`. Open `/p/uniform-shirt`: "How do you want it?" lists delivery and pickup at the Bengaluru North and South schools. Add size 22 for delivery: "Added to cart · View cart", and the header shows Cart 1.
 - [ ] Add the same shirt again: the cart still has one line, quantity 2. Add it for pickup at Bengaluru North: a second line.
 - [ ] In `/cart` change the quantity, switch a line between delivery and pickup, and remove a line: the totals and the "Your order arrives in …" plan update after each change.
-- [ ] Tick "Open-box delivery" on a Gurukulam-delivery line: it stays ticked after a reload.
+- [ ] Tick "Open-box delivery" on a PenPencil-delivery line: it stays ticked after a reload.
 - [ ] Change the pincode to `110001` (not served): delivery lines show "Cannot be delivered to your pincode" and checkout is blocked until they are fixed or removed.
 - [ ] Apply `FREESHIP` (min ₹300): delivery becomes free. Apply `NOPE`: "Invalid coupon code". `WELCOME50` while signed out: "Log in to use this coupon".
 
@@ -46,7 +46,7 @@ Uniforms and bags carry no seeded offers, so their totals do not depend on the d
 
 ## Staff and API
 
-- [ ] As `staff.gk-blr-n@gurukulam.test`, open `/api/v1/shipments/<shipment id>/packing-slip` for a Bengaluru North shipment: a PDF with the items to pick (kits listed by component). For a Mysuru shipment: 403.
+- [ ] As `staff.gk-blr-n@penpencil.test`, open `/api/v1/shipments/<shipment id>/packing-slip` for a Bengaluru North shipment: a PDF with the items to pick (kits listed by component). For a Mysuru shipment: 403.
 - [ ] `POST /api/v1/webhooks/razorpay` with a wrong `X-Razorpay-Signature`: 400. Sending the same valid event twice is processed once (`duplicate` on the second).
 - [ ] `/api/v1/openapi.json` lists the cart, addresses, checkout, orders and invoice endpoints.
 

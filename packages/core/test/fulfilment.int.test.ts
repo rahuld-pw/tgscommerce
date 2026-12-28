@@ -530,7 +530,7 @@ describe('own delivery', () => {
     const { otp } = await outForDelivery(s.id);
     const southAgent = await staffAt(SOUTH, 'delivery_agent');
     await expect(completeDelivery(deps, southAgent, { shipmentId: s.id, otp })).rejects.toThrow();
-    const admin = await asUser('admin@gurukulam.test');
+    const admin = await asUser('admin@penpencil.test');
     await expect(
       adminDeliveryFallback(deps, admin, { shipmentId: s.id, reason: 'phone lost', photoKeys: [] }),
     ).rejects.toThrow(/photo/);
@@ -693,7 +693,7 @@ describe('allocation', () => {
     await expect(
       reallocateShipment(deps, staff, { shipmentId: s.id, locationId: SOUTH, reason: 'busy' }),
     ).rejects.toThrow();
-    const admin = await asUser('admin@gurukulam.test');
+    const admin = await asUser('admin@penpencil.test');
     const nBefore = await level('eraser', NORTH);
     const sBefore = await level('eraser', SOUTH);
     await reallocateShipment(

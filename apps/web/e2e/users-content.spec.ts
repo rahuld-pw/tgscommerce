@@ -27,7 +27,7 @@ test('customers sign up with an emailed code and a student', async ({ page }) =>
 
 test('admins add a staff account and give it a store role', async ({ browser, page }) => {
   const email = `e2e.staff.${unique()}@example.com`;
-  await staffLogin(page, 'admin@gurukulam.test', '/admin/users');
+  await staffLogin(page, 'admin@penpencil.test', '/admin/users');
   await page.getByLabel('Full name').fill('Test Staffer');
   await page.getByLabel('Work email').fill(email);
   await page.getByLabel('Password (12+ characters)').fill(PASSWORD);
@@ -51,7 +51,7 @@ test('admins add a staff account and give it a store role', async ({ browser, pa
 test('admins edit footer text and policies', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'changes shop-wide content');
   const marker = `Shipping note ${unique()}`;
-  await staffLogin(page, 'admin@gurukulam.test', '/admin/content');
+  await staffLogin(page, 'admin@penpencil.test', '/admin/content');
   await page.getByLabel('Footer text').fill(`Books and uniforms for every class. ${marker}`);
   await page.getByLabel('Shipping and delivery policy').fill(`## Delivery\n\n${marker}`);
   await page.getByRole('button', { name: 'Save', exact: true }).click();

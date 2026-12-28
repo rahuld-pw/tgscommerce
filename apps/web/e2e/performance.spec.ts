@@ -4,7 +4,7 @@ import { staffLogin } from './helpers';
 
 /** Store and agent performance (D-171): admins see every store, managers their own. */
 test('admin reports and the store manager’s performance page', async ({ page }) => {
-  await staffLogin(page, 'admin@gurukulam.test', '/admin/reports');
+  await staffLogin(page, 'admin@penpencil.test', '/admin/reports');
   await page.goto('/admin/reports?kind=storeperf');
   await expect(page.getByRole('heading', { name: 'Reports' })).toBeVisible();
   await expect(page.getByText(/median hours from confirmed to ready/)).toBeVisible();
@@ -18,12 +18,12 @@ test('admin reports and the store manager’s performance page', async ({ page }
   )) as unknown as { id: string }[];
   await h.close();
   await page.context().clearCookies();
-  await staffLogin(page, 'manager.gk-blr-n@gurukulam.test', `/store/${north!.id}/performance`);
+  await staffLogin(page, 'manager.gk-blr-n@penpencil.test', `/store/${north!.id}/performance`);
   await expect(page.getByTestId('store-performance')).toBeVisible();
   await expect(page.getByTestId('agent-performance')).toBeVisible();
 
   await page.context().clearCookies();
-  await staffLogin(page, 'staff.gk-blr-n@gurukulam.test', `/store/${north!.id}/performance`);
+  await staffLogin(page, 'staff.gk-blr-n@penpencil.test', `/store/${north!.id}/performance`);
   await expect(
     page.getByText('Only the store manager or an admin can see this page.'),
   ).toBeVisible();

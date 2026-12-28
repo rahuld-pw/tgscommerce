@@ -71,7 +71,7 @@ export function createSmtpEmail(cfg: {
           subject: m.subject ?? '',
           text: m.body,
           html: m.html ?? undefined,
-          messageId: `<${m.id}@${cfg.domain ?? 'gurukulam.local'}>`,
+          messageId: `<${m.id}@${cfg.domain ?? 'penpencil.local'}>`,
         });
         if (info.rejected?.length)
           return { ok: false, permanent: true, error: 'recipient rejected by the SMTP server' };

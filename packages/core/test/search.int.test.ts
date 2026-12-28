@@ -48,7 +48,7 @@ describe('smart search (D-176)', () => {
   });
 
   it('admins add search words, and the log shows searches that found nothing', async () => {
-    const admin = await actor('admin@gurukulam.test');
+    const admin = await actor('admin@penpencil.test');
     expect(await names('scrapbook')).toEqual([]);
     const { id } = await saveSearchSynonym(admin, {
       term: 'Scrapbook',
@@ -68,7 +68,7 @@ describe('smart search (D-176)', () => {
     await logSearch(db, 'glitter pens', 3); // found something now: no longer a gap
     expect((await searchGaps(admin)).examples).not.toContain('glitter pens');
 
-    const staff = await actor('staff.gk-blr-n@gurukulam.test');
+    const staff = await actor('staff.gk-blr-n@penpencil.test');
     await expect(searchReport(staff)).rejects.toThrow();
   });
 });

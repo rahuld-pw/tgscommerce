@@ -11,7 +11,7 @@ test('pay a pay-at-store pickup online from its link', async ({ page }) => {
   await page.goto('/p/uniform-shirt');
   await page
     .getByTestId('add-to-cart')
-    .getByLabel(/Pickup at Gurukulam School, Bengaluru North/)
+    .getByLabel(/Pickup at PenPencil School, Bengaluru North/)
     .check();
   await page.getByTestId('add-to-cart').getByRole('button', { name: 'Add to cart' }).click();
   await expect(page.getByTestId('cart-status')).toContainText('Added to cart');

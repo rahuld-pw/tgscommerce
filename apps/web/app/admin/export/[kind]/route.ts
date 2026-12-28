@@ -20,7 +20,7 @@ export async function GET(req: Request, ctx: RouteContext<'/admin/export/[kind]'
     return new Response(csv, {
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',
-        'Content-Disposition': `attachment; filename="gurukulam-${kind.data}-${date}.csv"`,
+        'Content-Disposition': `attachment; filename="penpencil-${kind.data}-${date}.csv"`,
         'Cache-Control': 'private, no-store',
       },
     });

@@ -75,9 +75,9 @@ describe('till close (D-162)', () => {
   });
 
   it('staff close the day; a shortfall needs a note, a recount needs the manager', async () => {
-    const staff = await actor('staff.gk-blr-n@gurukulam.test');
-    const manager = await actor('manager.gk-blr-n@gurukulam.test');
-    const admin = await actor('admin@gurukulam.test');
+    const staff = await actor('staff.gk-blr-n@penpencil.test');
+    const manager = await actor('manager.gk-blr-n@penpencil.test');
+    const admin = await actor('admin@penpencil.test');
 
     const day = await tillDay(staff, NORTH, { date: DAY, now: NOW });
     expect(day.expected).toMatchObject({ cashPaise: 62500, upiPaise: 30000, codPaise: 0 });
@@ -139,7 +139,7 @@ describe('till close (D-162)', () => {
   });
 
   it('refuses future days, old days and other stores', async () => {
-    const staff = await actor('staff.gk-blr-n@gurukulam.test');
+    const staff = await actor('staff.gk-blr-n@penpencil.test');
     const close = (locationId: string, date: string) =>
       closeTill(staff, { locationId, date, countedCashPaise: 0, countedUpiPaise: 0, now: NOW });
     await expect(close(NORTH, '2027-02-11')).rejects.toThrow(/not happened/);

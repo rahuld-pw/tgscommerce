@@ -20,8 +20,8 @@ let c = '';
 let multi = '';
 
 beforeAll(async () => {
-  admin = await actor('admin@gurukulam.test');
-  manager = await actor('manager.gk-blr-n@gurukulam.test');
+  admin = await actor('admin@penpencil.test');
+  manager = await actor('manager.gk-blr-n@penpencil.test');
   const rows = (await db.execute(sql`
     select p.id::text, p.category_id::text as category from products p
     where p.status = 'active' and p.type = 'standard'

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # $DB_URL in single quotes is expanded inside the client container, on purpose.
 # shellcheck disable=SC2016
-# Restore a backup made by backup.sh (D-103). Run from /srv/gurukulam.
+# Restore a backup made by backup.sh (D-103). Run from /srv/penpencil.
 #
 #   ./restore.sh drill [object]          # restore into a throwaway Postgres container, run checks,
 #                                        # remove it. Do this monthly and after changing backups.
@@ -45,7 +45,7 @@ ENDPOINT="$(envval BACKUP_S3_ENDPOINT)"
 ENDPOINT_ARGS=()
 [[ -n "${ENDPOINT}" ]] && ENDPOINT_ARGS=(--endpoint-url "${ENDPOINT}")
 WORKER_IMAGE="$(envval WORKER_IMAGE):$(sed -n 's/^current=//p' .deploy-state 2>/dev/null || echo latest)"
-NETWORK=gurukulam_default
+NETWORK=penpencil_default
 mkdir -p backups
 
 s3() {
@@ -58,7 +58,7 @@ pg() { # run a Postgres 17 client command with DB_URL set
 
 # 1. Fetch the dump.
 if [[ -z "${OBJECT}" ]]; then
-  OBJECT="daily/$(s3 s3 ls "s3://${BUCKET}/daily/" | awk '{print $4}' | grep '^gurukulam-' | sort | tail -n1)"
+  OBJECT="daily/$(s3 s3 ls "s3://${BUCKET}/daily/" | awk '{print $4}' | grep '^penpencil-' | sort | tail -n1)"
 fi
 FILE="backups/$(basename "${OBJECT}")"
 if [[ ! -s "${FILE}" ]]; then

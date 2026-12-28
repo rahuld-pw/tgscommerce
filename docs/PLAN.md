@@ -1,4 +1,4 @@
-# Gurukulam Store — Implementation Plan (Step 1, for approval)
+# PenPencil Store — Implementation Plan (Step 1, for approval)
 
 Status: **Approved 2026-12-14.** Phase 1 built (see CLAUDE.md for current status).
 Source of truth for requirements: `docs/SPEC.md`. Assumptions: `docs/DECISIONS.md`.

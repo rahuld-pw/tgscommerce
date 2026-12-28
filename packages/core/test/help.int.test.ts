@@ -43,7 +43,7 @@ describe('help requests on orders (D-174)', () => {
     });
     expect(requestNo).toMatch(/^HR-[A-Z2-9]{6}$/);
 
-    const staff = await actor('staff.gk-blr-n@gurukulam.test');
+    const staff = await actor('staff.gk-blr-n@penpencil.test');
     expect(await openHelpCount(staff, NORTH)).toBeGreaterThanOrEqual(1);
     const queue = await helpQueue(staff, { locationId: NORTH });
     expect(queue.find((q) => q.id === id)).toMatchObject({ status: 'open', topic: 'missing_item' });
@@ -98,10 +98,10 @@ describe('help requests on orders (D-174)', () => {
       code: 'not_found',
     });
 
-    const south = await actor('staff.gk-blr-s@gurukulam.test');
+    const south = await actor('staff.gk-blr-s@penpencil.test');
     await expect(helpDetail(south, ids[0]!)).rejects.toMatchObject({ code: 'forbidden' });
     await expect(helpQueue(south)).rejects.toMatchObject({ code: 'forbidden' });
-    const admin = await actor('admin@gurukulam.test');
+    const admin = await actor('admin@penpencil.test');
     const all = await helpQueue(admin, { status: 'open' });
     expect(all.some((q) => q.id === ids[0])).toBe(true);
     await answerHelpRequest(admin, ids[0]!, { resolve: true });

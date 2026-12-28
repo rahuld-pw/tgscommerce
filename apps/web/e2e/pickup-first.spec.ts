@@ -7,13 +7,13 @@ test('kits can be filtered by school and class', async ({ page }) => {
   await page.goto('/c/kits?mode=any');
   await expect(page.locator('#filter-school')).toBeAttached();
   await expect(page.locator('#filter-school option', { hasText: 'Mysuru' })).toHaveCount(1);
-  await page.goto('/c/kits?mode=any&school=gurukulam-mysuru');
+  await page.goto('/c/kits?mode=any&school=penpencil-mysuru');
   const cards = page.getByTestId('product-card');
   await expect(cards.filter({ hasText: 'Class 8 CBSE Kit' })).toHaveCount(1);
   await expect(cards.filter({ hasText: 'Bengaluru North' })).toHaveCount(0);
-  await expect(page.getByTestId('active-filters')).toContainText('Gurukulam School, Mysuru');
+  await expect(page.getByTestId('active-filters')).toContainText('PenPencil School, Mysuru');
   // School and class together.
-  await page.goto('/c/kits?mode=any&school=gurukulam-bengaluru-north&grade=11');
+  await page.goto('/c/kits?mode=any&school=penpencil-bengaluru-north&grade=11');
   await expect(cards.filter({ hasText: 'Practical Kit' })).toHaveCount(1);
   await expect(cards.filter({ hasText: 'Class 1 CBSE Kit' })).toHaveCount(0);
 });

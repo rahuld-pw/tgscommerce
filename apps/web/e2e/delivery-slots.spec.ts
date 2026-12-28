@@ -26,7 +26,7 @@ test.describe('delivery windows', () => {
     await h.close();
 
     const manager = await browser.newPage();
-    await staffLogin(manager, 'manager.gk-blr-n@gurukulam.test', `/store/${north!.id}/today`);
+    await staffLogin(manager, 'manager.gk-blr-n@penpencil.test', `/store/${north!.id}/today`);
     const card = manager.getByTestId('delivery-windows');
     await card.getByLabel('Windows').fill('09:00-12:00, 16:00-19:00');
     for (const d of ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
@@ -72,7 +72,7 @@ test.describe('delivery windows', () => {
 
     // The store assigns the agent and starts packing; the agent sees the drop under its window.
     const staff = await browser.newPage();
-    await staffLogin(staff, 'staff.gk-blr-n@gurukulam.test', `/store/${north!.id}/today`);
+    await staffLogin(staff, 'staff.gk-blr-n@penpencil.test', `/store/${north!.id}/today`);
     await staff.goto(`/store/${north!.id}/orders?status=all&q=${orderNo}`);
     await expect(staff.getByTestId('delivery-window')).toContainText('16:00–19:00');
     await staff.getByTestId('shipment-row').getByRole('link').first().click();
@@ -85,7 +85,7 @@ test.describe('delivery windows', () => {
     await staff.close();
 
     const agent = await browser.newPage();
-    await staffLogin(agent, 'agent.gk-blr-n@gurukulam.test', '/agent');
+    await staffLogin(agent, 'agent.gk-blr-n@penpencil.test', '/agent');
     const group = agent
       .getByTestId('agent-window')
       .filter({ has: agent.getByRole('link', { name: `Drop ${orderNo}-1` }) });

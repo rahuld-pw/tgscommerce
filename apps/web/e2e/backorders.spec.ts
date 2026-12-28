@@ -45,7 +45,7 @@ test.describe('back-orders', () => {
     await page.goto('/p/crayons-24');
     await expect(page.getByTestId('backorder-note')).toContainText('about 7 days');
     const add = page.getByTestId('add-to-cart');
-    await add.getByLabel(/Pickup at Gurukulam School, Bengaluru North/).check();
+    await add.getByLabel(/Pickup at PenPencil School, Bengaluru North/).check();
     await add.getByRole('button', { name: 'Add to cart' }).click();
     await expect(page.getByTestId('cart-status')).toContainText('Added to cart');
 
@@ -65,7 +65,7 @@ test.describe('back-orders', () => {
     )) as unknown as { id: string }[];
     await h.close();
     await page.context().clearCookies();
-    await staffLogin(page, 'manager.gk-blr-n@gurukulam.test', `/store/${north!.id}/reorder`);
+    await staffLogin(page, 'manager.gk-blr-n@penpencil.test', `/store/${north!.id}/reorder`);
     await expect(page.getByTestId('backorders')).toContainText('CRAYONS-24');
   });
 });

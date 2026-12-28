@@ -10,7 +10,7 @@ const range = { from: '2031-03-04', to: '2031-03-04' };
 const sid = () => randomUUID().replaceAll('-', '');
 
 beforeAll(async () => {
-  admin = await actor('admin@gurukulam.test');
+  admin = await actor('admin@penpencil.test');
 });
 afterAll(() => handle.close());
 

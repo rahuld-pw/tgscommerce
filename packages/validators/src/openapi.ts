@@ -1176,7 +1176,7 @@ export function buildOpenApi(serverUrl = '/api/v1') {
   return {
     openapi: '3.0.3',
     info: {
-      title: 'Gurukulam Store API',
+      title: 'PenPencil Store API',
       version: '1.0.0',
       description:
         'Money is integer paise (GST-inclusive). Times are ISO-8601 UTC; business dates are IST.',

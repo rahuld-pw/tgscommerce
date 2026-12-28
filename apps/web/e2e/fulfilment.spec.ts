@@ -50,13 +50,13 @@ test('pickup: pack, ready, wrong code refused, right code hands over', async ({
   page,
   browser,
 }) => {
-  const orderNo = await orderShirt(page, /Pickup at Gurukulam School, Bengaluru North/, false);
+  const orderNo = await orderShirt(page, /Pickup at PenPencil School, Bengaluru North/, false);
   // The code is shared only once the parcel is ready (D-183).
   await expect(page.getByTestId('pickup-code')).toHaveCount(0);
   await expect(page.getByTestId('pickup-code-soon')).toBeVisible();
 
   const staff = await browser.newPage();
-  await staffLogin(staff, 'staff.gk-blr-n@gurukulam.test', '/store');
+  await staffLogin(staff, 'staff.gk-blr-n@penpencil.test', '/store');
   const base = await openShipment(staff, orderNo);
   await staff.getByRole('button', { name: 'Start packing' }).click();
   await expect(staff.getByTestId('shipment-status')).toHaveText('Being packed');
@@ -98,7 +98,7 @@ test('own delivery: assign agent, out for delivery, agent completes with the OTP
   await expect(page.getByTestId('cancel-order')).toBeVisible();
 
   const staff = await browser.newPage();
-  await staffLogin(staff, 'staff.gk-blr-n@gurukulam.test', '/store');
+  await staffLogin(staff, 'staff.gk-blr-n@penpencil.test', '/store');
   await openShipment(staff, orderNo);
   await staff.getByLabel('Agent').selectOption({ index: 1 });
   await staff.getByRole('button', { name: 'Save' }).click();
@@ -118,7 +118,7 @@ test('own delivery: assign agent, out for delivery, agent completes with the OTP
   await expect(page.getByTestId('delivery-qr').locator('svg')).toBeVisible();
 
   const agent = await browser.newPage();
-  await staffLogin(agent, 'agent.gk-blr-n@gurukulam.test', '/agent');
+  await staffLogin(agent, 'agent.gk-blr-n@penpencil.test', '/agent');
   await agent.getByRole('link', { name: `Drop ${orderNo}-1` }).click();
   await expect(agent.getByTestId('drop-status')).toHaveText('Out for delivery');
   await agent.getByLabel('Customer’s OTP').fill(otp === '000000' ? '111111' : '000000');

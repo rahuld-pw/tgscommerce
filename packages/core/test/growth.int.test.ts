@@ -103,7 +103,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (booklistId)
-    await deleteBooklist(await actor('catalog@gurukulam.test'), booklistId).catch(() => {});
+    await deleteBooklist(await actor('catalog@penpencil.test'), booklistId).catch(() => {});
   await setting('pay_at_store_enabled', false);
   await db.execute(sql`delete from settings where key = 'pickup_hours_dummy'`);
   await db.execute(sql`
@@ -113,7 +113,7 @@ afterAll(async () => {
 
 describe('booklists and pre-orders', () => {
   it('admin builds a list with an early-bird offer; shoppers add it to the cart', async () => {
-    const admin = await actor('catalog@gurukulam.test');
+    const admin = await actor('catalog@penpencil.test');
     booklistId = await saveBooklist(admin, {
       schoolId: SCHOOL,
       grade: 5,
@@ -170,7 +170,7 @@ describe('booklists and pre-orders', () => {
     expect(mine[0]!.items.length).toBe(2); // required lines only
     expect(await notices(u, 'preorder.placed')).toBeGreaterThan(0);
 
-    const admin = await actor('catalog@gurukulam.test');
+    const admin = await actor('catalog@penpencil.test');
     expect(await releasePreorders(admin, booklistId)).toBeGreaterThanOrEqual(1);
     expect(await releasePreorders(admin, booklistId)).toBe(0);
     expect(await notices(u, 'preorder.ready')).toBeGreaterThan(0);
@@ -335,7 +335,7 @@ describe('pay at store, pickup slots, points', () => {
 
 describe('refill reminders and reports', () => {
   it('sends a due reminder once to parents with a matching child', async () => {
-    const admin = await actor('catalog@gurukulam.test');
+    const admin = await actor('catalog@penpencil.test');
     const u = await customer();
     await saveChild(db, u, { name: 'Diya', schoolId: SCHOOL, grade: 3 });
     const quiet = await customer();
@@ -364,7 +364,7 @@ describe('refill reminders and reports', () => {
   });
 
   it('reports run', async () => {
-    const admin = await actor('catalog@gurukulam.test');
+    const admin = await actor('catalog@penpencil.test');
     for (const rep of [
       await listCompletion(admin, range),
       await pickupNoShows(admin, range),

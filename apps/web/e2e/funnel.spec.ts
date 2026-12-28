@@ -17,7 +17,7 @@ test('the shop counts visits and product views in the funnel report', async ({ b
   await expect.poll(() => beacons).toBeGreaterThanOrEqual(2);
   await shopper.close();
 
-  await staffLogin(page, 'admin@gurukulam.test', '/admin');
+  await staffLogin(page, 'admin@penpencil.test', '/admin');
   await panelLink(page, 'Shopping funnel');
   await expect(page).toHaveURL(/\/admin\/funnel/);
   const steps = page.getByTestId('funnel-steps');

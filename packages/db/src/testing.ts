@@ -3,7 +3,7 @@ import { runMigrations } from './migrate';
 
 /** Base test DB URL. NEVER point this at real data: test databases are dropped and recreated. */
 export const TEST_DATABASE_URL =
-  process.env.TEST_DATABASE_URL ?? 'postgres://gk:gk@localhost:5432/gurukulam_test';
+  process.env.TEST_DATABASE_URL ?? 'postgres://gk:gk@localhost:5432/penpencil_test';
 
 /**
  * Per-package test database (`<base>_<suffix>`), so Turborepo can run package test suites in

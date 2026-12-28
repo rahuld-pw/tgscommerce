@@ -20,7 +20,7 @@ async function clearLoopbackOtpLimit() {
   }
 }
 
-export const PASSWORD = process.env.SEED_STAFF_PASSWORD ?? 'Gurukulam@2026';
+export const PASSWORD = process.env.SEED_STAFF_PASSWORD ?? 'PenPencil@2026';
 
 export async function staffLogin(page: Page, email: string, next = '/account') {
   await page.goto(`/staff/login?next=${encodeURIComponent(next)}`);
@@ -62,6 +62,9 @@ export async function customerLogin(page: Page, phone: string, next?: string) {
   await page.getByRole('button', { name: 'Send OTP' }).click();
   await page.getByLabel('Enter the 6-digit OTP').fill(process.env.FAKE_OTP_CODE ?? '123456');
   await page.getByRole('button', { name: 'Verify and continue' }).click();
+  // Wait for the redirect, so the next step doesn't act on the login page as it leaves.
+  await page.waitForURL((u) => !u.pathname.startsWith('/login'));
+  await page.waitForLoadState('networkidle');
 }
 
 /** Log out from the storefront header; on phones the button lives in the slide-in menu. */

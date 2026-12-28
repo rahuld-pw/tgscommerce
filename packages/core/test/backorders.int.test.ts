@@ -109,7 +109,7 @@ describe('back-orders split by readiness (D-160)', () => {
     expect(demand.find((d) => d.skuId === BOOK)).toMatchObject({ units: 2, shipments: 1 });
 
     // One unit arrives: held, still waiting. Then two more: confirmed, one left on the shelf.
-    const manager = await actor('admin@gurukulam.test');
+    const manager = await actor('admin@penpencil.test');
     const [{ sku_code }] = (await db.execute(
       sql`select sku_code from skus where id = ${BOOK}`,
     )) as unknown as [{ sku_code: string }];

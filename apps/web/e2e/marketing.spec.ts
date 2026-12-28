@@ -9,7 +9,7 @@ test('admin adds a hero slide and a sponsored product; the home page shows them'
   page,
 }) => {
   const title = `Slide ${unique()}`;
-  await staffLogin(page, 'admin@gurukulam.test', '/admin/marketing');
+  await staffLogin(page, 'admin@penpencil.test', '/admin/marketing');
   await page.getByRole('link', { name: 'New slide' }).click();
   await page.getByLabel('Title', { exact: true }).fill(title);
   await page.getByLabel('Link (a page on this shop)').fill('/c/books');
@@ -72,10 +72,10 @@ test('admin adds a hero slide and a sponsored product; the home page shows them'
 
 test('a pop-up for customers shows once with its coupon code', async ({ page, browser }) => {
   const name = `Popup ${unique()}`;
-  await staffLogin(page, 'admin@gurukulam.test', '/admin/marketing/popups/new');
+  await staffLogin(page, 'admin@penpencil.test', '/admin/marketing/popups/new');
   await page.getByLabel('Internal name').fill(name);
   await page.getByLabel('Title', { exact: true }).fill('Family offer');
-  await page.getByLabel('Coupon code to show').fill('gurukulam10');
+  await page.getByLabel('Coupon code to show').fill('penpencil10');
   await page.getByLabel('When to show').selectOption('load');
   await page.getByLabel('How often').selectOption('once');
   await page.getByLabel('Who sees it').selectOption('customers');
@@ -102,7 +102,7 @@ test('a pop-up for customers shows once with its coupon code', async ({ page, br
     const popup = shopper.getByTestId('marketing-popup');
     await expect(popup).toBeVisible();
     await expect(popup.getByRole('heading', { name: 'Family offer' })).toBeVisible();
-    await expect(popup.getByTestId('popup-coupon')).toHaveText('GURUKULAM10');
+    await expect(popup.getByTestId('popup-coupon')).toHaveText('PENPENCIL10');
     await shopper.keyboard.press('Escape');
     await expect(popup).toHaveCount(0);
     // "Once per visitor": not again on the next visit.

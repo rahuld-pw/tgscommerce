@@ -42,7 +42,7 @@ async function prepare() {
 test('admins move spare stock to the store that sells it', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'changes shared stock');
   await prepare();
-  await staffLogin(page, 'admin@gurukulam.test', '/admin');
+  await staffLogin(page, 'admin@penpencil.test', '/admin');
   await page.goto('/admin/transfers/balance');
   await expect(page.getByRole('heading', { name: 'Stock balancing' })).toBeVisible();
   const move = page.getByTestId('balance-move').filter({ hasText: 'WATERCOLOURS' }).first();

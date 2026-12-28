@@ -23,7 +23,7 @@ const msg = (pushTokens: string[]): OutMessage => ({
   subject: 'Order shipped',
   body: 'GK-1 is on its way',
   vars: [],
-  data: { url: 'gurukulam://orders/GK-1', link: 'https://shop.test/orders/GK-1' },
+  data: { url: 'penpencil://orders/GK-1', link: 'https://shop.test/orders/GK-1' },
 });
 
 const keys = { publicKey: 'pub', privateKey: 'priv', subject: 'mailto:a@b.test' };

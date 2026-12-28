@@ -6,7 +6,7 @@ test.skip(({ isMobile }) => isMobile, 'changes the shop-wide banner: desktop onl
 /** Back-to-school season (D-191): banner on, countdown on the shop, progress per class. */
 test('admins run the back-to-school countdown and see school progress', async ({ page }) => {
   test.setTimeout(90_000);
-  await staffLogin(page, 'admin@gurukulam.test', '/admin');
+  await staffLogin(page, 'admin@penpencil.test', '/admin');
   await panelLink(page, 'Back to school');
   await expect(page).toHaveURL(/\/admin\/season/);
   const future = new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10);

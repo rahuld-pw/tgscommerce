@@ -17,6 +17,7 @@ export { uuidArray } from './sql';
 export * from './admin/tx';
 export * from './admin/catalog';
 export * from './admin/reset';
+export * from './admin/pincodes';
 export * from './admin/locations';
 export * from './admin/images';
 export * from './admin/csv';

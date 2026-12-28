@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# One-time hardening and setup of a fresh Ubuntu 22.04/24.04 VPS for Gurukulam Store (D-103).
+# One-time hardening and setup of a fresh Ubuntu 22.04/24.04 VPS for PenPencil Store (D-103).
 # Run as root:  sudo bash setup.sh <deploy-user> [swap-size, default 4G]
 # Idempotent: safe to run again. Afterwards log in as the deploy user (SSH key only).
 set -euo pipefail
 
 DEPLOY_USER="${1:?usage: setup.sh <deploy-user> [swap-size]}"
 SWAP_SIZE="${2:-4G}"
-APP_DIR=/srv/gurukulam
+APP_DIR=/srv/penpencil
 
 [[ $EUID -eq 0 ]] || { echo "run as root" >&2; exit 1; }
 # shellcheck source=/dev/null
@@ -41,7 +41,7 @@ fi
 }
 
 echo "==> SSH: keys only, no root login"
-cat >/etc/ssh/sshd_config.d/10-gurukulam.conf <<'EOF'
+cat >/etc/ssh/sshd_config.d/10-penpencil.conf <<'EOF'
 PermitRootLogin no
 PasswordAuthentication no
 KbdInteractiveAuthentication no
@@ -80,7 +80,7 @@ if ! swapon --show | grep -q /swapfile; then
   swapon /swapfile
   grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >>/etc/fstab
 fi
-cat >/etc/sysctl.d/90-gurukulam.conf <<'EOF'
+cat >/etc/sysctl.d/90-penpencil.conf <<'EOF'
 vm.swappiness = 10
 vm.overcommit_memory = 1
 EOF
@@ -112,9 +112,9 @@ echo "==> app directory ${APP_DIR}"
 install -d -m 750 -o "${DEPLOY_USER}" -g "${DEPLOY_USER}" "${APP_DIR}" "${APP_DIR}/backups"
 
 echo "==> backup timer (daily 02:00 IST = 20:30 UTC)"
-cat >/etc/systemd/system/gurukulam-backup.service <<EOF
+cat >/etc/systemd/system/penpencil-backup.service <<EOF
 [Unit]
-Description=Gurukulam Store database backup
+Description=PenPencil Store database backup
 After=docker.service
 Requires=docker.service
 
@@ -124,9 +124,9 @@ User=${DEPLOY_USER}
 WorkingDirectory=${APP_DIR}
 ExecStart=/usr/bin/env bash ${APP_DIR}/backup.sh
 EOF
-cat >/etc/systemd/system/gurukulam-backup.timer <<'EOF'
+cat >/etc/systemd/system/penpencil-backup.timer <<'EOF'
 [Unit]
-Description=Daily Gurukulam Store database backup
+Description=Daily PenPencil Store database backup
 
 [Timer]
 OnCalendar=*-*-* 20:30:00 UTC
@@ -137,7 +137,7 @@ RandomizedDelaySec=5m
 WantedBy=timers.target
 EOF
 systemctl daemon-reload
-systemctl enable gurukulam-backup.timer
+systemctl enable penpencil-backup.timer
 
 cat <<EOF
 
@@ -146,5 +146,5 @@ Done. Next, as ${DEPLOY_USER}:
      (the deploy workflow copies them on every release).
   2. cp env.example ${APP_DIR}/.env, fill it in, chmod 600 ${APP_DIR}/.env.
   3. Point DNS for the domain at this server, then run the "Deploy (VPS)" workflow.
-  4. Start the backup timer: sudo systemctl start gurukulam-backup.timer
+  4. Start the backup timer: sudo systemctl start penpencil-backup.timer
 EOF

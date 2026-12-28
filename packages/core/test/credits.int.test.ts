@@ -75,7 +75,7 @@ afterAll(() => handle.close());
 
 describe('gift cards and credit notes (D-158)', () => {
   it('pays part of an order, refunds onto the card first, then the rest online', async () => {
-    const admin = await actor('admin@gurukulam.test');
+    const admin = await actor('admin@penpencil.test');
     const card = await issueCredit(admin, PEPPER, { kind: 'gift_card', amountPaise: 5000 });
     expect(card.code).toMatch(/^[A-Z2-9]{16}$/);
     const { userId, addressId } = await customer();
@@ -129,7 +129,7 @@ describe('gift cards and credit notes (D-158)', () => {
   });
 
   it('covers a whole order with no online payment; abandoning gives the hold back', async () => {
-    const admin = await actor('admin@gurukulam.test');
+    const admin = await actor('admin@penpencil.test');
     const card = await issueCredit(admin, PEPPER, { kind: 'gift_card', amountPaise: 1_000_000 });
     const { userId, addressId } = await customer();
     await addToCart(db, { userId }, { skuId: sku('eraser'), quantity: 2 });
@@ -162,7 +162,7 @@ describe('gift cards and credit notes (D-158)', () => {
   });
 
   it('releases on expiry, holds again for a late payment', async () => {
-    const admin = await actor('admin@gurukulam.test');
+    const admin = await actor('admin@penpencil.test');
     const card = await issueCredit(admin, PEPPER, { kind: 'gift_card', amountPaise: 3000 });
     const { userId, addressId } = await customer();
     await addToCart(db, { userId }, { skuId: sku('eraser'), quantity: 20 });
@@ -201,7 +201,7 @@ describe('gift cards and credit notes (D-158)', () => {
   });
 
   it('school and customer scope, void, and a ledger that adds up', async () => {
-    const admin = await actor('admin@gurukulam.test');
+    const admin = await actor('admin@penpencil.test');
     const a = await customer();
     const b = await customer();
     const note = await issueCredit(admin, PEPPER, {
@@ -232,7 +232,7 @@ describe('gift cards and credit notes (D-158)', () => {
       /cancelled/,
     );
     expect(await balance(note.id)).toBe(0);
-    const staff = await actor('staff.blr-n@gurukulam.test').catch(() => null);
+    const staff = await actor('staff.blr-n@penpencil.test').catch(() => null);
     if (staff)
       await expect(
         issueCredit(staff, PEPPER, { kind: 'gift_card', amountPaise: 100 }),

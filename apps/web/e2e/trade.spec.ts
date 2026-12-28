@@ -32,7 +32,7 @@ test('a manager orders from a supplier, books the delivery and closes the order'
 }) => {
   test.setTimeout(120_000);
   const { north, pencils } = await ids();
-  await staffLogin(page, 'manager.gk-blr-n@gurukulam.test', '/store');
+  await staffLogin(page, 'manager.gk-blr-n@penpencil.test', '/store');
   await setReorder(page, north, pencils, 500);
   try {
     await page.goto(`/store/${north}/purchase-orders`);
@@ -69,7 +69,7 @@ test('staff ask to write off damaged stock and the manager approves it', async (
   test.setTimeout(90_000);
   const { north } = await ids();
   const note = `crushed ${unique()}`;
-  await staffLogin(page, 'staff.gk-blr-n@gurukulam.test', '/store');
+  await staffLogin(page, 'staff.gk-blr-n@penpencil.test', '/store');
   await page.goto(`/store/${north}/write-offs`);
   await page.getByLabel('Item code').fill('PENCILS-HB');
   await page.getByLabel('Units').fill('1');
@@ -79,7 +79,7 @@ test('staff ask to write off damaged stock and the manager approves it', async (
   await expect(page.getByTestId('form-status').first()).toContainText('Sent to the store manager');
   await logout(page);
 
-  await staffLogin(page, 'manager.gk-blr-n@gurukulam.test', '/store');
+  await staffLogin(page, 'manager.gk-blr-n@penpencil.test', '/store');
   await page.goto(`/store/${north}/write-offs`);
   const row = page.getByTestId('write-off-pending').filter({ hasText: note });
   await row.getByRole('button', { name: 'Approve' }).click();
@@ -87,7 +87,7 @@ test('staff ask to write off damaged stock and the manager approves it', async (
     page.getByTestId('write-off-row').filter({ hasText: 'PENCILS-HB' }).first(),
   ).toContainText('Approved');
   await logout(page);
-  await staffLogin(page, 'admin@gurukulam.test', '/admin');
+  await staffLogin(page, 'admin@penpencil.test', '/admin');
   await page.goto('/admin/write-offs');
   await expect(page.getByTestId('write-off-total')).toBeVisible();
 });
@@ -117,7 +117,7 @@ test('a school asks for a bulk quote, the admin prices it and the school orders 
   const quoteId = quoteUrl.split('/').pop()!;
   await logout(page);
 
-  await staffLogin(page, 'admin@gurukulam.test', '/admin');
+  await staffLogin(page, 'admin@penpencil.test', '/admin');
   await page.goto(`/admin/bulk/${quoteId}`);
   await page.getByLabel('Credit limit (₹)').fill('5000');
   await page.getByRole('button', { name: 'Save credit account' }).click();
@@ -165,7 +165,7 @@ test('a parent saves an item, shares the list, buys it at the counter and review
   await expect(page.getByTestId('shared-wishlist')).not.toContainText(phone);
 
   // A counter sale to this phone is a delivered order: now they may review it.
-  await staffLogin(page, 'staff.gk-blr-n@gurukulam.test', '/store');
+  await staffLogin(page, 'staff.gk-blr-n@penpencil.test', '/store');
   await page.goto(`/store/${north}/counter`);
   const scan = page.getByTestId('counter-scan');
   await scan.fill('BOTTLE');
@@ -192,7 +192,7 @@ test('a parent saves an item, shares the list, buys it at the counter and review
   await expect(reviews.getByRole('button', { name: 'Delete your review' })).toBeVisible();
   await logout(page);
 
-  await staffLogin(page, 'admin@gurukulam.test', '/admin');
+  await staffLogin(page, 'admin@penpencil.test', '/admin');
   await page.goto('/admin/reviews');
   const row = page.getByTestId('review-row').filter({ hasText: headline });
   await row.getByRole('button', { name: 'Publish' }).click();

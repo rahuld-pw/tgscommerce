@@ -684,11 +684,11 @@ describe('customer orders and documents', () => {
         ship.id,
       ),
     ).rejects.toThrow();
-    const manager = await actor('manager.gk-blr-n@gurukulam.test');
+    const manager = await actor('manager.gk-blr-n@penpencil.test');
     const slip = await packingSlipDocument(db, manager.actor, ship.id);
     expect(slip.items).toEqual([expect.objectContaining({ code: 'PENS-BLUE', quantity: 2 })]);
     expect((await renderPackingSlipPdf(slip)).length).toBeGreaterThan(500);
-    const southMgr = await actor('manager.gk-blr-s@gurukulam.test');
+    const southMgr = await actor('manager.gk-blr-s@penpencil.test');
     await expect(packingSlipDocument(db, southMgr.actor, ship.id)).rejects.toThrow();
   });
 });

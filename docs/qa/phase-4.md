@@ -1,13 +1,13 @@
 # Phase 4 — manual QA checklist (Pricing)
 
-Setup: `pnpm db:up && pnpm db:reset && pnpm db:seed && pnpm dev`, open http://localhost:3000. Admin pages: "Staff login" as `catalog@gurukulam.test` (central admin) with `SEED_STAFF_PASSWORD` from `.env`.
+Setup: `pnpm db:up && pnpm db:reset && pnpm db:seed && pnpm dev`, open http://localhost:3000. Admin pages: "Staff login" as `catalog@penpencil.test` (central admin) with `SEED_STAFF_PASSWORD` from `.env`.
 
 Seeded pricing (all times IST):
 
 - **Winter stationery sale**: 1–31 Dec 2026, 10% off stationery, max ₹100 per order, works with coupons.
 - **Early-bird session sale 2027**: textbooks and kits, 20% in January, 15% in February, 10% in March, nothing from 1 April. Not usable with coupons.
-- Coupons: `WELCOME50` (₹50 off, first order, min ₹500), `GURUKULAM10` (10%, max ₹200, families of the seeded schools, not usable on offer items), `FREESHIP` (free delivery, min ₹300).
-- Delivery fees: pickup free; Gurukulam delivery ₹40, free from ₹499; courier ₹60 up to 500 g, +₹30 per further 500 g, free from ₹999.
+- Coupons: `WELCOME50` (₹50 off, first order, min ₹500), `PENPENCIL10` (10%, max ₹200, families of the seeded schools, not usable on offer items), `FREESHIP` (free delivery, min ₹300).
+- Delivery fees: pickup free; PenPencil delivery ₹40, free from ₹499; courier ₹60 up to 500 g, +₹30 per further 500 g, free from ₹999.
 
 ## Shelf prices
 
@@ -42,7 +42,7 @@ Use the API with a SKU id from `/api/v1/products/watercolours` (e.g. with curl, 
 
 ## Delivery fees (`/admin/shipping-fees`)
 
-- [ ] The three seeded rules show. Change the Gurukulam delivery fee to ₹30 and save; change it back.
+- [ ] The three seeded rules show. Change the PenPencil delivery fee to ₹30 and save; change it back.
 - [ ] Add a rule with a step but no step fee: refused.
 
 ## Automated coverage

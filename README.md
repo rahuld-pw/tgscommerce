@@ -1,4 +1,4 @@
-# Gurukulam Store
+# PenPencil Store
 
 Education-focused e-commerce (books, stationery, uniforms, educational kits) for web, Android and iOS, with central warehouses plus school stores that act as local mini-warehouses (store pickup, own delivery, courier).
 
@@ -24,11 +24,11 @@ Demo logins (seeded, local only):
 | Who                           | How                                                                                      |
 | ----------------------------- | ---------------------------------------------------------------------------------------- |
 | Customer                      | Mobile `99000 00001`, OTP `123456` (`FAKE_OTP_CODE`)                                     |
-| Super admin                   | `admin@gurukulam.test`                                                                   |
-| Central admin                 | `catalog@gurukulam.test`                                                                 |
+| Super admin                   | `admin@penpencil.test`                                                                   |
+| Central admin                 | `catalog@penpencil.test`                                                                 |
 | Store manager / staff / agent | `manager.gk-blr-n@…`, `staff.gk-blr-n@…`, `agent.gk-blr-n@…` (also `gk-blr-s`, `gk-mys`) |
 
-Staff password: `SEED_STAFF_PASSWORD` (default `Gurukulam@2026`).
+Staff password: `SEED_STAFF_PASSWORD` (default `PenPencil@2026`).
 
 ## Layout
 

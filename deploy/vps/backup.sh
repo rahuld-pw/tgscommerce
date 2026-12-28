@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Nightly database backup to S3-compatible storage (Cloudflare R2, S3, …) with rotation (D-103).
-# Run from /srv/gurukulam by the systemd timer that setup.sh installs, or by hand: ./backup.sh
+# Run from /srv/penpencil by the systemd timer that setup.sh installs, or by hand: ./backup.sh
 #
 # Dumps the app's schemas (public, app, drizzle): the same on Supabase (option A/B) and on plain
 # Postgres (option C). pg_dump custom format, optionally encrypted with BACKUP_PASSPHRASE.
@@ -28,9 +28,9 @@ PING_URL="$(envval BACKUP_PING_URL)"
 
 KEEP_DAILY=14
 KEEP_WEEKLY=8
-NETWORK=gurukulam_default # reaches the option C postgres service; also has internet access
+NETWORK=penpencil_default # reaches the option C postgres service; also has internet access
 STAMP="$(date -u +%Y%m%d-%H%M)"
-NAME="gurukulam-${STAMP}.dump"
+NAME="penpencil-${STAMP}.dump"
 [[ -n "${PASSPHRASE}" ]] && NAME="${NAME}.enc"
 LOCAL="backups/${NAME}"
 mkdir -p backups
@@ -73,7 +73,7 @@ fi
 # Rotation: object names sort by time, so keep the newest N in each prefix.
 rotate() {
   local prefix="$1" keep="$2"
-  s3 s3 ls "s3://${BUCKET}/${prefix}/" | awk '{print $4}' | grep '^gurukulam-' | sort | head -n "-${keep}" \
+  s3 s3 ls "s3://${BUCKET}/${prefix}/" | awk '{print $4}' | grep '^penpencil-' | sort | head -n "-${keep}" \
     | while read -r old; do
         echo "deleting ${prefix}/${old}"
         s3 s3 rm "s3://${BUCKET}/${prefix}/${old}" --only-show-errors
@@ -83,7 +83,7 @@ rotate daily "${KEEP_DAILY}"
 rotate weekly "${KEEP_WEEKLY}"
 
 # Keep only the newest local copy (a fast path for restore.sh).
-find backups -maxdepth 1 -name 'gurukulam-*' ! -name "${NAME}" -delete
+find backups -maxdepth 1 -name 'penpencil-*' ! -name "${NAME}" -delete
 
 if [[ -n "${PING_URL}" ]]; then curl -fsS -m 10 --retry 3 "${PING_URL}" >/dev/null || true; fi
 echo "backup ${NAME} done"

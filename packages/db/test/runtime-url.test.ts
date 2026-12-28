@@ -13,7 +13,7 @@ describe('runtimeDatabaseUrl', () => {
     expect(runtimeDatabaseUrl(tx, undefined)).toBe(tx);
   });
   it('leaves other hosts alone', () => {
-    const local = 'postgres://gk:gk@localhost:6543/gurukulam';
+    const local = 'postgres://gk:gk@localhost:6543/penpencil';
     expect(runtimeDatabaseUrl(local, 'session')).toBe(local);
   });
 });

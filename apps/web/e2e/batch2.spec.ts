@@ -41,7 +41,7 @@ test('the location chip shows the city and pincode; pickup lists only what a sto
 test('admins add a location, with a generated code', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'adds a shop-wide location');
   const name = `E2E Depot ${unique()}`;
-  await staffLogin(page, 'admin@gurukulam.test', '/admin/locations');
+  await staffLogin(page, 'admin@penpencil.test', '/admin/locations');
   await page.getByLabel('Type').selectOption('central_warehouse');
   await page.getByLabel('Name', { exact: true }).fill(name);
   await page.getByLabel('Address').fill('1 Depot Road');
@@ -59,7 +59,7 @@ test('admins add a location, with a generated code', async ({ page }, info) => {
 });
 
 test('slugs fill in from the name', async ({ page }) => {
-  await staffLogin(page, 'admin@gurukulam.test', '/admin/categories');
+  await staffLogin(page, 'admin@penpencil.test', '/admin/categories');
   const form = page.locator('form').filter({ has: page.locator('#f-slug') });
   await form.getByLabel('Name', { exact: true }).fill('Art & Craft Kits');
   await expect(form.locator('#f-slug')).toHaveValue('art-and-craft-kits');
@@ -70,7 +70,7 @@ test('slugs fill in from the name', async ({ page }) => {
 
 test('admins remove an account', async ({ page }) => {
   const email = `e2e.remove.${unique()}@example.com`;
-  await staffLogin(page, 'admin@gurukulam.test', '/admin/users');
+  await staffLogin(page, 'admin@penpencil.test', '/admin/users');
   await page.getByLabel('Full name').fill('To Remove');
   await page.getByLabel('Work email').fill(email);
   await page.getByLabel('Password (12+ characters)').fill(PASSWORD);

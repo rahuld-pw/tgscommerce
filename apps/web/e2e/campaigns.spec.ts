@@ -5,7 +5,7 @@ import { panelLink, staffLogin } from './helpers';
 test.skip(({ isMobile }) => isMobile, 'admin flow: desktop only');
 
 test('admins create, test and send a campaign', async ({ page }) => {
-  await staffLogin(page, 'admin@gurukulam.test', '/admin');
+  await staffLogin(page, 'admin@penpencil.test', '/admin');
   await panelLink(page, 'Campaigns');
   await page.getByRole('link', { name: 'New campaign' }).click();
   const name = `E2E campaign ${Date.now()}`;

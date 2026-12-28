@@ -53,7 +53,7 @@ afterAll(() => handle.close());
 
 describe('uniform size exchanges (D-167)', () => {
   it('holds the new size, collects the difference at the desk and blocks a return', async () => {
-    const staff = await actor('staff.gk-blr-n@gurukulam.test');
+    const staff = await actor('staff.gk-blr-n@penpencil.test');
     const o = await deliveredShirt();
     const plan = await exchangeOptions(db, o.userId, o.orderNo, { pepper: PEPPER });
     const item = plan.items.find((i) => i.orderItemId === o.itemId)!;
@@ -133,11 +133,11 @@ describe('uniform size exchanges (D-167)', () => {
   });
 
   it('leaves a credit note for a cheaper size, and walk-ins are done at once', async () => {
-    const staff = await actor('staff.gk-blr-n@gurukulam.test');
+    const staff = await actor('staff.gk-blr-n@penpencil.test');
     const o = await deliveredShirt(2);
     const desk = await deskExchangeOptions(staff, NORTH, o.orderNo.toLowerCase());
     expect(desk!.stores.map((s) => s.id)).toEqual([NORTH]);
-    const admin = await actor('admin@gurukulam.test');
+    const admin = await actor('admin@penpencil.test');
     const month = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }).slice(0, 7);
     const gst0 = await gstReturn(admin, { month });
     const damaged0 = await level('shirt-24');
@@ -168,7 +168,7 @@ describe('uniform size exchanges (D-167)', () => {
     expect(credit).toMatchObject({ b: 4_000, user_id: o.userId, kind: 'credit_note' });
 
     // Staff at another store can't do it here.
-    const other = await actor('staff.gk-blr-s@gurukulam.test');
+    const other = await actor('staff.gk-blr-s@penpencil.test');
     await expect(deskExchangeOptions(other, NORTH, o.orderNo)).rejects.toMatchObject({
       code: 'forbidden',
     });

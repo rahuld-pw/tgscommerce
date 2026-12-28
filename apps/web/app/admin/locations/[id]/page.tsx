@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { adminLocation, can, DomainError } from '@gk/core';
 import { Badge, Card, CardTitle } from '@gk/ui';
@@ -184,6 +185,12 @@ export default async function LocationPage({
               <p className="text-sm text-ink-700">
                 {t.admin.radius}: creates one own-delivery row per pincode within the radius (needs
                 coordinates). Manual pincode rows win.
+              </p>
+              <p className="text-sm text-ink-700">
+                {t.admin.radiusPincodes}{' '}
+                <Link href="/admin/pincodes" className="font-medium text-brand-700 underline">
+                  {t.pincodes.title}
+                </Link>
               </p>
               <Grid>
                 <Field

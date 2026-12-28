@@ -10,14 +10,14 @@ import {
 } from '../src';
 import { actor, db, handle, loc } from './helpers';
 
-const SCHOOL_SLUG = 'gurukulam-bengaluru-north';
+const SCHOOL_SLUG = 'penpencil-bengaluru-north';
 let superAdmin: AdminContext;
 let central: AdminContext;
 const stamp = Date.now().toString(36);
 
 beforeAll(async () => {
-  superAdmin = await actor('admin@gurukulam.test');
-  central = await actor('catalog@gurukulam.test');
+  superAdmin = await actor('admin@penpencil.test');
+  central = await actor('catalog@penpencil.test');
 });
 afterAll(async () => {
   await handle.close();

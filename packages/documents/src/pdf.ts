@@ -148,7 +148,7 @@ const pct = (bp: number) => `${(bp / 100).toFixed(bp % 100 ? 2 : 0)}%`;
 export async function renderInvoicePdf(inv: InvoiceDoc): Promise<Uint8Array> {
   const { doc, w } = await open();
   doc.setTitle(`${inv.title} ${inv.invoiceNo}`);
-  doc.setCreator('Gurukulam Store');
+  doc.setCreator('PenPencil Store');
   const R = A4[0] - M;
 
   // Title band.

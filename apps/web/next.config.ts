@@ -57,6 +57,8 @@ const images: NextConfig['images'] = {
 const nextConfig: NextConfig = {
   // Same build runs on Vercel and in Docker on the VPS (deploy/vps).
   output: 'standalone',
+  // CSV uploads (catalogue, pincodes) post through server actions; Vercel caps bodies at 4.5 MB.
+  experimental: { serverActions: { bodySizeLimit: '4mb' } },
   outputFileTracingRoot: new URL('../../', import.meta.url).pathname,
   transpilePackages: [
     '@gk/ui',

@@ -59,7 +59,7 @@ export async function seed({
       lat: pc.lat,
       lng: pc.lng,
       gstin: loc.gstin,
-      legalName: 'Gurukulam Educational Supplies Pvt Ltd',
+      legalName: 'PenPencil Educational Supplies Pvt Ltd',
       pickupEnabled: loc.pickupEnabled,
       pickupHours: loc.pickupEnabled ? pickupHours : {},
       localDeliveryEnabled: loc.localDeliveryEnabled,
@@ -280,7 +280,7 @@ export async function seed({
         ? `Ready-packed practical kit for Class ${k.grade}, sealed and checked by the school.`
         : `Everything a Class ${k.grade} student needs for the year, curated with the school.`,
       categoryId: sid('cat:kits'),
-      brand: 'Gurukulam',
+      brand: 'PenPencil',
       board: 'CBSE',
       hsnCode: k.packed?.hsn ?? '4901',
       gstRateBp: gst,
@@ -356,10 +356,10 @@ export async function seed({
     update products p set brand_id = b.id from brands b
      where p.brand_id is null and lower(trim(p.brand)) = lower(b.name)`);
   await db.execute(sql`
-    update brands set manufacturer_name = 'Gurukulam Educational Supplies',
+    update brands set manufacturer_name = 'PenPencil Educational Supplies',
            manufacturer_address = 'Bengaluru, Karnataka, India', country_of_origin = 'India',
            description = 'Our own notebooks, kits and school essentials.'
-     where slug in ('gurukulam', 'gurukulam-press') and manufacturer_name is null`);
+     where slug in ('penpencil', 'penpencil-press') and manufacturer_name is null`);
 
   // ---------- Users and roles ----------
   const users: Record<string, string> = {};
@@ -396,12 +396,12 @@ export async function seed({
     return identity.userId;
   }
 
-  await ensureUser('super_admin', { email: 'admin@gurukulam.test', fullName: 'Super Admin' }, [
+  await ensureUser('super_admin', { email: 'admin@penpencil.test', fullName: 'Super Admin' }, [
     { role: 'super_admin' },
   ]);
   await ensureUser(
     'central_admin',
-    { email: 'catalog@gurukulam.test', fullName: 'Central Admin' },
+    { email: 'catalog@penpencil.test', fullName: 'Central Admin' },
     [{ role: 'central_admin' }],
   );
   // Warehouses pack courier parcels (Phase 7): a manager and staff, no delivery agent.
@@ -409,12 +409,12 @@ export async function seed({
     const slug = loc.code.toLowerCase();
     await ensureUser(
       `manager:${loc.code}`,
-      { email: `manager.${slug}@gurukulam.test`, fullName: `Warehouse manager ${loc.city}` },
+      { email: `manager.${slug}@penpencil.test`, fullName: `Warehouse manager ${loc.city}` },
       [{ role: 'store_manager', locationKey: loc.key }],
     );
     await ensureUser(
       `staff:${loc.code}`,
-      { email: `staff.${slug}@gurukulam.test`, fullName: `Warehouse staff ${loc.city}` },
+      { email: `staff.${slug}@penpencil.test`, fullName: `Warehouse staff ${loc.city}` },
       [{ role: 'store_staff', locationKey: loc.key }],
     );
   }
@@ -422,17 +422,17 @@ export async function seed({
     const slug = loc.code.toLowerCase();
     await ensureUser(
       `manager:${loc.code}`,
-      { email: `manager.${slug}@gurukulam.test`, fullName: `Manager ${loc.city}` },
+      { email: `manager.${slug}@penpencil.test`, fullName: `Manager ${loc.city}` },
       [{ role: 'store_manager', locationKey: loc.key }],
     );
     await ensureUser(
       `staff:${loc.code}`,
-      { email: `staff.${slug}@gurukulam.test`, fullName: `Staff ${loc.city}` },
+      { email: `staff.${slug}@penpencil.test`, fullName: `Staff ${loc.city}` },
       [{ role: 'store_staff', locationKey: loc.key }],
     );
     await ensureUser(
       `agent:${loc.code}`,
-      { email: `agent.${slug}@gurukulam.test`, fullName: `Agent ${loc.city}` },
+      { email: `agent.${slug}@penpencil.test`, fullName: `Agent ${loc.city}` },
       [{ role: 'delivery_agent', locationKey: loc.key }],
     );
   }
@@ -476,7 +476,7 @@ export async function seed({
 
   // ---------- Inventory (only on first run; the ledger is append-only) ----------
   const adminId = (await db.query.profiles.findFirst({
-    where: eq(schema.profiles.email, 'admin@gurukulam.test'),
+    where: eq(schema.profiles.email, 'admin@penpencil.test'),
   }))!.id;
   for (const loc of locations) {
     const locationId = sid(loc.key);
@@ -816,8 +816,8 @@ export async function seed({
     .insert(schema.coupons)
     .values({
       id: sid('coupon:school10'),
-      code: 'GURUKULAM10',
-      description: '10% off for Gurukulam families (max ₹200)',
+      code: 'PENPENCIL10',
+      description: '10% off for PenPencil families (max ₹200)',
       type: 'percent',
       value: 1000,
       maxDiscountPaise: 20000,

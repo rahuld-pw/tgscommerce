@@ -58,7 +58,7 @@ export function parseDeliveryScan(raw: string, shipmentNo: string): string | 'ot
 }
 
 /**
- * Map a deep link or notification URL to an in-app route. Accepts `gurukulam://orders/GK-…`,
+ * Map a deep link or notification URL to an in-app route. Accepts `penpencil://orders/GK-…`,
  * `https://<host>/orders/GK-…` and bare paths; anything else returns null (ignored).
  */
 export function routeForUrl(url: string | null | undefined): string | null {
@@ -66,8 +66,8 @@ export function routeForUrl(url: string | null | undefined): string | null {
   let path = url.trim();
   const scheme = /^[a-z][a-z0-9+.-]*:\/\/(?:[^/]*)(\/.*)?$/i.exec(path);
   if (scheme) {
-    // gurukulam://orders/X parses with host "orders"; keep it as the first segment.
-    const custom = /^gurukulam:\/\/(.*)$/i.exec(path);
+    // penpencil://orders/X parses with host "orders"; keep it as the first segment.
+    const custom = /^penpencil:\/\/(.*)$/i.exec(path);
     path = custom ? `/${custom[1]}` : (scheme[1] ?? '/');
   }
   path = path.split(/[?#]/)[0]!.replace(/\/+$/, '') || '/';

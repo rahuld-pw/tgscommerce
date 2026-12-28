@@ -15,8 +15,8 @@ let admin: AdminContext;
 let manager: AdminContext;
 let saved: unknown;
 beforeAll(async () => {
-  admin = await actor('catalog@gurukulam.test');
-  manager = await actor('manager.gk-blr-n@gurukulam.test');
+  admin = await actor('catalog@penpencil.test');
+  manager = await actor('manager.gk-blr-n@penpencil.test');
   const [row] = (await db.execute(
     sql`select value from settings where key = ${CLASS_LEVELS_KEY}`,
   )) as unknown as { value: unknown }[];

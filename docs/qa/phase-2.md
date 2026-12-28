@@ -1,7 +1,7 @@
 # Phase 2 — manual QA checklist (Catalog and locations)
 
 Setup: `pnpm db:up && pnpm db:reset && pnpm db:seed && pnpm dev`, open http://localhost:3000.
-Staff logins use `SEED_STAFF_PASSWORD` from `.env`: `admin@gurukulam.test` (super admin), `catalog@gurukulam.test` (central admin).
+Staff logins use `SEED_STAFF_PASSWORD` from `.env`: `admin@penpencil.test` (super admin), `catalog@penpencil.test` (central admin).
 
 ## Location
 
@@ -21,7 +21,7 @@ Staff logins use `SEED_STAFF_PASSWORD` from `.env`: `admin@gurukulam.test` (supe
 - [ ] Schools `/schools` → a school → class: shows that school's kits and products for that class.
 - [ ] With pincode `600001`, the Class 8 CBSE Kit disappears from `/c/kits` (not serviceable there).
 
-## Admin (log in as `catalog@gurukulam.test`)
+## Admin (log in as `catalog@penpencil.test`)
 
 - [ ] Categories: create a sub-category, then move it under another parent; the breadcrumb/path updates. Moving a category under its own child is refused.
 - [ ] Products: create a product, add a SKU with price above MRP (refused with a clear message, fields stay filled), fix it, save. Upload a JPEG/PNG image; a non-image or a file over 5 MB is refused. Reorder and delete images.

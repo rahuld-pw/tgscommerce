@@ -10,9 +10,10 @@ import {
   SHARE_CODE_RE,
   shareMessage,
 } from '../src';
+import { sid } from '@gk/seed';
 import { db, handle } from './helpers';
 
-const CLASS1 = '68824f1c-1d65-549f-8b3a-dfdd3159b3f2';
+const CLASS1 = sid('booklist:blr-north-1');
 const opts = { appUrl: 'https://shop.example/', shop: 'Test Shop' };
 const opens = async () =>
   Number(

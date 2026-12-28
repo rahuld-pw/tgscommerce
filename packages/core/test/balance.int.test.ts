@@ -34,7 +34,7 @@ afterAll(() => handle.close());
 
 describe('stock balancing (D-175)', () => {
   it('suggests moving spare stock to the store that sells it, and accepting makes a transfer', async () => {
-    const admin = await actor('admin@gurukulam.test');
+    const admin = await actor('admin@penpencil.test');
     const all = await balanceSuggestions(admin);
     const s = all.find((x) => x.fromLocationId === SOUTH && x.toLocationId === NORTH);
     expect(s).toBeTruthy();
@@ -45,10 +45,10 @@ describe('stock balancing (D-175)', () => {
     expect(line.from.coverDays).toBeNull();
 
     // A North manager sees it too; North staff do not.
-    const mgr = await actor('manager.gk-blr-n@gurukulam.test');
+    const mgr = await actor('manager.gk-blr-n@penpencil.test');
     const mine = await balanceSuggestions(mgr, { locationId: NORTH });
     expect(mine.some((x) => x.fromLocationId === SOUTH)).toBe(true);
-    const staff = await actor('staff.gk-blr-n@gurukulam.test');
+    const staff = await actor('staff.gk-blr-n@penpencil.test');
     await expect(balanceSuggestions(staff, { locationId: NORTH })).rejects.toThrow(/managers/);
 
     // Asking for more than suggested is refused.

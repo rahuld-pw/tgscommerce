@@ -1,4 +1,4 @@
-# Data retention policy — Gurukulam Store
+# Data retention policy — PenPencil Store
 
 How long each kind of personal or operational data is kept, and how it is removed (SPEC §13, DECISIONS D-102). The customer-facing summary is in the privacy policy (`/privacy`, text in `packages/i18n/src/messages/en-legal.ts`). Keep the two in step.
 

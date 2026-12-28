@@ -5,7 +5,7 @@ import { staffLogin, unique } from './helpers';
 test.skip(({ isMobile }) => isMobile, 'admin flow: desktop only');
 
 test('import guide, CSV template, then bulk delete as a super admin', async ({ page }) => {
-  await staffLogin(page, 'admin@gurukulam.test', '/admin');
+  await staffLogin(page, 'admin@penpencil.test', '/admin');
   await page.goto('/admin/import');
   const guide = page.getByTestId('csv-guide-products');
   await expect(guide).toContainText('product_slug');
@@ -48,14 +48,14 @@ test('import guide, CSV template, then bulk delete as a super admin', async ({ p
 });
 
 test('catalogue admins do not get bulk delete', async ({ page }) => {
-  await staffLogin(page, 'catalog@gurukulam.test', '/admin');
+  await staffLogin(page, 'catalog@penpencil.test', '/admin');
   await page.goto('/admin/products');
   await expect(page.getByTestId('product-table')).toBeVisible();
   await expect(page.getByTestId('bulk-bar')).toHaveCount(0);
 });
 
 test('product list pages: page numbers and rows per page', async ({ page }) => {
-  await staffLogin(page, 'catalog@gurukulam.test', '/admin');
+  await staffLogin(page, 'catalog@penpencil.test', '/admin');
   await page.goto('/admin/products');
   const pager = page.getByTestId('pager');
   await expect(pager).toContainText('Rows per page');
@@ -71,7 +71,7 @@ test('product list pages: page numbers and rows per page', async ({ page }) => {
 });
 
 test('start fresh: super admins only, and the typed phrase is required', async ({ page }) => {
-  await staffLogin(page, 'admin@gurukulam.test', '/admin');
+  await staffLogin(page, 'admin@penpencil.test', '/admin');
   await page.goto('/admin/reset');
   await expect(page.getByTestId('reset-groups')).toContainText('Stores and schools');
   await page.getByLabel(/Orders and customer activity/).check();
@@ -83,7 +83,7 @@ test('start fresh: super admins only, and the typed phrase is required', async (
   await expect(page.getByTestId('product-table')).toBeVisible();
 
   await page.context().clearCookies();
-  await staffLogin(page, 'catalog@gurukulam.test', '/admin');
+  await staffLogin(page, 'catalog@penpencil.test', '/admin');
   const res = await page.goto('/admin/reset');
   expect(res?.status()).toBe(404);
 });

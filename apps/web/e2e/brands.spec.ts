@@ -9,7 +9,16 @@ const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
   'base64',
 );
-const RULER = 'a6aeb4a9-0c67-5e15-8ede-92ac6e36a916';
+let RULER = '';
+
+test.beforeAll(async () => {
+  const h = createDb(process.env.DATABASE_URL!, { max: 1 });
+  const [r] = (await h.db.execute(
+    sql`select id::text from products where slug = 'ruler-30'`,
+  )) as unknown as { id: string }[];
+  RULER = r!.id;
+  await h.close();
+});
 
 test.afterAll(async () => {
   const h = createDb(process.env.DATABASE_URL!, { max: 1 });
@@ -20,7 +29,7 @@ test.afterAll(async () => {
 
 test('admins add a brand with logo and maker details, and products show it', async ({ page }) => {
   const name = `Natraj E2E ${Date.now().toString(36)}`;
-  await staffLogin(page, 'catalog@gurukulam.test', '/admin/brands');
+  await staffLogin(page, 'catalog@penpencil.test', '/admin/brands');
   await page.getByLabel('Name', { exact: true }).fill(name);
   await page
     .locator('#f-logo')

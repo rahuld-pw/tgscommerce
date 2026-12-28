@@ -44,7 +44,7 @@ test.describe('prizes', () => {
   }) => {
     test.setTimeout(90_000);
     const admin = await browser.newPage();
-    await staffLogin(admin, 'admin@gurukulam.test', '/admin/deals');
+    await staffLogin(admin, 'admin@penpencil.test', '/admin/deals');
     const toggle = async (on: boolean) => {
       await admin.goto('/admin/deals');
       const box = admin.getByLabel('Spin-the-wheel pop-up for signed-in shoppers');

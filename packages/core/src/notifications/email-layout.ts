@@ -20,7 +20,7 @@ function shopInfo(db: Database, base: string): Promise<ShopInfo> {
   if (shopCache && shopCache.base === base && Date.now() - shopCache.at < 60_000)
     return shopCache.value;
   const value = Promise.all([getSiteBrand(db), getSiteContent(db)]).then(([b, c]) => ({
-    shopName: b.shopName || 'Gurukulam Store',
+    shopName: b.shopName || 'PenPencil Store',
     logoUrl: b.logo ? `${base}/brand/logo?v=${b.logo.version}` : undefined,
     contact: {
       email: c.contact.email,

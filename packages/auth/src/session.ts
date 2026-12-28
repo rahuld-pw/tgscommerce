@@ -20,7 +20,7 @@ export async function signSessionToken(
     .setSubject(claims.sub)
     .setIssuedAt()
     .setExpirationTime(Math.floor(expiresAt.getTime() / 1000))
-    .setIssuer('gurukulam')
+    .setIssuer('penpencil')
     .sign(key(secret));
 }
 
@@ -31,7 +31,7 @@ export async function verifySessionToken(
 ): Promise<SessionClaims | null> {
   try {
     const { payload } = await jwtVerify(token, key(secret), {
-      issuer: 'gurukulam',
+      issuer: 'penpencil',
       algorithms: ['HS256'],
     });
     if (typeof payload.sub !== 'string' || typeof payload.sid !== 'string') return null;

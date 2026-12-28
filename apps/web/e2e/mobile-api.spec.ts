@@ -11,7 +11,7 @@ async function bearer(request: APIRequestContext, email: string) {
 }
 
 test('store mode: locations, queue, stock lookup and a cycle count', async ({ request }) => {
-  const headers = await bearer(request, 'staff.gk-blr-n@gurukulam.test');
+  const headers = await bearer(request, 'staff.gk-blr-n@penpencil.test');
   const locs = await (await request.get('/api/v1/staff/locations', { headers })).json();
   const loc = locs.locations.find((l: { code: string }) => l.code === 'GK-BLR-N');
   expect(loc).toBeTruthy();
@@ -51,7 +51,7 @@ test('store mode: locations, queue, stock lookup and a cycle count', async ({ re
 });
 
 test('pickup verify: unknown numbers; staff of another store are refused', async ({ request }) => {
-  const headers = await bearer(request, 'staff.gk-blr-n@gurukulam.test');
+  const headers = await bearer(request, 'staff.gk-blr-n@penpencil.test');
   const { locations } = await (await request.get('/api/v1/staff/locations', { headers })).json();
   const loc = locations[0];
   // An unknown number is a 404 (no attempt to count); a wrong code for a real one is a 200 miss
@@ -63,7 +63,7 @@ test('pickup verify: unknown numbers; staff of another store are refused', async
   expect(unknown.status()).toBe(404);
   expect((await unknown.json()).error.code).toBe('not_ready');
 
-  const agent = await bearer(request, 'agent.gk-blr-n@gurukulam.test');
+  const agent = await bearer(request, 'agent.gk-blr-n@penpencil.test');
   const drops = await request.get('/api/v1/agent/drops', { headers: agent });
   expect(drops.status()).toBe(200);
   expect(Array.isArray((await drops.json()).drops)).toBe(true);

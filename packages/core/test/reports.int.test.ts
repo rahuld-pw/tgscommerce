@@ -83,8 +83,8 @@ async function placeOrder(quantity: number) {
 
 beforeAll(async () => {
   deps = { db, payments: createFakeProvider({ secret: PAY_SECRET }), pepper: PEPPER };
-  admin = await actor('admin@gurukulam.test');
-  staff = await actor('staff.cwh-blr@gurukulam.test');
+  admin = await actor('admin@penpencil.test');
+  staff = await actor('staff.cwh-blr@penpencil.test');
   await setStock('crayons-24', { 'cwh-blr': 60 });
 });
 afterAll(() => handle.close());

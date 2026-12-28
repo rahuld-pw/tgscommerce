@@ -48,10 +48,10 @@ const SCHOOL_TINTS = [
   'from-sky-500 to-sky-700',
 ];
 
-/** "Gurukulam School, Bengaluru North" → "BN": skip the words every school shares. */
+/** "PenPencil School, Bengaluru North" → "BN": skip the words every school shares. */
 function initials(name: string): string {
   const words = name
-    .replace(/gurukulam|school|,/gi, ' ')
+    .replace(/penpencil|school|,/gi, ' ')
     .split(/\s+/)
     .filter(Boolean);
   if (words.length === 0) return name.slice(0, 2).toUpperCase();
