@@ -381,6 +381,7 @@ export async function saveLocation(
       pickupHours: parseHours(fd),
       localDeliveryEnabled: bool(fd, 'localDeliveryEnabled'),
       packSlaHours: int(fd, 'packSlaHours'),
+      courierPickupRef: nullable(fd, 'courierPickupRef'),
     });
   });
 }

@@ -281,6 +281,8 @@ export const locationUpdateSchema = z.object({
   pickupHours: pickupHoursSchema.optional(),
   localDeliveryEnabled: z.boolean().optional(),
   localDeliveryRadiusKm: z.number().min(0).max(100).nullish(),
+  /** The pickup address nickname in the courier account (Shiprocket "pickup location"). */
+  courierPickupRef: optionalText(100),
   packSlaHours: z.number().int().min(1).max(240).optional(),
 });
 export type LocationUpdate = z.input<typeof locationUpdateSchema>;

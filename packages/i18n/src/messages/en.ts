@@ -311,6 +311,9 @@ export const en = {
     staffLink: 'Staff login',
   },
   admin: {
+    courierPickupRef: 'Courier pickup address name',
+    courierPickupRefHint:
+      'The name of this address under Pickup addresses in your Shiprocket account, e.g. Noida Warehouse. Blank uses Primary.',
     radiusClear: 'Remove all radius pincodes',
     radiusClearHint:
       'To stop delivering by radius, remove all radius pincodes below. Your own pincode rows stay.',

@@ -73,6 +73,12 @@ export default async function LocationPage({
               />
               <Field name="lat" label="Latitude" defaultValue={l.lat} inputMode="decimal" />
               <Field name="lng" label="Longitude" defaultValue={l.lng} inputMode="decimal" />
+              <Field
+                name="courierPickupRef"
+                label={t.admin.courierPickupRef}
+                hint={t.admin.courierPickupRefHint}
+                defaultValue={l.courierPickupRef}
+              />
             </Grid>
             <div className="flex flex-wrap gap-6">
               <Check name="active" label={t.admin.active} defaultChecked={l.active} />

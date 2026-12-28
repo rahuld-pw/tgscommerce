@@ -10,6 +10,20 @@ test('radius rows can be removed', async ({ page, isMobile }) => {
   )) as unknown as { id: string }[];
   await h.close();
   await staffLogin(page, 'admin@penpencil.test', `/admin/locations/${l!.id}`);
+  // The Shiprocket pickup address name is saved with the location.
+  const ref = page.getByLabel('Courier pickup address name');
+  await ref.fill('Bengaluru North Store');
+  await ref.locator('xpath=ancestor::form').getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText(/saved/i).first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Courier pickup address name')).toHaveValue('Bengaluru North Store');
+  await page.getByLabel('Courier pickup address name').fill('');
+  await page
+    .getByLabel('Courier pickup address name')
+    .locator('xpath=ancestor::form')
+    .getByRole('button', { name: 'Save' })
+    .click();
+
   await page.getByLabel('Radius (km)').fill('15');
   await page.getByRole('button', { name: 'Generate' }).click();
   await expect(page.getByText(/pincodes within the radius/)).toBeVisible();
