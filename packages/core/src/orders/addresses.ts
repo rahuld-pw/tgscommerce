@@ -73,3 +73,62 @@ export async function saveAddress(
     return row!;
   });
 }
+
+/** Make one of the customer's addresses the default (used first at checkout). */
+export async function setDefaultAddress(db: Database, userId: string, addressId: string) {
+  await withUserContext(db, { userId }, async (tx) => {
+    const [row] = await tx
+      .select({ id: schema.addresses.id })
+      .from(schema.addresses)
+      .where(sql`${schema.addresses.id} = ${addressId} and ${schema.addresses.userId} = ${userId}`);
+    if (!row) throw notFound('address');
+    await tx
+      .update(schema.addresses)
+      .set({ isDefault: false })
+      .where(sql`${schema.addresses.userId} = ${userId} and ${schema.addresses.isDefault}`);
+    await tx
+      .update(schema.addresses)
+      .set({ isDefault: true, updatedAt: sql`now()` })
+      .where(sql`${schema.addresses.id} = ${addressId}`);
+    await tx
+      .update(schema.profiles)
+      .set({ defaultAddressId: addressId })
+      .where(sql`${schema.profiles.id} = ${userId}`);
+  });
+}
+
+/**
+ * Remove a saved address. Orders keep their own copy of the address, so past orders are not
+ * affected. If it was the default, the newest remaining address becomes the default.
+ */
+export async function deleteAddress(db: Database, userId: string, addressId: string) {
+  await withUserContext(db, { userId }, async (tx) => {
+    const [gone] = await tx
+      .delete(schema.addresses)
+      .where(sql`${schema.addresses.id} = ${addressId} and ${schema.addresses.userId} = ${userId}`)
+      .returning({ isDefault: schema.addresses.isDefault });
+    if (!gone) throw notFound('address');
+    let next: string | null = null;
+    if (gone.isDefault) {
+      const [n] = await tx
+        .select({ id: schema.addresses.id })
+        .from(schema.addresses)
+        .where(sql`${schema.addresses.userId} = ${userId}`)
+        .orderBy(sql`${schema.addresses.createdAt} desc`)
+        .limit(1);
+      if (n) {
+        next = n.id;
+        await tx
+          .update(schema.addresses)
+          .set({ isDefault: true })
+          .where(sql`${schema.addresses.id} = ${n.id}`);
+      }
+    }
+    await tx
+      .update(schema.profiles)
+      .set({ defaultAddressId: next })
+      .where(
+        sql`${schema.profiles.id} = ${userId} and (${schema.profiles.defaultAddressId} = ${addressId} or ${schema.profiles.defaultAddressId} is null)`,
+      );
+  });
+}

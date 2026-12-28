@@ -13,6 +13,7 @@ import {
 import { WalletIcon } from '@/components/icons';
 import { formatInr } from '@/lib/catalog-format';
 import { format, t } from '@/lib/i18n';
+import { INDIAN_STATES as STATES } from '@/lib/states';
 
 export function PlaceOrderForm({
   idempotencyKey,
@@ -153,41 +154,6 @@ function CreditField() {
     </div>
   );
 }
-
-const STATES = [
-  'Andhra Pradesh',
-  'Arunachal Pradesh',
-  'Assam',
-  'Bihar',
-  'Chhattisgarh',
-  'Delhi',
-  'Goa',
-  'Gujarat',
-  'Haryana',
-  'Himachal Pradesh',
-  'Jammu and Kashmir',
-  'Jharkhand',
-  'Karnataka',
-  'Kerala',
-  'Ladakh',
-  'Madhya Pradesh',
-  'Maharashtra',
-  'Manipur',
-  'Meghalaya',
-  'Mizoram',
-  'Nagaland',
-  'Odisha',
-  'Puducherry',
-  'Punjab',
-  'Rajasthan',
-  'Sikkim',
-  'Tamil Nadu',
-  'Telangana',
-  'Tripura',
-  'Uttar Pradesh',
-  'Uttarakhand',
-  'West Bengal',
-];
 
 export function AddressForm({
   defaults,

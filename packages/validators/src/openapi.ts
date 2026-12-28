@@ -419,6 +419,23 @@ const paths: Record<string, Record<string, Op>> = {
       status: 201,
     },
   },
+  '/addresses/{id}': {
+    put: {
+      summary: 'Change a saved address (isDefault: true makes it the default)',
+      tags: ['account'],
+      auth: true,
+      path: ['id'],
+      body: v.addressInputSchema,
+      response: v.addressSchema,
+    },
+    delete: {
+      summary: 'Remove a saved address (past orders keep their copy)',
+      tags: ['account'],
+      auth: true,
+      path: ['id'],
+      status: 204,
+    },
+  },
   '/checkout/payment-options': {
     get: {
       summary: 'Payment modes the shop offers: cash on delivery and pay at the store (D-134)',

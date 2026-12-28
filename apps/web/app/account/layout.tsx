@@ -26,6 +26,7 @@ export default async function AccountLayout({ children }: { children: ReactNode 
   const links: AccountLink[] = [
     { href: '/account', label: t.nav.account, icon: 'home' },
     { href: '/account/orders', label: t.nav.orders, icon: 'orders' },
+    { href: '/account/addresses', label: t.addresses.title, icon: 'addresses' },
     { href: '/account/rewards', label: G.rewards.title, icon: 'rewards' },
     { href: '/account/children', label: G.children.title, icon: 'children' },
     { href: '/account/preorders', label: G.preorders.title, icon: 'preorders' },

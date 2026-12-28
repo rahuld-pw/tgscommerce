@@ -508,3 +508,8 @@ Format: each entry says what was decided, why, and whether it is **Confirmed** (
 - Every service-area row on a location page can be removed, radius rows too (`deleteServiceArea`); "Remove all radius pincodes" (`clearRadius` in `admin/locations.ts`, audited `service_area.radius_clear`) drops all radius rows and forgets the radius. Manual rows stay. Regenerating brings radius rows back.
 - Couriers are not added one by one: they come from the courier accounts connected under Admin → Integrations (Shiprocket, Delhivery), which list their own couriers and rates when booking. With none connected the built-in test couriers show, so the courier card says so (`test-couriers`) and Admin → Couriers shows which accounts are connected, with a link to Integrations.
 - Each location's `courier_pickup_ref` (the pickup address nickname in the Shiprocket account; blank = `Primary`) is now editable on the admin location form ("Courier pickup address name"), so parcels are collected from the right warehouse.
+
+## D-201: address book in My account (2026-12-28)
+
+- Web `/account/addresses` (account menu "My addresses"): add, change (label, name, phone, lines, city, state, pincode), make default, remove. Actions in `app/actions/addresses.ts`; core `setDefaultAddress` and `deleteAddress` in `orders/addresses.ts` (RLS: own rows only). Orders keep an address snapshot, so removing an address never changes past orders. Removing the default promotes the newest remaining address and keeps `profiles.default_address_id` in step.
+- REST `PUT` / `DELETE /api/v1/addresses/{id}`; the app's Saved addresses screen can now make default, edit and remove. The state list moved to `apps/web/lib/states.ts` so server pages can use it.

@@ -8,21 +8,24 @@ import { Button, ErrorBox, Field } from './ui';
 export function AddressForm({
   onSaved,
   defaultPincode,
+  address,
 }: {
   onSaved: (a: Schemas['Address']) => void;
   defaultPincode?: string | null;
+  /** Change this saved address instead of adding a new one. */
+  address?: Schemas['Address'];
 }) {
   const [f, setF] = useState({
-    name: '',
-    phone: '',
-    line1: '',
-    line2: '',
-    landmark: '',
-    city: '',
-    state: '',
-    pincode: defaultPincode ?? '',
+    name: address?.name ?? '',
+    phone: address?.phone.replace(/^\+91/, '') ?? '',
+    line1: address?.line1 ?? '',
+    line2: address?.line2 ?? '',
+    landmark: address?.landmark ?? '',
+    city: address?.city ?? '',
+    state: address?.state ?? '',
+    pincode: address?.pincode ?? defaultPincode ?? '',
   });
-  const [isDefault, setIsDefault] = useState(true);
+  const [isDefault, setIsDefault] = useState(address ? address.isDefault : true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
@@ -33,21 +36,21 @@ export function AddressForm({
     try {
       const phone = tenDigitPhone(f.phone);
       if (!phone) throw new Error(t.auth.invalidPhone);
-      const a = await call(
-        api.POST('/addresses', {
-          body: {
-            name: f.name,
-            phone,
-            line1: f.line1,
-            line2: f.line2 || null,
-            landmark: f.landmark || null,
-            city: f.city,
-            state: f.state,
-            pincode: f.pincode,
-            isDefault,
-          },
-        }),
-      );
+      const body = {
+        label: address?.label ?? null,
+        name: f.name,
+        phone,
+        line1: f.line1,
+        line2: f.line2 || null,
+        landmark: f.landmark || null,
+        city: f.city,
+        state: f.state,
+        pincode: f.pincode,
+        isDefault: isDefault || undefined,
+      };
+      const a = address
+        ? await call(api.PUT('/addresses/{id}', { params: { path: { id: address.id } }, body }))
+        : await call(api.POST('/addresses', { body }));
       onSaved(a);
     } catch (e) {
       setError(errorText(e));
@@ -83,7 +86,7 @@ export function AddressForm({
         keyboardType="number-pad"
       />
       <View className="flex-row items-center justify-between">
-        <Text className="text-sm text-ink-700">Default address</Text>
+        <Text className="text-sm text-ink-700">{t.addresses.useAsDefault}</Text>
         <Switch value={isDefault} onValueChange={setIsDefault} />
       </View>
       <Button title={t.checkout.saveAddress} busy={busy} onPress={() => save()} />

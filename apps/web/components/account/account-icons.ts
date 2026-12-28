@@ -4,6 +4,7 @@ import {
   GiftIcon,
   HeartIcon,
   HomeIcon,
+  PinIcon,
   ReceiptIcon,
   SchoolIcon,
 } from '@/components/icons';
@@ -17,6 +18,7 @@ export const ACCOUNT_ICONS = {
   preorders: BookIcon,
   wishlist: HeartIcon,
   bulk: ReceiptIcon,
+  addresses: PinIcon,
 } as const;
 
 export type AccountLink = { href: string; label: string; icon: keyof typeof ACCOUNT_ICONS };
