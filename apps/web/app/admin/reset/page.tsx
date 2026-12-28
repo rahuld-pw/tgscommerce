@@ -51,11 +51,7 @@ export default async function ResetPage() {
             ))}
           </fieldset>
           <p className="text-sm text-ink-700">{R.keeps}</p>
-          <Field
-            name="confirm"
-            label={format(R.confirmLabel, { phrase: RESET_PHRASE })}
-            required
-          />
+          <Field name="confirm" label={format(R.confirmLabel, { phrase: RESET_PHRASE })} required />
         </AdminForm>
       </Card>
     </div>
