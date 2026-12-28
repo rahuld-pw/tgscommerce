@@ -6,6 +6,7 @@ import {
   addServiceArea,
   generateRadius,
   removeServiceArea,
+  clearRadiusAction,
   saveLocation,
 } from '@/app/admin/actions';
 import { AdminForm } from '@/components/admin/admin-form';
@@ -132,7 +133,7 @@ export default async function LocationPage({
                   {!a.active && <Badge className="ml-1">inactive</Badge>}
                 </td>
                 <td>
-                  {editable && a.source === 'manual' && (
+                  {editable && (
                     <AdminForm
                       action={removeServiceArea.bind(null, a.id)}
                       submitLabel={t.admin.remove}
@@ -192,6 +193,9 @@ export default async function LocationPage({
                   {t.pincodes.title}
                 </Link>
               </p>
+              {areas.some((a) => a.source === 'radius') && (
+                <p className="text-sm text-ink-700">{t.admin.radiusClearHint}</p>
+              )}
               <Grid>
                 <Field
                   name="radiusKm"
@@ -205,6 +209,15 @@ export default async function LocationPage({
                 </div>
               </Grid>
             </AdminForm>
+            {areas.some((a) => a.source === 'radius') && (
+              <AdminForm
+                action={clearRadiusAction.bind(null, l.id)}
+                submitLabel={t.admin.radiusClear}
+                variant="secondary"
+              >
+                {null}
+              </AdminForm>
+            )}
           </div>
         )}
       </Card>

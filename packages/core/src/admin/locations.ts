@@ -220,6 +220,38 @@ export async function deleteServiceArea(ctx: AdminContext, id: string) {
   invalidateLocations();
 }
 
+/** Drop every radius-made own-delivery row of a location and forget its radius. Manual rows stay. */
+export async function clearRadius(ctx: AdminContext, locationId: string) {
+  const removed = await adminTx(ctx, 'locations.write', async (tx, audit) => {
+    const [loc] = await tx
+      .select()
+      .from(schema.locations)
+      .where(sql`${schema.locations.id} = ${locationId}`)
+      .for('update');
+    if (!loc) throw notFound('location');
+    const rows = await tx
+      .delete(schema.locationServiceAreas)
+      .where(
+        sql`${schema.locationServiceAreas.locationId} = ${loc.id} and ${schema.locationServiceAreas.source} = 'radius'`,
+      )
+      .returning({ pincode: schema.locationServiceAreas.pincode });
+    await tx
+      .update(schema.locations)
+      .set({ localDeliveryRadiusKm: null, updatedAt: new Date() })
+      .where(sql`${schema.locations.id} = ${loc.id}`);
+    const pincodes = rows.map((r) => r.pincode).sort();
+    await audit({
+      action: 'service_area.radius_clear',
+      entityType: 'location',
+      entityId: loc.id,
+      before: { radiusKm: loc.localDeliveryRadiusKm, pincodes },
+    });
+    return pincodes.length;
+  });
+  invalidateLocations();
+  return removed;
+}
+
 /**
  * Own-delivery radius → pincode rows (SPEC §4: "radius OR pincode list"). Replaces this
  * location's `radius` rows with one own_delivery row per known pincode whose centroid lies within

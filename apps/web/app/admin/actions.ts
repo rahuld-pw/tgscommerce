@@ -16,6 +16,7 @@ import {
   deleteServiceArea,
   invalid,
   materialiseRadius,
+  clearRadius,
   removeProductImage,
   removeProductRelation,
   setSkuActive,
@@ -415,6 +416,13 @@ export async function removeServiceArea(id: string, _: FormState): Promise<FormS
   return runAdmin(async (ctx) => {
     await deleteServiceArea(ctx, id);
     return 'Removed';
+  });
+}
+
+export async function clearRadiusAction(locationId: string, _: FormState): Promise<FormState> {
+  return runAdmin(async (ctx) => {
+    const n = await clearRadius(ctx, locationId);
+    return format(t.admin.radiusCleared, { n });
   });
 }
 

@@ -13,6 +13,7 @@ import { Field, Select } from '@/components/admin/fields';
 import { formatInr, shortDate } from '@/lib/catalog-format';
 import { format, t } from '@/lib/i18n';
 import { dateTime } from '@/lib/inventory-format';
+import Link from 'next/link';
 import { PdfLink } from '@/components/pdf-link';
 
 const c = t.fulfilment.courier;
@@ -61,6 +62,19 @@ export function CourierCard({
 
       {v.status === 'ready_to_ship' && staff && options && (
         <div className="space-y-4">
+          {options.providers.some((p) => p.name === 'fake') && (
+            <p
+              className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900"
+              data-testid="test-couriers"
+            >
+              {c.testCouriers}{' '}
+              {admin && (
+                <Link href="/admin/integrations" className="font-medium underline">
+                  {c.connectCouriers}
+                </Link>
+              )}
+            </p>
+          )}
           {options.providers
             .filter((p) => p.books)
             .map((p) => (

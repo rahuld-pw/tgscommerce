@@ -311,6 +311,10 @@ export const en = {
     staffLink: 'Staff login',
   },
   admin: {
+    radiusClear: 'Remove all radius pincodes',
+    radiusClearHint:
+      'To stop delivering by radius, remove all radius pincodes below. Your own pincode rows stay.',
+    radiusCleared: 'Removed {n} radius pincodes',
     radiusPincodes:
       'A radius only covers pincodes the shop knows, with a map position. Missing yours? Add them on',
     deliveryFeesMissing:
@@ -1116,6 +1120,14 @@ export const en = {
     deliveryCodeHint:
       'The customer has a delivery code ending in {hint} on their order page. Send it again if they lost the message.',
     courier: {
+      testCouriers:
+        'These are test couriers: no real courier account is connected yet, so nothing is really booked.',
+      connectCouriers: 'Connect Shiprocket or Delhivery under Admin → Integrations',
+      accountsTitle: 'Courier accounts',
+      accountsConnected: 'Booking with: {list}.',
+      accountsNone:
+        'No courier account is connected, so staff see test couriers. Add your Shiprocket or Delhivery login under Integrations; their couriers and rates then appear when booking a parcel.',
+      accountsManage: 'Manage courier accounts',
       title: 'Courier',
       book: 'Book courier',
       bookWith: 'Book with {provider}',

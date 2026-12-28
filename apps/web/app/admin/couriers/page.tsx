@@ -6,6 +6,7 @@ import { shipmentTone } from '@/lib/fulfilment-format';
 import { format, t } from '@/lib/i18n';
 import { dateTime } from '@/lib/inventory-format';
 import { pageAdmin } from '@/server/admin-page';
+import { shipping } from '@/server/services';
 
 const FILTERS: CourierQueueFilter[] = ['ndr', 'rto', 'transit', 'stuck'];
 const c = t.fulfilment.courier;
@@ -18,8 +19,26 @@ export default async function AdminCouriersPage({ searchParams }: PageProps<'/ad
     : 'ndr';
   const { ctx } = await pageAdmin();
   const rows = await courierQueue(ctx.db, ctx.actor, filter);
+  const real = (await shipping()).list
+    .map((p) => p.name)
+    .filter((n) => n !== 'fake' && n !== 'manual');
   return (
     <div className="space-y-4">
+      <section
+        className="rounded-2xl border border-ink-200 bg-white p-4 text-sm"
+        data-testid="courier-accounts"
+      >
+        <h2 className="font-semibold">{c.accountsTitle}</h2>
+        <p className="mt-1 text-ink-700">
+          {real.length ? format(c.accountsConnected, { list: real.join(', ') }) : c.accountsNone}
+        </p>
+        <Link
+          href="/admin/integrations"
+          className="mt-2 inline-block font-medium text-brand-700 underline"
+        >
+          {c.accountsManage}
+        </Link>
+      </section>
       <h1 className="text-2xl font-semibold">{c.queue}</h1>
       <nav className="flex flex-wrap gap-1" aria-label={c.queue}>
         {FILTERS.map((f) => (

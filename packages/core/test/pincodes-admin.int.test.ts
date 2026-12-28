@@ -1,7 +1,14 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { sql } from '@gk/db';
 import type { GeoProvider } from '@gk/geo';
-import { importPincodes, listPincodes, materialiseRadius, savePincode } from '../src';
+import {
+  clearRadius,
+  deleteServiceArea,
+  importPincodes,
+  listPincodes,
+  materialiseRadius,
+  savePincode,
+} from '../src';
 import { actor, db, handle, loc } from './helpers';
 
 // Pincodes made up for this test (8xxxxx in Karnataka's range is unused by the seed).
@@ -46,6 +53,32 @@ describe('admin pincodes (D-199)', () => {
     });
     expect(pincodes).toEqual(expect.arrayContaining([PINS[0], PINS[1]]));
     expect(pincodes).not.toContain(PINS[2]);
+  });
+
+  it('removes one radius pincode, or all of them, and keeps manual rows', async () => {
+    const ctx = await actor('admin@penpencil.test');
+    const store = loc('store-blr-north');
+    const radiusRows = async () =>
+      (await db.execute(
+        sql`select id::text, pincode from location_service_areas where location_id = ${store} and source = 'radius'`,
+      )) as unknown as { id: string; pincode: string }[];
+    const one = (await radiusRows()).find((r) => r.pincode === PINS[1])!;
+    await deleteServiceArea(ctx, one.id);
+    expect((await radiusRows()).map((r) => r.pincode)).not.toContain(PINS[1]);
+
+    const manual = await db.execute(
+      sql`select count(*)::int as n from location_service_areas where location_id = ${store} and source = 'manual'`,
+    );
+    expect(await clearRadius(ctx, store)).toBeGreaterThan(0);
+    expect(await radiusRows()).toEqual([]);
+    expect(
+      await db.execute(
+        sql`select count(*)::int as n from location_service_areas where location_id = ${store} and source = 'manual'`,
+      ),
+    ).toEqual(manual);
+
+    // Put the radius back for the other tests.
+    await materialiseRadius(ctx, { locationId: store, radiusKm: 8, etaMinDays: 1, etaMaxDays: 2 });
   });
 
   it('is for location admins only', async () => {
