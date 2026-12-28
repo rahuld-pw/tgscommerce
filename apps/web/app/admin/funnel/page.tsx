@@ -18,34 +18,36 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) 
 
 function StepsTable({ rows, label }: { rows: ({ label: string } & StepCounts)[]; label: string }) {
   return (
-    <table className="w-full text-sm">
-      <thead>
-        <tr>
-          <th className="text-left">{label}</th>
-          {FUNNEL_STEPS.map((s) => (
-            <th key={s} className="text-right">
-              {F.steps[s]}
-            </th>
-          ))}
-          <th className="text-right">%</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr key={r.label}>
-            <td>{r.label}</td>
+    <div className="-mx-2 overflow-x-auto px-2">
+      <table className="w-full min-w-[40rem] text-sm">
+        <thead>
+          <tr>
+            <th className="min-w-[10rem] text-left">{label}</th>
             {FUNNEL_STEPS.map((s) => (
-              <td key={s} className="text-right tabular-nums">
-                {r[s]}
-              </td>
+              <th key={s} className="text-right whitespace-nowrap">
+                {F.steps[s]}
+              </th>
             ))}
-            <td className="text-right font-semibold tabular-nums">
-              {r.visit ? pct(r.paid / r.visit) : '—'}
-            </td>
+            <th className="text-right">%</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.label}>
+              <td>{r.label}</td>
+              {FUNNEL_STEPS.map((s) => (
+                <td key={s} className="text-right tabular-nums">
+                  {r[s]}
+                </td>
+              ))}
+              <td className="text-right font-semibold tabular-nums">
+                {r.visit ? pct(r.paid / r.visit) : '—'}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -151,22 +153,22 @@ export default async function FunnelPage({ searchParams }: PageProps<'/admin/fun
       </Card>
 
       {r.steps[0]!.sessions > 0 && (
-        <div className="grid gap-6 xl:grid-cols-2">
-          <Card>
+        <div className="grid min-w-0 gap-6">
+          <Card className="min-w-0">
             <CardTitle>{F.byDevice}</CardTitle>
             <StepsTable
               label={F.device}
               rows={r.byDevice.map((x) => ({ ...x, label: F.devices[x.device] }))}
             />
           </Card>
-          <Card>
+          <Card className="min-w-0">
             <CardTitle>{F.bySchool}</CardTitle>
             <StepsTable
               label={F.school}
               rows={r.bySchool.map((x) => ({ ...x, label: x.schoolName ?? F.noSchool }))}
             />
           </Card>
-          <Card className="xl:col-span-2">
+          <Card className="min-w-0">
             <CardTitle>{F.byDay}</CardTitle>
             <StepsTable label={F.day} rows={r.byDay.map((x) => ({ ...x, label: x.day }))} />
           </Card>
