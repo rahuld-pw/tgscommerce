@@ -53,3 +53,19 @@ test('catalogue admins do not get bulk delete', async ({ page }) => {
   await expect(page.getByTestId('product-table')).toBeVisible();
   await expect(page.getByTestId('bulk-bar')).toHaveCount(0);
 });
+
+test('product list pages: page numbers and rows per page', async ({ page }) => {
+  await staffLogin(page, 'catalog@gurukulam.test', '/admin');
+  await page.goto('/admin/products');
+  const pager = page.getByTestId('pager');
+  await expect(pager).toContainText('Rows per page');
+  await expect(page.getByTestId('product-table').locator('tbody tr')).toHaveCount(20);
+  await page.getByRole('link', { name: 'Page 2', exact: true }).click();
+  await expect(page).toHaveURL(/page=2/);
+  await expect(page.getByRole('link', { name: 'Page 2', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await pager.getByRole('link', { name: '50', exact: true }).click();
+  await expect(page).toHaveURL(/size=50/);
+});

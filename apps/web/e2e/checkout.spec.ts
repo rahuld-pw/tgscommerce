@@ -40,6 +40,9 @@ test('guest pickup cart → login merges it → pay → invoice', async ({ page 
   // The pickup code and QR show once the store marks it ready (D-183, e2e/fulfilment.spec.ts).
   await expect(page.getByTestId('pickup-code-soon')).toBeVisible();
 
+  // PDFs open in a new tab, with a download button beside them.
+  await expect(page.getByTestId('invoice-link').first()).toHaveAttribute('target', '_blank');
+  await expect(page.getByTestId('invoice-link-download').first()).toHaveAttribute('download', '');
   const href = await page.getByTestId('invoice-link').first().getAttribute('href');
   const pdf = await page.request.get(href!);
   expect(pdf.status()).toBe(200);

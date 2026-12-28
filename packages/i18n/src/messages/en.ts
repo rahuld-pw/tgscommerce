@@ -2550,6 +2550,8 @@ export const en = {
       skus: 'SKUs',
       from: 'From',
       showing: '{from}–{to} of {total}',
+      perPage: 'Rows per page',
+      pageN: 'Page {n}',
       previous: 'Previous',
       next: 'Next',
       noResults: 'Nothing matches this search.',
@@ -3145,6 +3147,8 @@ export const en = {
       'Find your school and class to shop the exact books, kits and uniforms on its list.',
   },
   common: {
+    openPdf: '{name} (opens in a new tab)',
+    downloadPdf: 'Download {name}',
     loading: 'Loading…',
     error: 'Something went wrong',
     retry: 'Retry',

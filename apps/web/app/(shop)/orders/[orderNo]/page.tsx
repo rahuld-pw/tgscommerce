@@ -45,6 +45,7 @@ import { requireUser } from '@/server/auth';
 import { db } from '@/server/db';
 import { env } from '@/server/env';
 import { webPushPublicKey } from '@/server/services';
+import { PdfLink } from '@/components/pdf-link';
 
 export const metadata: Metadata = { title: 'Order', robots: { index: false } };
 export const dynamic = 'force-dynamic';
@@ -428,14 +429,15 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
 
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   {s.invoiceNo ? (
-                    <a
+                    <PdfLink
                       href={`/api/v1/orders/${order.orderNo}/shipments/${s.id}/invoice`}
+                      name={format(t.orders.invoice, { no: s.invoiceNo })}
                       className="inline-flex h-9 items-center gap-1.5 rounded-full bg-canvas px-4 text-sm font-semibold text-ink-900 ring-1 ring-ink-300/70 hover:ring-brand-400"
-                      data-testid="invoice-link"
+                      testId="invoice-link"
                     >
                       <ReceiptIcon className="size-4 text-brand-600" />
                       {format(t.orders.invoice, { no: s.invoiceNo })}
-                    </a>
+                    </PdfLink>
                   ) : (
                     <span />
                   )}

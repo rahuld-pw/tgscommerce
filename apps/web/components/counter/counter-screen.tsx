@@ -12,6 +12,7 @@ import {
 } from '@/app/actions/counter';
 import { formatInr } from '@/lib/catalog-format';
 import { format, t } from '@/lib/i18n';
+import { PdfLink } from '@/components/pdf-link';
 
 const C = t.counter;
 const newKey = () =>
@@ -167,14 +168,11 @@ export function CounterScreen({ locationId }: { locationId: string }) {
           </p>
         )}
         <div className="flex flex-wrap justify-center gap-3">
-          <a
+          <PdfLink
             href={`/api/v1/orders/${done.orderNo}/shipments/${done.shipmentId}/invoice`}
-            target="_blank"
-            rel="noreferrer"
+            name={C.invoice}
             className="rounded-xl border border-ink-300 px-4 py-2 text-sm font-semibold"
-          >
-            {C.invoice}
-          </a>
+          />
           <Button onClick={reset} autoFocus>
             {C.next}
           </Button>

@@ -9,6 +9,7 @@ import { formatInr } from '@/lib/catalog-format';
 import { format, t } from '@/lib/i18n';
 import { dateTime } from '@/lib/inventory-format';
 import { orNotFound, pageStore } from '@/server/admin-page';
+import { PdfLink } from '@/components/pdf-link';
 
 const P = t.purchaseOrders;
 
@@ -69,13 +70,7 @@ export default async function PurchaseOrderPage({
         </Card>
       </div>
       <div className="flex flex-wrap gap-4 text-sm">
-        <a
-          href={`${base}/${po.id}/pdf`}
-          className="font-medium text-brand-700 hover:underline"
-          data-no-guard
-        >
-          {P.pdf}
-        </a>
+        <PdfLink href={`${base}/${po.id}/pdf`} name={P.pdf} />
         {mail && (
           <a href={mail} className="font-medium text-brand-700 hover:underline" data-no-guard>
             {P.emailSupplier}

@@ -334,3 +334,8 @@ export const HistoryIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M3 3v5h5M12 7v5l3 2" />
   </Svg>
 );
+export const DownloadIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />
+  </Svg>
+);

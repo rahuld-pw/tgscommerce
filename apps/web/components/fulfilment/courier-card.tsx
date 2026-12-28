@@ -13,6 +13,7 @@ import { Field, Select } from '@/components/admin/fields';
 import { formatInr, shortDate } from '@/lib/catalog-format';
 import { format, t } from '@/lib/i18n';
 import { dateTime } from '@/lib/inventory-format';
+import { PdfLink } from '@/components/pdf-link';
 
 const c = t.fulfilment.courier;
 
@@ -126,12 +127,11 @@ export function CourierCard({
             </p>
           )}
           {info.provider !== 'manual' && staff && (
-            <a
+            <PdfLink
               href={`/api/v1/shipments/${v.id}/label`}
-              className="inline-block text-brand-700 underline"
-            >
-              {c.label}
-            </a>
+              name={c.label}
+              className="text-brand-700 underline"
+            />
           )}
           {info.trackingUrl && (
             <a

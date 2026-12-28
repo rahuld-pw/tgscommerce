@@ -23,6 +23,7 @@ import { proofUrl } from '@/lib/proof-url';
 import { CourierCard } from './courier-card';
 import { PaymentLinkCard } from './payment-link-card';
 import { ReturnCard } from './return-card';
+import { PdfLink } from '@/components/pdf-link';
 
 const CLOSED = new Set(['delivered', 'cancelled', 'expired', 'rto_delivered']);
 
@@ -158,12 +159,14 @@ export function ShipmentPanel({
             </li>
           ))}
         </ul>
-        <a
-          href={`/api/v1/shipments/${v.id}/packing-slip`}
-          className="mt-2 inline-block text-sm text-brand-700 underline"
-        >
-          {t.fulfilment.packingSlip}
-        </a>
+        <div className="mt-2 text-sm">
+          <PdfLink
+            href={`/api/v1/shipments/${v.id}/packing-slip`}
+            name={t.fulfilment.packingSlip}
+            className="text-brand-700 underline"
+            testId="packing-slip"
+          />
+        </div>
       </Card>
 
       <div className="flex flex-wrap gap-3">

@@ -11,6 +11,7 @@ import { format, t } from '@/lib/i18n';
 import { requireUser } from '@/server/auth';
 import { db } from '@/server/db';
 import { orNotFound } from '@/server/admin-page';
+import { PdfLink } from '@/components/pdf-link';
 
 const B = t.bulk;
 export const metadata: Metadata = { title: B.quote, robots: { index: false } };
@@ -89,13 +90,11 @@ export default async function MyBulkQuotePage({
       )}
       <div className="flex flex-wrap items-center gap-4">
         {q.totals && (
-          <a
+          <PdfLink
             href={`/account/bulk/${q.id}/pdf`}
+            name={B.pdf}
             className="text-sm font-medium text-brand-700 hover:underline"
-            data-no-guard
-          >
-            {B.pdf}
-          </a>
+          />
         )}
         {(q.status === 'requested' || q.status === 'quoted') && (
           <InlineForm

@@ -12,6 +12,9 @@ import { BulkDelete, RowCheck } from './bulk-delete';
 
 type BulkAction = (prev: FormState, fd: FormData) => Promise<FormState>;
 
+/** Rows per page the admin can pick (`?size=`). */
+export const PAGE_SIZES = [20, 50, 100] as const;
+
 const STATUS_TONE = { active: 'success', draft: 'warning', archived: 'neutral' } as const;
 
 /** Product and kit lists in admin: search, thumbnail, status and starting price. */
@@ -39,8 +42,12 @@ export function ProductTable({
 }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const s = storage();
-  const pageHref = (n: number) =>
-    `${base}?page=${n}${q ? `&q=${encodeURIComponent(q)}` : ''}` as Route;
+  const pageHref = (n: number, size = pageSize) =>
+    `${base}?page=${n}&size=${size}${q ? `&q=${encodeURIComponent(q)}` : ''}` as Route;
+  // Page numbers around the current one, with the first and last always shown.
+  const numbers = [...new Set([1, page - 1, page, page + 1, pages])]
+    .filter((n) => n >= 1 && n <= pages)
+    .sort((a, b) => a - b);
   const first = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const last = Math.min(total, page * pageSize);
   const table = (
@@ -131,6 +138,7 @@ export function ProductTable({
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <form method="get" className="relative" role="search">
+            <input type="hidden" name="size" value={pageSize} />
             <SearchIcon
               aria-hidden="true"
               className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-500"
@@ -169,8 +177,24 @@ export function ProductTable({
           <span className="tabular-nums">
             {format(t.panel.table.showing, { from: first, to: last, total })}
           </span>
+          <span className="flex flex-wrap items-center gap-1.5" data-testid="pager">
+            <span className="mr-1">{t.panel.table.perPage}</span>
+            {PAGE_SIZES.map((n) => (
+              <Link
+                key={n}
+                href={pageHref(1, n)}
+                aria-current={n === pageSize ? 'true' : undefined}
+                className={buttonVariants({
+                  variant: n === pageSize ? 'primary' : 'ghost',
+                  size: 'sm',
+                })}
+              >
+                {n}
+              </Link>
+            ))}
+          </span>
           {pages > 1 && (
-            <span className="flex gap-2">
+            <span className="flex flex-wrap items-center gap-1.5">
               {page > 1 ? (
                 <Link
                   href={pageHref(page - 1)}
@@ -179,6 +203,22 @@ export function ProductTable({
                   {t.panel.table.previous}
                 </Link>
               ) : null}
+              {numbers.map((n, i) => (
+                <span key={n} className="flex items-center gap-1.5">
+                  {i > 0 && n - numbers[i - 1]! > 1 && <span aria-hidden="true">…</span>}
+                  <Link
+                    href={pageHref(n)}
+                    aria-current={n === page ? 'page' : undefined}
+                    aria-label={format(t.panel.table.pageN, { n })}
+                    className={buttonVariants({
+                      variant: n === page ? 'primary' : 'secondary',
+                      size: 'sm',
+                    })}
+                  >
+                    {n}
+                  </Link>
+                </span>
+              ))}
               {page < pages ? (
                 <Link
                   href={pageHref(page + 1)}
