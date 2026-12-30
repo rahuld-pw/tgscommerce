@@ -43,6 +43,7 @@ export * from './checkout/session';
 export * from './checkout/contact';
 export * from './orders/queries';
 export * from './orders/addresses';
+export * from './orders/timeline';
 export * from './fulfilment/machine';
 export * from './fulfilment/refund-math';
 export * from './fulfilment/context';

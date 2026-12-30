@@ -54,8 +54,31 @@ export function PickupDesk({ locationId, defaultRef }: { locationId: string; def
       {match && (
         <div className="space-y-2 rounded-md border border-success p-3" data-testid="pickup-match">
           <p className="font-medium">
-            {match.shipmentNo} · {match.customerName}
+            {match.shipmentNo} · {format(t.fulfilment.pickupOrder, { orderNo: match.orderNo })}
           </p>
+          <dl
+            className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 rounded-md bg-ink-50 p-2 text-sm"
+            data-testid="pickup-customer"
+          >
+            <dt className="text-ink-500">{t.fulfilment.pickupCustomer}</dt>
+            <dd className="font-medium">{match.customerName ?? '—'}</dd>
+            {match.customerPhone && (
+              <>
+                <dt className="text-ink-500">{t.fulfilment.pickupPhone}</dt>
+                <dd>
+                  <a className="underline" href={`tel:${match.customerPhone}`}>
+                    {match.customerPhone}
+                  </a>
+                </dd>
+              </>
+            )}
+            {match.customerEmail && (
+              <>
+                <dt className="text-ink-500">{t.fulfilment.pickupEmail}</dt>
+                <dd className="break-all">{match.customerEmail}</dd>
+              </>
+            )}
+          </dl>
           <ul className="text-sm">
             {match.items.map((i) => (
               <li key={i.name}>

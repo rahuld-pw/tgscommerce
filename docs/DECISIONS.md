@@ -513,3 +513,9 @@ Format: each entry says what was decided, why, and whether it is **Confirmed** (
 
 - Web `/account/addresses` (account menu "My addresses"): add, change (label, name, phone, lines, city, state, pincode), make default, remove. Actions in `app/actions/addresses.ts`; core `setDefaultAddress` and `deleteAddress` in `orders/addresses.ts` (RLS: own rows only). Orders keep an address snapshot, so removing an address never changes past orders. Removing the default promotes the newest remaining address and keeps `profiles.default_address_id` in step.
 - REST `PUT` / `DELETE /api/v1/addresses/{id}`; the app's Saved addresses screen can now make default, edit and remove. The state list moved to `apps/web/lib/states.ts` so server pages can use it.
+
+## D-202: staff see who, customers see each step once (2026-12-30)
+
+- Agent picker (`locationAgents`) labels each agent "name · email · phone" (whatever is set), never the user id; agent names elsewhere fall back to email.
+- Pickup desk match (`PickupMatch.customerPhone` / `customerEmail`, REST `PickupMatch` too): the order's phone (address snapshot) else the account's, and the account email; shown on web and in the app.
+- Customer timelines: `customerEvents` drops a status that reads the same as the one before (`awb_assigned` after `ready_to_ship`); `customerScans` merges a courier scan repeated within 10 minutes (keeps the one with a place). Applied in `orderDetail`, so old duplicates are hidden too. `parseShiprocketWebhook` no longer adds the "current status" event when a scan already says the same at the same time.

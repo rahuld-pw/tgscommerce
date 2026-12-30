@@ -81,6 +81,8 @@ test('pickup: pack, ready, wrong code refused, right code hands over', async ({
   await staff.getByLabel('Order or shipment number (optional)').fill('');
   await staff.getByRole('button', { name: 'Verify' }).click();
   await expect(staff.getByTestId('pickup-match')).toContainText('Uniform');
+  // Who is collecting (D-202).
+  await expect(staff.getByTestId('pickup-customer')).toContainText(/Phone/);
   await staff.getByRole('button', { name: 'Hand over' }).click();
   await expect(status(staff)).toContainText(`Handed over (order ${orderNo})`);
   await staff.close();
@@ -100,6 +102,8 @@ test('own delivery: assign agent, out for delivery, agent completes with the OTP
   const staff = await browser.newPage();
   await staffLogin(staff, 'staff.gk-blr-n@penpencil.test', '/store');
   await openShipment(staff, orderNo);
+  // Agents are listed by who they are, not by an id (D-202).
+  await expect(staff.getByLabel('Agent').locator('option').nth(1)).toContainText('@penpencil.test');
   await staff.getByLabel('Agent').selectOption({ index: 1 });
   await staff.getByRole('button', { name: 'Save' }).click();
   await expect(status(staff).first()).toContainText('Agent saved');

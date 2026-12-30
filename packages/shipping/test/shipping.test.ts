@@ -328,6 +328,8 @@ describe('fake, manual and the factory', () => {
     const raw = fakeScanBody(b.awb, 'DELIVERED');
     expect(p.verifyWebhook(new Headers({ 'x-api-key': fakeShippingToken('s') }), raw)).toBe(true);
     expect(p.parseWebhook(raw).events.at(-1)!.mapped).toBe('delivered');
+    // The scan and the current status say the same thing: one event, not two (D-202).
+    expect(p.parseWebhook(raw).events).toHaveLength(1);
   });
 
   it('manual needs an AWB and a courier', async () => {

@@ -7,6 +7,7 @@ import { notFound } from '../errors';
 import { shipmentDue } from '../fulfilment/store';
 import { assertAtLocation } from '../inventory/ledger';
 import { uuidArray } from '../sql';
+import { customerEvents, customerScans } from './timeline';
 import { istParts } from '../time';
 import { allowedBy } from '../fulfilment/machine';
 import { returnableItems, returnWindowDays } from '../fulfilment/returns';
@@ -328,14 +329,16 @@ async function orderDetail(
       pickupHint: code?.hint ?? null,
       invoiceNo: invoices.find((x) => x.shipmentId === s.id)?.no ?? null,
       items: [...perItem].map(([orderItemId, quantity]) => ({ orderItemId, quantity })),
-      events: events
-        .filter((e) => e.shipmentId === s.id)
-        .filter((e) => e.fromStatus !== e.toStatus)
-        .map((e) => ({
-          status: e.toStatus,
-          at: e.createdAt.toISOString(),
-          note: CUSTOMER_NOTES.has(e.toStatus) ? e.reason : null,
-        })),
+      events: customerEvents(
+        events
+          .filter((e) => e.shipmentId === s.id)
+          .filter((e) => e.fromStatus !== e.toStatus)
+          .map((e) => ({
+            status: e.toStatus,
+            at: e.createdAt.toISOString(),
+            note: CUSTOMER_NOTES.has(e.toStatus) ? e.reason : null,
+          })),
+      ),
       deliveryOtp:
         opts.revealCodes && otp?.codeCipher && s.status === 'out_for_delivery'
           ? decryptCode(pepper, otp.codeCipher)
@@ -346,10 +349,11 @@ async function orderDetail(
         s.mode === 'courier' && s.awb
           ? { awb: s.awb, courierName: s.courierName, trackingUrl: s.trackingUrl }
           : null,
-      tracking: scans
-        .filter((e) => e.shipmentId === s.id)
-        .slice(0, 50)
-        .map((e) => ({ at: e.at.toISOString(), status: e.status, location: e.location })),
+      tracking: customerScans(
+        scans
+          .filter((e) => e.shipmentId === s.id)
+          .map((e) => ({ at: e.at.toISOString(), status: e.status, location: e.location })),
+      ).slice(-50),
     };
   });
   const [returns, returnItems, refunds] = await Promise.all([

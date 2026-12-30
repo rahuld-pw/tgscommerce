@@ -89,6 +89,9 @@ export interface PickupMatch {
   shipmentNo: string;
   orderNo: string;
   customerName: string | null;
+  /** So the desk can tell who is collecting (D-202): the order's phone, else the account's. */
+  customerPhone: string | null;
+  customerEmail: string | null;
   items: { name: string; quantity: number; personalisation: string | null }[];
   /** Pay at store (D-134): what to collect before handing over; 0 when nothing is due. */
   collectPaise: number;
@@ -200,7 +203,7 @@ async function pickupMatch(
   shipmentId: string,
 ): Promise<PickupMatch> {
   const rows = (await tx.execute(sql`
-    select s.id, s.shipment_no, o.order_no, o.address_snapshot, p.full_name,
+    select s.id, s.shipment_no, o.order_no, o.address_snapshot, p.full_name, p.phone, p.email,
            oi.product_name, oi.sku_title, oi.quantity, oi.personalisation,
            ${shipmentDue(sql`s.id`)} as collect_paise
       from ${schema.shipments} s
@@ -214,6 +217,9 @@ async function pickupMatch(
     shipment_no: string;
     order_no: string;
     full_name: string | null;
+    phone: string | null;
+    email: string | null;
+    address_snapshot: { name?: string; phone?: string } | null;
     product_name: string;
     sku_title: string;
     quantity: number;
@@ -226,7 +232,9 @@ async function pickupMatch(
     shipmentId: first.id,
     shipmentNo: first.shipment_no,
     orderNo: first.order_no,
-    customerName: first.full_name,
+    customerName: first.full_name ?? first.address_snapshot?.name ?? null,
+    customerPhone: first.address_snapshot?.phone ?? first.phone ?? null,
+    customerEmail: first.email ?? null,
     items: rows.map((r) => ({
       name: `${r.product_name} (${r.sku_title})`,
       quantity: Number(r.quantity),

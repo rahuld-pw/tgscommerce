@@ -103,6 +103,9 @@ export default function Pickup() {
             {format(t.fulfilment.order, { no: match.orderNo })}
             {match.customerName ? ` · ${match.customerName}` : ''}
           </Muted>
+          {match.customerPhone || match.customerEmail ? (
+            <Muted>{[match.customerPhone, match.customerEmail].filter(Boolean).join(' · ')}</Muted>
+          ) : null}
           <Notice tone="success" message={t.fulfilment.handoverHint} />
           {match.items.map((i) => (
             <Body key={i.name}>

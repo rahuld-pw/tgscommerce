@@ -8467,6 +8467,8 @@
           "shipmentNo": { "type": "string" },
           "orderNo": { "type": "string" },
           "customerName": { "nullable": true, "type": "string" },
+          "customerPhone": { "nullable": true, "type": "string" },
+          "customerEmail": { "nullable": true, "type": "string" },
           "items": {
             "type": "array",
             "items": {
@@ -8488,6 +8490,8 @@
           "shipmentNo",
           "orderNo",
           "customerName",
+          "customerPhone",
+          "customerEmail",
           "items",
           "collectPaise",
           "upiUri"

@@ -1179,6 +1179,10 @@ export const en = {
     orders: 'Orders',
     queue: 'Order queue',
     pickupDesk: 'Pickup desk',
+    pickupOrder: 'Order {orderNo}',
+    pickupCustomer: 'Customer',
+    pickupPhone: 'Phone',
+    pickupEmail: 'Email',
     returns: 'Returns',
     refunds: 'Refunds',
     filters: {

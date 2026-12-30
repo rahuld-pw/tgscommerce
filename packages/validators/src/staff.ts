@@ -167,6 +167,8 @@ export const pickupMatchSchema = z
     shipmentNo: z.string(),
     orderNo: z.string(),
     customerName: z.string().nullable(),
+    customerPhone: z.string().nullable(),
+    customerEmail: z.string().nullable(),
     items: z.array(
       z.object({ name: z.string(), quantity: int, personalisation: z.string().nullable() }),
     ),

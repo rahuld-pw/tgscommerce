@@ -128,11 +128,12 @@ async function withAgentNames(db: Database, list: FulfilmentRow[]) {
     .select({
       id: schema.profiles.id,
       name: schema.profiles.fullName,
+      email: schema.profiles.email,
       phone: schema.profiles.phone,
     })
     .from(schema.profiles)
     .where(sql`${schema.profiles.id} = any(${uuidArray(ids)})`);
-  const of = new Map(names.map((n) => [n.id, n.name ?? n.phone ?? '']));
+  const of = new Map(names.map((n) => [n.id, n.name ?? n.email ?? n.phone ?? '']));
   return list.map((r) => ({ ...r, agentName: r.agentId ? (of.get(r.agentId) ?? null) : null }));
 }
 
@@ -501,6 +502,7 @@ export async function locationAgents(db: Database, locationId: string) {
     .select({
       id: schema.profiles.id,
       name: schema.profiles.fullName,
+      email: schema.profiles.email,
       phone: schema.profiles.phone,
     })
     .from(schema.userRoles)
@@ -508,8 +510,12 @@ export async function locationAgents(db: Database, locationId: string) {
     .where(
       sql`${schema.userRoles.role} = 'delivery_agent' and ${schema.userRoles.locationId} = ${locationId}`,
     )
-    .orderBy(schema.profiles.fullName);
-  return list.map((a) => ({ id: a.id, name: a.name ?? a.phone ?? a.id }));
+    .orderBy(schema.profiles.fullName, schema.profiles.email);
+  // Staff pick an agent by who they are, never by an id (name · email · phone).
+  return list.map((a) => ({
+    id: a.id,
+    name: [a.name, a.email, a.phone].filter(Boolean).join(' · ') || '—',
+  }));
 }
 
 export interface ReturnQueueRow {

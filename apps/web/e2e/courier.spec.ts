@@ -102,6 +102,8 @@ test('courier: book, label, hand over, scans, NDR → return to origin', async (
   const scans = page.getByTestId('courier-scans').locator('li');
   await expect(scans.last()).toContainText(/UNDELIVERED|RTO/);
   const texts = await scans.allInnerTexts();
+  // Each scan once, though the courier reports it twice (D-202).
+  expect(texts.filter((x) => /IN TRANSIT/.test(x))).toHaveLength(1);
   expect(texts.findIndex((x) => x.includes('IN TRANSIT'))).toBeLessThan(
     texts.findIndex((x) => x.includes('OUT FOR DELIVERY')),
   );

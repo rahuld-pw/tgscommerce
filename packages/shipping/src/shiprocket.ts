@@ -41,6 +41,12 @@ function scanEvent(awb: string, s: Scan): TrackingEvent {
   };
 }
 
+const norm = (x: string) =>
+  x
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]+/g, ' ');
+
 /** Parse a Shiprocket tracking webhook body (also used by the fake provider). */
 export function parseShiprocketWebhook(rawBody: string): TrackingUpdate {
   const b = JSON.parse(rawBody) as {
@@ -67,11 +73,15 @@ export function parseShiprocketWebhook(rawBody: string): TrackingUpdate {
     note: null,
     dedupeKey: `shiprocket:${awb}:current:${sha(`${b.current_timestamp}|${label}`)}`,
   };
-  // The current status is authoritative; scans fill the timeline.
+  // The current status is authoritative; scans fill the timeline. When a scan already says the
+  // same thing at the same time, that scan stands for it (else the customer sees it twice).
+  const same = (b.scans ?? []).some(
+    (s) => s.date === b.current_timestamp && norm(s['sr-status-label'] ?? '') === norm(label),
+  );
   return {
     eventId: `${awb}:${b.current_status_id ?? label}:${b.current_timestamp ?? ''}`,
     awb,
-    events: [...events, current],
+    events: same && label ? events : [...events, current],
   };
 }
 
