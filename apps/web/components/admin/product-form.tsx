@@ -29,6 +29,7 @@ export function ProductForm({
     openBoxDefault: boolean;
     privateLabel: boolean;
     checkoutAddon: boolean;
+    kitOnly: boolean;
     personalised: boolean;
     grades: number[];
     schoolIds: string[];
@@ -72,6 +73,8 @@ export function ProductForm({
       />
       <Check name="privateLabel" label={B.privateLabel} defaultChecked={p?.privateLabel} />
       <Check name="checkoutAddon" label={B.checkoutAddon} defaultChecked={p?.checkoutAddon} />
+      <Check name="kitOnly" label={B.kitOnly} defaultChecked={p?.kitOnly} />
+      <p className="-mt-2 text-xs text-ink-500">{B.kitOnlyHint}</p>
       <Check name="personalised" label={B.personalised} defaultChecked={p?.personalised} />
     </>
   );

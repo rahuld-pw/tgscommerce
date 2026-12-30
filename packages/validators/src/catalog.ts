@@ -124,6 +124,8 @@ export const productInputSchema = z.object({
    */
   privateLabel: z.boolean().optional(),
   checkoutAddon: z.boolean().optional(),
+  /** D-204: sold only inside kits (hidden from listings, refused in the cart on its own). */
+  kitOnly: z.boolean().optional(),
   personalised: z.boolean().optional(),
   grades: z.array(gradeSchema).max(15).default([]),
   schoolIds: z.array(uuidSchema).max(200).default([]),

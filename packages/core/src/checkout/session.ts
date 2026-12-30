@@ -4,6 +4,7 @@ import type { PaymentEvent, PaymentProvider } from '@gk/payments';
 import { findCart, cartItems } from '../cart';
 import { quoteShipments } from '../cart/view';
 import { DomainError, invalid, notFound } from '../errors';
+import { uuidArray } from '../sql';
 import { type LedgerActor, stockChanged } from '../inventory/ledger';
 import {
   expandKitLines,
@@ -145,6 +146,15 @@ export async function startCheckout(
   const cart = await findCart(db, { userId: input.userId });
   const items = cart ? await cartItems(db, cart.id) : [];
   if (!cart || !items.length) throw invalid('your cart is empty');
+  // D-204: a kit-only item cannot be bought on its own (it may have been switched after it was added).
+  const [alone] = (await db.execute(sql`
+    select s.id from ${schema.skus} s join ${schema.products} p on p.id = s.product_id
+    where s.id = any(${uuidArray(items.map((i) => i.skuId))}) and p.kit_only and p.type = 'standard'
+    limit 1`)) as unknown as { id: string }[];
+  if (alone)
+    throw new DomainError('kit_only', 'this item is sold only as part of a kit', 422, {
+      skuId: alone.id,
+    });
   const paymentMode = input.paymentMode ?? 'prepaid';
 
   // Address: delivery lines need one of the customer's own addresses.

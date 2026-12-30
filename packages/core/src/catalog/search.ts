@@ -111,7 +111,7 @@ async function runPlan(
   return (await db.execute<{ id: string; rank: number }>(sql`
     select p.id, (${rank} + ${gradeBoost} + ${exact} + ${ratingBoost})::float as rank
       from products p
-     where p.status = 'active' and ${gradeOk} and (${match} or ${exact} > 0)
+     where p.status = 'active' and not p.kit_only and ${gradeOk} and (${match} or ${exact} > 0)
      order by rank desc, p.name asc
      limit ${limit}`)) as unknown as { id: string; rank: number }[];
 }

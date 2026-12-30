@@ -525,3 +525,11 @@ Format: each entry says what was decided, why, and whether it is **Confirmed** (
 - Customers can add a map pin to an address with "Use my current location" (web: `AddressPinField`, browser geolocation; app: `expo-location` via `currentFix`). Optional; they can check it on the map, take it again or remove it. Stored in the existing `addresses.lat/lng` (no migration). Input `lat`/`lng` (both or neither; null clears, left out keeps); forms always send both (`pinFromForm`).
 - The pin is copied into the order's address snapshot at checkout, so later edits don't move a placed order. `navigationUrl()` (`core/src/orders/maps.ts`) gives agents Google Maps directions to the exact pin, else a search for the address text; `AgentDrop.pinned` switches the button to "Navigate to pin". Older orders keep the text search.
 - We use the device's position only when the customer taps the button, and only for that address. It is shown to the delivery agent of that order, like the address itself.
+
+## D-204: products sold only inside kits (2026-12-30)
+
+- A standard product can be marked **Sold only in kits** (`products.kit_only`, admin product form). It still sells as a kit component, is received, counted and transferred as usual, and can be sold at the store counter (staff choose it there on purpose).
+- In the shop it is hidden wherever products list on their own: `listProducts` (listings, search, sponsored products, add-ons, recently viewed, compare, recommendations), filter counts, list/brand counts, featured reviews, the sitemap, booklists, wishlist offers and back-in-stock alerts. "Buy it again" skips it.
+- Its page stays reachable (kit pages link to their items) but shows "Sold only as part of a kit" with links to the active kits holding it (`ProductDetail.kitOnly` / `inKits`), no buy box, no product JSON-LD, and `noindex`.
+- The cart refuses it on its own (`kit_only`, 422) in `addToCart`/`updateCartItem` and again in `startCheckout`; a line added before the switch shows as unavailable (`inactive`). Kits are unaffected: kit-only is ignored for kit products and for component checks.
+- Not in the product CSV yet; set it on the product form. _Assumed._

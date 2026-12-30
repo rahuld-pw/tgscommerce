@@ -102,6 +102,7 @@ export async function featuredReviews(db: Executor, limit = 8): Promise<Featured
     select r.id, r.rating, r.title, r.body, r.author_name, p.name as product_name, p.slug, p.type
     from ${schema.productReviews} r join ${schema.products} p on p.id = r.product_id
     where r.status = 'approved' and r.rating >= 4 and length(r.body) >= 20 and p.status = 'active'
+      and not p.kit_only
     order by r.created_at desc limit ${limit}`)) as unknown as Record<string, unknown>[];
   return rows.map((r) => ({
     id: r.id as string,

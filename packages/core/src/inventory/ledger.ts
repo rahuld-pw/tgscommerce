@@ -247,6 +247,8 @@ export interface SkuInfo {
   productName: string;
   kind: SkuKind;
   active: boolean;
+  /** D-204: a standard product sold only inside kits (not on its own in the shop). */
+  kitOnly: boolean;
 }
 
 /** Look SKUs up by id or code. Unknown entries are simply missing from the result. */
@@ -260,6 +262,7 @@ export async function loadSkus(
   const rows = (await db.execute(sql`
     select s.id, s.sku_code as code, s.title, p.name as product_name,
            (s.active and p.status = 'active') as active,
+           (p.kit_only and k.sku_id is null) as kit_only,
            case when k.sku_id is null then 'standard'
                 when k.stock_mode = 'virtual' then 'virtual_kit'
                 when k.stock_mode = 'packed' then 'standard'
@@ -281,6 +284,7 @@ export async function loadSkus(
     title: string;
     product_name: string;
     active: boolean;
+    kit_only: boolean;
     kind: SkuKind;
   }[];
   return rows.map((r) => ({
@@ -290,6 +294,7 @@ export async function loadSkus(
     productName: r.product_name,
     kind: r.kind,
     active: r.active,
+    kitOnly: r.kit_only,
   }));
 }
 

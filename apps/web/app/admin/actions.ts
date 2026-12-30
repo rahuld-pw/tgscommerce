@@ -110,6 +110,7 @@ export async function saveProduct(_: FormState, fd: FormData): Promise<FormState
       openBoxDefault: bool(fd, 'openBoxDefault'),
       privateLabel: bool(fd, 'privateLabel'),
       checkoutAddon: bool(fd, 'checkoutAddon'),
+      kitOnly: bool(fd, 'kitOnly'),
       personalised: bool(fd, 'personalised'),
       grades: list(fd, 'grades').map(Number),
       schoolIds: list(fd, 'schoolIds'),

@@ -145,7 +145,8 @@ async function skuRows(db: Executor, ids: string[]): Promise<Map<string, SkuRow>
     select s.id, s.sku_code, s.title, p.name as product_name, p.slug,
       (select storage_key from ${schema.productImages} i where i.product_id = p.id order by i.sort limit 1) as image_key,
       exists (select 1 from ${schema.kits} k where k.sku_id = s.id) as is_kit,
-      (s.active and p.status = 'active') as active, p.personalised
+      (s.active and p.status = 'active' and not (p.kit_only and p.type = 'standard')) as active,
+      p.personalised
     from ${schema.skus} s join ${schema.products} p on p.id = s.product_id
     where s.id = any(${uuidArray(ids)})`)) as unknown as SkuRow[];
   return new Map(rows.map((r) => [r.id, r]));

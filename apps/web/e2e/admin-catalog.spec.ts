@@ -28,9 +28,23 @@ test('central admin creates a product with a SKU and finds it in the store', asy
   await expect(newSku.getByTestId('form-status')).toContainText('Saved');
   await expect(page.getByLabel('SKU code').first()).toHaveValue(`DRW-${id}`.toUpperCase());
 
+  const editUrl = page.url();
+
   await page.goto(`/p/drawing-book-${id}`);
   await expect(page.getByRole('heading', { name: `Drawing Book ${id}` })).toBeVisible();
   await expect(page.getByTestId('price').first()).toHaveText('₹55');
+
+  // D-204: sold only in kits → no buy box, and it drops out of search.
+  await page.goto(editUrl);
+  await page.getByLabel('Sold only in kits').check();
+  const productForm = page.locator('form').filter({ has: page.getByLabel('Sold only in kits') });
+  await productForm.getByRole('button', { name: 'Save' }).click();
+  await expect(productForm.getByTestId('form-status')).toContainText('Saved');
+  await page.goto(`/p/drawing-book-${id}`);
+  await expect(page.getByTestId('kit-only')).toContainText('Sold only as part of a kit');
+  await expect(page.getByRole('button', { name: /add to cart/i })).toHaveCount(0);
+  await page.goto(`/search?q=${encodeURIComponent(`Drawing Book ${id}`)}`);
+  await expect(page.getByRole('link', { name: new RegExp(`Drawing Book ${id}`) })).toHaveCount(0);
 });
 
 test('CSV export → dry-run import reports no changes', async ({ page }) => {

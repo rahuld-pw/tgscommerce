@@ -54,7 +54,7 @@ export async function termFacets(db: Executor): Promise<TermFacet[]> {
     select t.kind, t.name, t.slug, count(distinct p.id)::int as count
     from catalog_terms t
     join product_terms pt on pt.term_id = t.id
-    join products p on p.id = pt.product_id and p.status = 'active'
+    join products p on p.id = pt.product_id and p.status = 'active' and not p.kit_only
     where t.active
     group by t.id, t.kind, t.name, t.slug, t.sort
     order by ${KIND_ORDER}, t.sort, t.name`)) as unknown as {

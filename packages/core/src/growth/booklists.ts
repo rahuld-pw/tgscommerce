@@ -439,7 +439,7 @@ export async function booklistDetail(
       from ${schema.booklistItems} i
       join ${schema.skus} s on s.id = i.sku_id
       join ${schema.products} p on p.id = s.product_id
-     where i.booklist_id = ${id} and s.active and p.status = 'active'
+     where i.booklist_id = ${id} and s.active and p.status = 'active' and not p.kit_only
      order by i.optional, i.sort`)) as unknown as {
     sku_id: string;
     quantity: number;

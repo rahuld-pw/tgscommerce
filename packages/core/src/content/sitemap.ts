@@ -18,7 +18,7 @@ export async function sitemapEntries(db: Executor): Promise<SitemapEntry[]> {
       select case when p.type = 'kit' then 'kit' else 'product' end as kind,
              case when p.type = 'kit' then '/kits/' else '/p/' end || p.slug as path,
              p.updated_at as last_modified, 1 as ord
-        from products p where p.status = 'active'
+        from products p where p.status = 'active' and not p.kit_only
       union all
       select 'category', '/c/' || c.slug, c.updated_at, 0
         from categories c where c.active

@@ -31,7 +31,7 @@ export async function reorderToCart(
   if (!input.pincode) throw new DomainError('location_required', 'choose your location first', 422);
   const rows = (await db.execute(sql`
     select oi.sku_id, oi.quantity, oi.product_name, oi.kit_components_snapshot, oi.personalisation,
-           p.personalised, s.active and p.status = 'active' as sellable
+           p.personalised, s.active and p.status = 'active' and not (p.kit_only and p.type = 'standard') as sellable
       from ${schema.orderItems} oi
       join ${schema.orders} o on o.id = oi.order_id
       join ${schema.skus} s on s.id = oi.sku_id

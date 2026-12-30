@@ -230,7 +230,7 @@ export async function runWishlistOffers(db: Database, opts: { now?: Date; limit?
     select w.id, w.user_id, w.product_id, w.nudged_campaign_id
       from ${schema.wishlistItems} w
       join ${schema.products} p on p.id = w.product_id
-     where p.status = 'active'
+     where p.status = 'active' and not p.kit_only
        and (w.nudged_at is null or w.nudged_at < ${new Date(now.getTime() - 3 * 86_400_000).toISOString()})
      order by w.user_id
      limit ${opts.limit ?? 5000}`)) as unknown as {

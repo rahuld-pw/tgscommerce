@@ -37,6 +37,7 @@ export async function listingFacets(
   };
   const conds = [
     sql`p.status = 'active'`,
+    sql`not p.kit_only`,
     sql`exists (select 1 from skus s where s.product_id = p.id and s.active)`,
   ];
   if (scope.q?.trim()) {

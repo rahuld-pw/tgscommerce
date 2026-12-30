@@ -56,6 +56,8 @@ export async function generateMetadata({ params }: PageProps<'/p/[slug]'>): Prom
     title: p.name,
     description,
     alternates: { canonical: `/p/${p.slug}` },
+    // D-204: kit-only items are not sold here, so search engines should index the kits instead.
+    ...(p.kitOnly ? { robots: { index: false } } : {}),
     openGraph: {
       title: p.name,
       description,
@@ -115,20 +117,24 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
     <div className="space-y-8">
       <JsonLd
         data={[
-          productJsonLd({
-            name: product.name,
-            slug: product.slug,
-            path: `/p/${product.slug}`,
-            description: product.description,
-            brand: product.brand,
-            isbn: product.isbn,
-            author: product.author,
-            category: product.category.name,
-            imageUrls: product.images.map((i) => s.publicUrl(i.key)),
-            skus: product.skus,
-            available,
-            rating: product.rating,
-          }),
+          ...(product.kitOnly
+            ? []
+            : [
+                productJsonLd({
+                  name: product.name,
+                  slug: product.slug,
+                  path: `/p/${product.slug}`,
+                  description: product.description,
+                  brand: product.brand,
+                  isbn: product.isbn,
+                  author: product.author,
+                  category: product.category.name,
+                  imageUrls: product.images.map((i) => s.publicUrl(i.key)),
+                  skus: product.skus,
+                  available,
+                  rating: product.rating,
+                }),
+              ]),
           breadcrumbJsonLd([
             [product.category.name, `/c/${product.category.slug}`],
             [product.name, `/p/${product.slug}`],
@@ -144,7 +150,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
           {product.category.name}
         </Link>
       </nav>
-      <TrackView id={product.id} slug={product.slug} name={product.name} />
+      {!product.kitOnly && <TrackView id={product.id} slug={product.slug} name={product.name} />}
       <div className="grid gap-8 md:grid-cols-2" data-fly-source>
         <ProductGallery
           productId={product.id}
@@ -173,7 +179,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
           )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <RatingLine rating={product.rating} />
-            <div className="flex items-center gap-2">
+            <div className={product.kitOnly ? 'hidden' : 'flex items-center gap-2'}>
               <CompareButton id={product.id} slug={product.slug} name={product.name} />
               <WishlistButton
                 productId={product.id}
@@ -200,16 +206,20 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
               ))}
             </p>
           )}
-          <VariantPicker
-            preferPickup={preferPickup}
-            skus={product.skus}
-            optionAxes={product.optionAxes}
-            availability={bySku}
-            pincode={loc?.pincode ?? null}
-            initialSkuId={product.skus.find((x) => x.skuCode === skuCode)?.id}
-            alerts={alerts}
-            sizeHints={sizeHints}
-          />
+          {product.kitOnly ? (
+            <KitOnlyBox kits={product.inKits} />
+          ) : (
+            <VariantPicker
+              preferPickup={preferPickup}
+              skus={product.skus}
+              optionAxes={product.optionAxes}
+              availability={bySku}
+              pincode={loc?.pincode ?? null}
+              initialSkuId={product.skus.find((x) => x.skuCode === skuCode)?.id}
+              alerts={alerts}
+              sizeHints={sizeHints}
+            />
+          )}
           <ul className="grid grid-cols-2 gap-2 border-t border-ink-300/50 pt-4 text-xs text-ink-700">
             {[
               [StoreIcon, t.home.trustPickup, t.home.trustPickupHint],
@@ -253,13 +263,15 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
           page={typeof sp.rpage === 'string' ? Math.max(1, Number(sp.rpage) || 1) : undefined}
         />
       </Suspense>
-      <StickyBuyBar
-        name={product.name}
-        emoji={emoji}
-        imageUrl={product.images[0] ? s.publicUrl(product.images[0].key) : null}
-        pricePaise={Math.min(...product.skus.map((x) => x.offer?.pricePaise ?? x.pricePaise))}
-        mrpPaise={Math.max(...product.skus.map((x) => x.mrpPaise))}
-      />
+      {!product.kitOnly && (
+        <StickyBuyBar
+          name={product.name}
+          emoji={emoji}
+          imageUrl={product.images[0] ? s.publicUrl(product.images[0].key) : null}
+          pricePaise={Math.min(...product.skus.map((x) => x.offer?.pricePaise ?? x.pricePaise))}
+          mrpPaise={Math.max(...product.skus.map((x) => x.mrpPaise))}
+        />
+      )}
       <Suspense fallback={null}>
         <ProductRecommendations
           productId={product.id}
@@ -268,6 +280,35 @@ export default async function ProductPage({ params, searchParams }: PageProps<'/
         />
       </Suspense>
       <RecentlyViewed exclude={product.id} />
+    </div>
+  );
+}
+
+/** D-204: a kit-only item has no buy box; it points to the kits that hold it. */
+function KitOnlyBox({ kits }: { kits: { name: string; slug: string }[] }) {
+  return (
+    <div
+      className="space-y-2 rounded-2xl bg-brand-50 p-4 ring-1 ring-brand-100"
+      data-testid="kit-only"
+    >
+      <p className="font-semibold text-ink-900">{t.catalog.kitOnly.title}</p>
+      <p className="text-sm text-ink-700">
+        {kits.length ? t.catalog.kitOnly.hint : t.catalog.kitOnly.none}
+      </p>
+      {kits.length > 0 && (
+        <ul className="space-y-1">
+          {kits.map((k) => (
+            <li key={k.slug}>
+              <Link
+                href={`/kits/${k.slug}` as Route}
+                className="font-semibold text-brand-700 hover:underline"
+              >
+                {k.name} →
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

@@ -131,7 +131,8 @@ export async function listProducts(
 ): Promise<ListResult> {
   const page = Math.max(1, Math.floor(filters.page ?? 1));
   const pageSize = Math.min(60, Math.max(1, Math.floor(filters.pageSize ?? 24)));
-  const conditions = [sql`p.status = 'active'`];
+  // D-204: kit-only products never list on their own (cards, search, sponsored, add-ons …).
+  const conditions = [sql`p.status = 'active'`, sql`not p.kit_only`];
 
   let rankedIds: string[] | null = null;
   let searchNote: SearchNote | null = null;
@@ -336,6 +337,10 @@ export interface ProductDetail {
   schools: { id: string; name: string; slug: string }[];
   /** Option axes for the variant picker, e.g. { size: ['22','24'] }. */
   optionAxes: Record<string, string[]>;
+  /** D-204: sold only inside kits; the page lists `inKits` instead of a buy box. */
+  kitOnly: boolean;
+  /** Active kits holding this product (filled for kit-only products). */
+  inKits: { name: string; slug: string }[];
 }
 
 export async function getProductDetail(
@@ -384,6 +389,8 @@ export async function getProductDetail(
     p.product.brandId ? brandById(db, p.product.brandId) : Promise.resolve(null),
   ]);
   if (skus.length === 0) throw notFound('product');
+  const kitOnly = p.product.type === 'standard' && p.product.kitOnly;
+  const inKits = kitOnly ? await kitsHolding(db, pid) : [];
   const offers = await offerPrices(
     db,
     skus.map((s) => s.id),
@@ -433,7 +440,21 @@ export async function getProductDetail(
     grades: grades.map((g) => g.grade),
     schools,
     optionAxes,
+    kitOnly,
+    inKits,
   };
+}
+
+/** Active kits with a component from this product, by name (D-204). */
+async function kitsHolding(db: Executor, productId: string) {
+  return (await db.execute(sql`
+    select distinct kp.name, kp.slug
+      from ${schema.kitComponents} kc
+      join ${schema.skus} cs on cs.id = kc.component_sku_id and cs.product_id = ${productId}
+      join ${schema.skus} ks on ks.id = kc.kit_sku_id and ks.active
+      join ${schema.products} kp on kp.id = ks.product_id and kp.status = 'active'
+     order by kp.name
+     limit 24`)) as unknown as { name: string; slug: string }[];
 }
 
 // ---------------------------------------------------------------- kits

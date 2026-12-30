@@ -119,7 +119,7 @@ export async function brandById(db: Executor, id: string): Promise<BrandPublic |
 export async function shopBrands(db: Executor): Promise<(BrandPublic & { products: number })[]> {
   const rows = (await db.execute(sql`
     select ${PUBLIC_COLS}, count(p.id)::int as products
-      from brands b join products p on p.brand_id = b.id and p.status = 'active'
+      from brands b join products p on p.brand_id = b.id and p.status = 'active' and not p.kit_only
      where b.active
      group by b.id order by lower(b.name)`)) as unknown as (BrandPublic & { products: number })[];
   return rows.map((r) => ({ ...r, products: Number(r.products) }));

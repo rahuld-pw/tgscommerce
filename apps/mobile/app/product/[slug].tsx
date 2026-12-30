@@ -58,7 +58,8 @@ export default function Product() {
 
   const product = r.data?.product;
   useEffect(() => {
-    if (product) void rememberViewed({ slug: product.slug, name: product.name, kit: false });
+    if (product && !product.kitOnly)
+      void rememberViewed({ slug: product.slug, name: product.name, kit: false });
   }, [product]);
   const sku = useMemo(() => {
     if (!product) return null;
@@ -143,68 +144,86 @@ export default function Product() {
         ) : (
           <View />
         )}
-        <WishlistHeart productId={product.id} />
+        {product.kitOnly ? null : <WishlistHeart productId={product.id} />}
       </View>
-      <Price
-        paise={sku.offer?.pricePaise ?? sku.pricePaise}
-        mrpPaise={sku.mrpPaise}
-        label={sku.offer?.label}
-      />
-      <Muted>{t.catalog.inclGst}</Muted>
-      {product.optionAxes.size ? (
-        <SizeGuide
-          slug={product.slug}
-          skus={product.skus}
-          chosenSkuId={sku.id}
-          onChoose={(o) => setOpts(o)}
-        />
-      ) : null}
-      {Object.entries(product.optionAxes).map(([axis, values]) => (
-        <View key={axis} className="gap-1">
-          <Text className="text-sm font-medium capitalize text-ink-700">{axis}</Text>
-          <Chips
-            options={values.map((v) => ({ value: v, label: v }))}
-            value={opts[axis] ?? sku.options[axis] ?? ''}
-            onChange={(v) => setOpts({ ...sku.options, ...opts, [axis]: v })}
+      {product.kitOnly ? (
+        <Card testID="kit-only">
+          <H2>{t.catalog.kitOnly.title}</H2>
+          <Muted>{product.inKits.length ? t.catalog.kitOnly.hint : t.catalog.kitOnly.none}</Muted>
+          {product.inKits.map((k) => (
+            <Button
+              key={k.slug}
+              title={k.name}
+              icon="cube-outline"
+              variant="secondary"
+              onPress={() => router.push(`/kit/${k.slug}`)}
+            />
+          ))}
+        </Card>
+      ) : (
+        <>
+          <Price
+            paise={sku.offer?.pricePaise ?? sku.pricePaise}
+            mrpPaise={sku.mrpPaise}
+            label={sku.offer?.label}
           />
-        </View>
-      ))}
-      <Card>
-        <H2>{t.catalog.howToGet}</H2>
-        <LocationChip />
-        <FulfilmentPicker
-          availability={availability}
-          value={choice}
-          onChange={setChoice}
-          pincode={pincode}
-        />
-      </Card>
-      {msg ? (
-        msg.ok ? (
-          <Notice tone="success" message={msg.text} />
-        ) : (
-          <ErrorBox message={msg.text} />
-        )
-      ) : null}
-      <Button
-        testID="add-to-cart"
-        title={t.catalog.addToCart}
-        icon="bag-add"
-        busy={busy}
-        disabled={!choice}
-        onPress={() => add()}
-      />
-      {sku && pincode && availability?.reason === 'out_of_stock' ? (
-        <StockAlert skuId={sku.id} pincode={pincode} />
-      ) : null}
-      {msg?.ok ? (
-        <Button
-          title={t.cart.viewCart}
-          icon="bag-handle-outline"
-          variant="secondary"
-          onPress={() => router.push('/cart')}
-        />
-      ) : null}
+          <Muted>{t.catalog.inclGst}</Muted>
+          {product.optionAxes.size ? (
+            <SizeGuide
+              slug={product.slug}
+              skus={product.skus}
+              chosenSkuId={sku.id}
+              onChoose={(o) => setOpts(o)}
+            />
+          ) : null}
+          {Object.entries(product.optionAxes).map(([axis, values]) => (
+            <View key={axis} className="gap-1">
+              <Text className="text-sm font-medium capitalize text-ink-700">{axis}</Text>
+              <Chips
+                options={values.map((v) => ({ value: v, label: v }))}
+                value={opts[axis] ?? sku.options[axis] ?? ''}
+                onChange={(v) => setOpts({ ...sku.options, ...opts, [axis]: v })}
+              />
+            </View>
+          ))}
+          <Card>
+            <H2>{t.catalog.howToGet}</H2>
+            <LocationChip />
+            <FulfilmentPicker
+              availability={availability}
+              value={choice}
+              onChange={setChoice}
+              pincode={pincode}
+            />
+          </Card>
+          {msg ? (
+            msg.ok ? (
+              <Notice tone="success" message={msg.text} />
+            ) : (
+              <ErrorBox message={msg.text} />
+            )
+          ) : null}
+          <Button
+            testID="add-to-cart"
+            title={t.catalog.addToCart}
+            icon="bag-add"
+            busy={busy}
+            disabled={!choice}
+            onPress={() => add()}
+          />
+          {sku && pincode && availability?.reason === 'out_of_stock' ? (
+            <StockAlert skuId={sku.id} pincode={pincode} />
+          ) : null}
+          {msg?.ok ? (
+            <Button
+              title={t.cart.viewCart}
+              icon="bag-handle-outline"
+              variant="secondary"
+              onPress={() => router.push('/cart')}
+            />
+          ) : null}
+        </>
+      )}
       {product.description ? (
         <Card>
           <H2>{t.catalog.description}</H2>

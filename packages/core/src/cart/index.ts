@@ -96,6 +96,10 @@ async function validateLine(
     throw new DomainError('sku_unavailable', 'this item is not available', 422, {
       skuId: input.skuId,
     });
+  if (sku.kitOnly)
+    throw new DomainError('kit_only', 'this item is sold only as part of a kit', 422, {
+      skuId: input.skuId,
+    });
   const deselected = [...new Set(input.deselectedComponentIds ?? [])].sort();
   if (deselected.length) {
     if (sku.kind !== 'virtual_kit') throw invalid('only kits have optional components');

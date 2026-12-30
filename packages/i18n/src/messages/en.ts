@@ -177,6 +177,11 @@ export const en = {
     isbn: 'ISBN',
     edition: 'Edition',
     packedKit: 'Comes ready-packed',
+    kitOnly: {
+      title: 'Sold only as part of a kit',
+      hint: 'Buy it in one of these kits:',
+      none: 'It is not in any kit you can buy right now.',
+    },
     under: 'Under ₹{n}',
     between: '₹{min}–₹{max}',
     over: '₹{n} and above',
@@ -474,6 +479,9 @@ export const en = {
         'Own brand (shows the own-brand badge and counts in the own-brand margin report)',
       checkoutAddon: 'Offer as an add-on on the cart and checkout (covering, labels, bags)',
       personalised: 'Personalised: the shopper types text to print on labels or covers',
+      kitOnly: 'Sold only in kits',
+      kitOnlyHint:
+        'Hidden from listings and search, and cannot be bought on its own. It still sells inside kits and at the store counter.',
     },
     kitStock: {
       virtual: 'Virtual (built from item stock)',
@@ -900,6 +908,7 @@ export const en = {
     onlyLeft: 'Only {n} available',
     errors: {
       sku_unavailable: 'This item is not available any more.',
+      kit_only: 'This item is sold only as part of a kit.',
       invalid: 'Please check the quantity.',
       not_found: 'That item is no longer in your cart.',
       generic: 'Could not update your cart. Please try again.',

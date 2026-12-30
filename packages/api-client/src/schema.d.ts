@@ -6266,6 +6266,11 @@ export type components = {
       optionAxes: {
         [key: string]: string[];
       };
+      kitOnly: boolean;
+      inKits: {
+        name: string;
+        slug: string;
+      }[];
     };
     ProductResponse: {
       product: components['schemas']['ProductDetail'];
@@ -6311,6 +6316,11 @@ export type components = {
       optionAxes: {
         [key: string]: string[];
       };
+      kitOnly: boolean;
+      inKits: {
+        name: string;
+        slug: string;
+      }[];
       kit: {
         skuId: string;
         /** @enum {string} */

@@ -6177,6 +6177,19 @@
               "type": "array",
               "items": { "type": "string" }
             }
+          },
+          "kitOnly": { "type": "boolean" },
+          "inKits": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string" },
+                "slug": { "type": "string" }
+              },
+              "required": ["name", "slug"],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -6200,7 +6213,9 @@
           "skus",
           "grades",
           "schools",
-          "optionAxes"
+          "optionAxes",
+          "kitOnly",
+          "inKits"
         ],
         "additionalProperties": false
       },
@@ -6297,6 +6312,19 @@
               "items": { "type": "string" }
             }
           },
+          "kitOnly": { "type": "boolean" },
+          "inKits": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string" },
+                "slug": { "type": "string" }
+              },
+              "required": ["name", "slug"],
+              "additionalProperties": false
+            }
+          },
           "kit": {
             "type": "object",
             "properties": {
@@ -6386,6 +6414,8 @@
           "grades",
           "schools",
           "optionAxes",
+          "kitOnly",
+          "inKits",
           "kit"
         ],
         "additionalProperties": false

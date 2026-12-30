@@ -52,7 +52,8 @@ export async function watchStock(
   return db.transaction(async (tx) => {
     const [sku] = (await tx.execute(sql`
       select k.id from ${schema.skus} k join ${schema.products} p on p.id = k.product_id
-       where k.id = ${input.skuId} and k.active and p.status = 'active'`)) as unknown as {
+       where k.id = ${input.skuId} and k.active and p.status = 'active'
+         and not p.kit_only`)) as unknown as {
       id: string;
     }[];
     if (!sku) throw notFound('item');

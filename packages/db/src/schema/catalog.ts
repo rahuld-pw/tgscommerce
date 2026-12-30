@@ -56,6 +56,8 @@ export const products = pgTable(
     ratingSum: integer('rating_sum').notNull().default(0),
     /** Our own brand (D-130): badge, filter and margin report. */
     privateLabel: boolean('private_label').notNull().default(false),
+    /** D-204: sold only inside kits; hidden from listings and refused in the cart on its own. */
+    kitOnly: boolean('kit_only').notNull().default(false),
     /** Offered as an add-on on the cart and checkout pages. */
     checkoutAddon: boolean('checkout_addon').notNull().default(false),
     /** Asks for a name to print (name labels) or a note (covering service). */

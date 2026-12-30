@@ -256,6 +256,9 @@ export const productDetailSchema = z
     grades: z.array(z.number().int()),
     schools: z.array(ref),
     optionAxes: z.record(z.string(), z.array(z.string())),
+    /** D-204: sold only inside kits; list `inKits` instead of a buy box. */
+    kitOnly: z.boolean(),
+    inKits: z.array(z.object({ name: z.string(), slug: z.string() })),
   })
   .meta({ id: 'ProductDetail' });
 
