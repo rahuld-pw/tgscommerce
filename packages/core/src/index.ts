@@ -45,6 +45,7 @@ export * from './orders/queries';
 export * from './orders/addresses';
 export * from './orders/timeline';
 export * from './orders/maps';
+export * from './fulfilment/live-tracking';
 export * from './fulfilment/machine';
 export * from './fulfilment/refund-math';
 export * from './fulfilment/context';

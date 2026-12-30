@@ -3271,6 +3271,47 @@
         }
       }
     },
+    "/shipments/{shipmentId}/position": {
+      "post": {
+        "summary": "Share the delivery person’s position while out for delivery (D-205)",
+        "tags": ["agent"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "shipmentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PositionInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PositionResult" }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/home": {
       "get": {
         "summary": "Home-page hero slides and promoted products (same as the web home page)",
@@ -5157,6 +5198,39 @@
                   "required": ["coupon"],
                   "additionalProperties": false
                 }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/shipments/{shipmentId}/live": {
+      "get": {
+        "summary": "Live position of my delivery while it is out for delivery (D-205)",
+        "tags": ["orders"],
+        "security": [{ "bearer": [] }, { "cookie": [] }],
+        "parameters": [
+          {
+            "name": "shipmentId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LiveTracking" }
               }
             }
           },
@@ -8756,6 +8830,78 @@
           "expiresAt": { "type": "string" }
         },
         "required": ["url", "amountPaise", "expiresAt"],
+        "additionalProperties": false
+      },
+      "PositionInput": {
+        "type": "object",
+        "properties": {
+          "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+          "lng": { "type": "number", "minimum": -180, "maximum": 180 },
+          "accuracyM": { "nullable": true },
+          "recordedAt": { "nullable": true }
+        },
+        "required": ["lat", "lng"],
+        "additionalProperties": false
+      },
+      "PositionResult": {
+        "type": "object",
+        "properties": {
+          "ok": { "type": "boolean", "enum": [true] },
+          "saved": { "type": "boolean" }
+        },
+        "required": ["ok", "saved"],
+        "additionalProperties": false
+      },
+      "LiveTracking": {
+        "type": "object",
+        "properties": {
+          "active": { "type": "boolean" },
+          "position": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "lat": { "type": "number" },
+              "lng": { "type": "number" },
+              "accuracyM": { "nullable": true, "type": "integer" },
+              "updatedAt": { "type": "string" }
+            },
+            "required": ["lat", "lng", "accuracyM", "updatedAt"],
+            "additionalProperties": false
+          },
+          "destination": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "lat": { "type": "number" },
+              "lng": { "type": "number" }
+            },
+            "required": ["lat", "lng"],
+            "additionalProperties": false
+          },
+          "store": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "lat": { "type": "number" },
+              "lng": { "type": "number" },
+              "name": { "type": "string" }
+            },
+            "required": ["lat", "lng", "name"],
+            "additionalProperties": false
+          },
+          "distanceKm": { "nullable": true, "type": "number" },
+          "etaMinutes": { "nullable": true, "type": "integer" },
+          "agentFirstName": { "nullable": true, "type": "string" }
+        },
+        "required": [
+          "active",
+          "position",
+          "destination",
+          "store",
+          "distanceKm",
+          "etaMinutes",
+          "agentFirstName"
+        ],
         "additionalProperties": false
       },
       "BooklistSummary": {

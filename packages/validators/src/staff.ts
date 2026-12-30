@@ -399,3 +399,37 @@ export const paymentLinkSchema = z
     expiresAt: z.string(),
   })
   .meta({ id: 'PaymentLink' });
+
+// ---------------------------------------------------------------- live tracking (D-205)
+
+/** The delivery person's position, sent every ~20 s while a drop is out for delivery. */
+export const positionInputSchema = z
+  .object({
+    lat: z.number().min(-90).max(90),
+    lng: z.number().min(-180).max(180),
+    /** GPS accuracy radius in metres, if the device reports it. */
+    accuracyM: z.number().min(0).max(100_000).transform(Math.round).nullish(),
+    /** When the device took the fix; the server never stores a time in the future. */
+    recordedAt: z.coerce.date().nullish(),
+  })
+  .meta({ id: 'PositionInput' });
+export type PositionInput = z.input<typeof positionInputSchema>;
+
+export const positionResultSchema = z
+  .object({ ok: z.literal(true), saved: z.boolean() })
+  .meta({ id: 'PositionResult' });
+
+const livePoint = z.object({ lat: z.number(), lng: z.number() });
+export const liveTrackingSchema = z
+  .object({
+    active: z.boolean(),
+    position: livePoint
+      .extend({ accuracyM: z.number().int().nullable(), updatedAt: z.string() })
+      .nullable(),
+    destination: livePoint.nullable(),
+    store: livePoint.extend({ name: z.string() }).nullable(),
+    distanceKm: z.number().nullable(),
+    etaMinutes: z.number().int().nullable(),
+    agentFirstName: z.string().nullable(),
+  })
+  .meta({ id: 'LiveTracking' });

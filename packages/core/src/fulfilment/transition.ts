@@ -283,6 +283,12 @@ export async function transition(
   if (!row)
     throw new DomainError('stale', 'this shipment changed meanwhile; reload and try again', 409);
 
+  // Live tracking ends with the drop (D-205): no position outlives out_for_delivery.
+  if (from === 'out_for_delivery')
+    await fx.tx
+      .delete(schema.deliveryPositions)
+      .where(sql`${schema.deliveryPositions.shipmentId} = ${s.id}`);
+
   const actorId = fx.actor.kind === 'user' ? fx.actor.user.userId : null;
   await fx.tx.insert(schema.shipmentEvents).values({
     shipmentId: s.id,

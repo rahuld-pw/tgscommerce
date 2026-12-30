@@ -3468,6 +3468,57 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/shipments/{shipmentId}/position': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Share the delivery person’s position while out for delivery (D-205) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          shipmentId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PositionInput'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PositionResult'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/home': {
     parameters: {
       query?: never;
@@ -5554,6 +5605,53 @@ export type paths = {
     patch?: never;
     trace?: never;
   };
+  '/me/shipments/{shipmentId}/live': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Live position of my delivery while it is out for delivery (D-205) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          shipmentId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['LiveTracking'];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['Error'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/me/shipments/{shipmentId}/queue-token': {
     parameters: {
       query?: never;
@@ -7411,6 +7509,38 @@ export type components = {
       url: string;
       amountPaise: number;
       expiresAt: string;
+    };
+    PositionInput: {
+      lat: number;
+      lng: number;
+      accuracyM?: unknown;
+      recordedAt?: unknown;
+    };
+    PositionResult: {
+      /** @enum {boolean} */
+      ok: true;
+      saved: boolean;
+    };
+    LiveTracking: {
+      active: boolean;
+      position: {
+        lat: number;
+        lng: number;
+        accuracyM: number | null;
+        updatedAt: string;
+      } | null;
+      destination: {
+        lat: number;
+        lng: number;
+      } | null;
+      store: {
+        lat: number;
+        lng: number;
+        name: string;
+      } | null;
+      distanceKm: number | null;
+      etaMinutes: number | null;
+      agentFirstName: string | null;
     };
     BooklistSummary: {
       id: string;

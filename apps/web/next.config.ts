@@ -14,13 +14,20 @@ const dev = process.env.NODE_ENV === 'development';
  * storage bucket, whose host differs per environment). Next.js needs inline scripts for its
  * bootstrap ('unsafe-inline' without nonces keeps pages statically cacheable), and eval in dev.
  */
+// Live tracking map tiles (D-205): OpenFreeMap unless NEXT_PUBLIC_MAP_STYLE_URL points elsewhere.
+const mapOrigin = new URL(
+  process.env.NEXT_PUBLIC_MAP_STYLE_URL || 'https://tiles.openfreemap.org/styles/liberty',
+).origin;
+
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' https://checkout.razorpay.com${dev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' https://*.razorpay.com${dev ? ' ws:' : ''}`,
+  `connect-src 'self' https://*.razorpay.com ${mapOrigin}${dev ? ' ws:' : ''}`,
+  // MapLibre runs its tile workers from blob: URLs.
+  "worker-src 'self' blob:",
   // OpenStreetMap embeds on store pages (D-188).
   'frame-src https://api.razorpay.com https://checkout.razorpay.com https://www.openstreetmap.org',
   "frame-ancestors 'none'",

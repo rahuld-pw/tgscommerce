@@ -23,6 +23,7 @@ import {
 } from '../../components/ui';
 import { api, call, errorText, postForm, type Schemas } from '../../lib/api';
 import { currentFix } from '../../lib/gps';
+import { LiveShare } from '../../components/live-share';
 import { format, t } from '../../lib/i18n';
 import { istDateTime, parseDeliveryScan } from '../../lib/logic';
 import { useLoad } from '../../lib/use-load';
@@ -285,6 +286,9 @@ export default function Drop() {
           </Muted>
         ))}
       </Card>
+      {out && s.mode === 'own_delivery' && s.as.includes('agent') ? (
+        <LiveShare shipmentId={s.id} />
+      ) : null}
       {error ? <ErrorBox message={error} /> : null}
 
       {s.next.includes('out_for_delivery') && s.as.includes('agent') ? (

@@ -30,6 +30,7 @@ export const legal = {
         'Orders: delivery addresses, the student profiles you add (student name, school and class) so we can suggest the right books and kits, what you ordered, and pickup or delivery details.',
         'Payments: the payment is handled by our payment partner (Razorpay). We receive a payment reference and status, never your card or UPI PIN.',
         'Deliveries: when an order is handed over we keep a record of the one-time code check, and our delivery staff may take a photo and record the location as proof of delivery.',
+        'Live tracking: while our own delivery person is on the way to you, their phone shares its location so you can see it on your order page. Only you and our staff can see it, and it is deleted as soon as the delivery is completed or fails. Maps use OpenStreetMap data served by OpenFreeMap.',
         'Technical: your IP address and device details for security and rate limiting, and cookies that keep you signed in and remember your cart and pincode.',
       ],
     },

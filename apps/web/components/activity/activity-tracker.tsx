@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useSyncExternalStore } from 'react';
 import { t } from '@/lib/i18n';
+import { BACKGROUND_HEADER } from '@/lib/background-fetch';
 
 /**
  * One tracker for the whole site (shop, admin, store and delivery panels):
@@ -105,6 +106,8 @@ function headerOf(init: RequestInit | undefined, input: RequestInfo | URL, name:
 }
 
 function tracked(input: RequestInfo | URL, init?: RequestInit): boolean {
+  // Background polling (live tracking, D-205) never shows the activity bar.
+  if (headerOf(init, input, BACKGROUND_HEADER)) return false;
   if (headerOf(init, input, 'Next-Action')) return true;
   if (headerOf(init, input, 'RSC') && !headerOf(init, input, 'Next-Router-Prefetch')) return true;
   const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();

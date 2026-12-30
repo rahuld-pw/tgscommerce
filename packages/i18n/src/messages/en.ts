@@ -1055,6 +1055,21 @@ export const en = {
     pickupHintOnly: 'Code ending in {hint}',
     pickupCodeSoon:
       'Your pickup code and QR will show here, and we will send them to you, once your order is ready at the store.',
+    live: {
+      title: 'Live tracking',
+      onTheWay: '{name} is on the way',
+      onTheWayNoName: 'Your delivery is on the way',
+      eta: 'About {min} min away',
+      distance: '{km} km away',
+      waiting:
+        'Waiting for the delivery person’s location. It shows here once they start sharing it.',
+      updated: 'Updated {time}',
+      noPin: 'Your address has no map location, so we can’t tell how far away they are.',
+      rider: 'Delivery person',
+      you: 'Your address',
+      mapLabel: 'Map showing where your delivery is',
+      openMap: 'See it on the map',
+    },
     deliveryCodeSoon:
       'Your delivery code and QR will show here, and we will send them to you, when your order is out for delivery.',
     pickupWindow: 'Collect from {from} until {until}',
@@ -1286,6 +1301,20 @@ export const en = {
     map: 'Map',
     navigate: 'Open in Maps',
     navigatePin: 'Navigate to pin',
+    live: {
+      sharing: 'Sharing your location with the customer',
+      sharingHint:
+        'Keep this page open while you ride. Sharing stops when the drop is delivered or failed.',
+      paused: 'Location sharing is paused',
+      pause: 'Pause',
+      resume: 'Share my location',
+      denied:
+        'Location is blocked. Allow location for this site in the browser settings to share it.',
+      unsupported: 'This browser cannot share your location.',
+      deniedApp: 'Location is off for this app. Turn it on in the phone settings to share it.',
+      ended: 'This drop is not being tracked any more.',
+      lastSent: 'Last sent {time}',
+    },
     collect: 'Collect {amount} in cash',
     start: 'Start delivery',
     openBox: 'Open-box check',

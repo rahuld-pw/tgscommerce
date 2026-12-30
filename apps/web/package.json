@@ -33,6 +33,7 @@
     "@sentry/nextjs": "11.27.0",
     "@vercel/functions": "4.0.5",
     "jsqr": "1.4.0",
+    "maplibre-gl": "^5.24.2",
     "next": "16.5.1",
     "qrcode": "1.5.4",
     "react": "19.3.1",

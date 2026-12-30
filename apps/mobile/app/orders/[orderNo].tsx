@@ -5,6 +5,7 @@ import { Alert, Linking, Pressable, Text, View } from 'react-native';
 import { addressText } from '../../components/address-form';
 import { Qr } from '../../components/qr';
 import { QueueCard } from '../../components/queue-card';
+import { LiveCard } from '../../components/live-card';
 import { ExchangeCard } from '../../components/exchange-card';
 import { HelpCard } from '../../components/help-card';
 import { ScratchCard } from '../../components/prize-card';
@@ -88,7 +89,17 @@ const DELIVERY_SLOT_STATUSES: string[] = [
   'rescheduled',
 ];
 
-function ShipmentCard({ s, names }: { s: Shipment; names: Map<string, string> }) {
+function ShipmentCard({
+  s,
+  names,
+  orderNo,
+  onEnded,
+}: {
+  s: Shipment;
+  names: Map<string, string>;
+  orderNo: string;
+  onEnded: () => void;
+}) {
   const ready = s.status === 'ready_for_pickup';
   return (
     <Card testID="shipment">
@@ -158,6 +169,9 @@ function ShipmentCard({ s, names }: { s: Shipment; names: Map<string, string> })
         'ndr',
       ].includes(s.status) ? (
         <Muted>{t.orders.deliveryCodeSoon}</Muted>
+      ) : null}
+      {s.mode === 'own_delivery' && s.status === 'out_for_delivery' ? (
+        <LiveCard shipmentId={s.id} orderNo={orderNo} onEnded={onEnded} />
       ) : null}
       {s.deliveryOtp ? (
         <View className="items-center gap-1 rounded-md bg-brand-50 p-3">
@@ -307,6 +321,8 @@ export default function OrderScreen() {
   const [error, setError] = useState<string | null>(null);
   const [returning, setReturning] = useState(false);
   const { pincode, mode } = useLocation();
+  // The drop ended while live tracking was open: show the new status.
+  const reload = () => void r.reload();
 
   const cancel = () =>
     Alert.alert(t.orders.cancel, t.mobile.orders.cancelConfirm, [
@@ -382,7 +398,7 @@ export default function OrderScreen() {
         ) : null}
       </Card>
       {o.shipmentDetails.map((s) => (
-        <ShipmentCard key={s.id} s={s} names={names} />
+        <ShipmentCard key={s.id} s={s} names={names} orderNo={o.orderNo} onEnded={reload} />
       ))}
       <Card>
         <H2>{t.orders.priceDetails}</H2>

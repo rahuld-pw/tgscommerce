@@ -121,10 +121,22 @@ test('own delivery: assign agent, out for delivery, agent completes with the OTP
   // The code also comes as a QR for the agent to scan (D-126).
   await expect(page.getByTestId('delivery-qr').locator('svg')).toBeVisible();
 
-  const agent = await browser.newPage();
+  // Live tracking (D-205): nothing to show until the agent shares a position.
+  await expect(page.getByTestId('live-summary')).toContainText('Waiting');
+
+  const agent = await browser.newPage({
+    geolocation: { latitude: 13.0358, longitude: 77.597 },
+    permissions: ['geolocation'],
+  });
   await staffLogin(agent, 'agent.gk-blr-n@penpencil.test', '/agent');
   await agent.getByRole('link', { name: `Drop ${orderNo}-1` }).click();
   await expect(agent.getByTestId('drop-status')).toHaveText('Out for delivery');
+  await expect(agent.getByTestId('live-share')).toHaveAttribute('data-state', 'on');
+  await expect(agent.getByTestId('live-share')).toContainText('Last sent');
+  await page.reload();
+  // The test address has no map pin, so there is a position but no distance.
+  await expect(page.getByTestId('live-updated')).toBeVisible();
+  await expect(page.getByTestId('live-summary')).toContainText('no map location');
   await agent.getByLabel('Customer’s OTP').fill(otp === '000000' ? '111111' : '000000');
   await agent.getByRole('button', { name: 'Complete delivery' }).click();
   await expect(status(agent).first()).toContainText(/not right/);
@@ -142,6 +154,7 @@ test('own delivery: assign agent, out for delivery, agent completes with the OTP
   await page.reload();
   await expect(page.getByTestId('shipment')).toContainText('Delivered');
   await expect(page.getByTestId('delivery-otp')).toHaveCount(0);
+  await expect(page.getByTestId('live-tracking')).toHaveCount(0);
   // Delivered uniforms can be returned (unused with tags).
   await expect(page.getByTestId('return-form')).toBeVisible();
 });

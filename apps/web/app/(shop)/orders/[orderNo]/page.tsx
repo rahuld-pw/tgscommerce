@@ -9,6 +9,7 @@ import {
   exchangeOptions,
   getMyOrder,
   listChildren,
+  liveTracking,
   type OrderDetail,
   deliverySlots,
   myHelpRequests,
@@ -46,6 +47,7 @@ import { db } from '@/server/db';
 import { env } from '@/server/env';
 import { webPushPublicKey } from '@/server/services';
 import { PdfLink } from '@/components/pdf-link';
+import { LiveMap } from '@/components/tracking/live-map';
 
 export const metadata: Metadata = { title: 'Order', robots: { index: false } };
 export const dynamic = 'force-dynamic';
@@ -120,6 +122,14 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
           async (s) =>
             [s.id, await myQueueToken(db(), { userId: user.userId, shipmentId: s.id })] as const,
         ),
+    ),
+  );
+  // Live tracking (D-205) for own deliveries that are on the way now.
+  const lives = new Map(
+    await Promise.all(
+      order.shipmentDetails
+        .filter((s) => s.mode === 'own_delivery' && s.status === 'out_for_delivery')
+        .map(async (s) => [s.id, await liveTracking(db(), user.userId, s.id)] as const),
     ),
   );
   // Uniform size exchanges (D-167).
@@ -326,6 +336,10 @@ export default async function OrderPage({ params, searchParams }: PageProps<'/or
                     orderNo={order.orderNo}
                     shipmentId={s.id}
                   />
+                )}
+
+                {lives.get(s.id)?.active && (
+                  <LiveMap shipmentId={s.id} initial={lives.get(s.id)!} />
                 )}
 
                 {s.deliveryOtp && (

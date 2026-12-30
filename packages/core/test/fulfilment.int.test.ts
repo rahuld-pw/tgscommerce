@@ -4,6 +4,9 @@ import { schema, sql } from '@gk/db';
 import { createFakeProvider, fakeCheckoutSignature, type PaymentProvider } from '@gk/payments';
 import {
   addToCart,
+  etaMinutes,
+  liveTracking,
+  reportPosition,
   adminDeliveryFallback,
   assertVerified,
   assignAgent,
@@ -764,5 +767,65 @@ describe('allocation', () => {
     const items = await itemsOf(s.id);
     expect(items.every((i) => i.heldQty === i.quantity)).toBe(true);
     expect(await ledgerOk()).toBe(0);
+  });
+});
+
+describe('live tracking (D-205)', () => {
+  it('only the assigned agent shares, only the customer sees it, and it ends with the drop', async () => {
+    const o = await placeOrder([{ skuKey: 'eraser', quantity: 1 }]);
+    const s = o.shipments[0]!;
+    await db.execute(sql`update orders
+      set address_snapshot = address_snapshot || '{"lat": 13.04, "lng": 77.59}'::jsonb
+      where id = ${o.orderId}`);
+    // Not out yet: nothing to share, nothing to see.
+    const other = await staffAt(NORTH, 'store_staff');
+    expect((await liveTracking(db, o.userId, s.id)).active).toBe(false);
+    const { agent, otp } = await outForDelivery(s.id);
+    const me = agent.user.userId;
+    await expect(
+      reportPosition(db, other.user.userId, s.id, { lat: 13, lng: 77.6 }),
+    ).rejects.toMatchObject({ code: 'not_tracking' });
+    await expect(reportPosition(db, me, s.id, { lat: 200, lng: 0 })).rejects.toMatchObject({
+      code: 'invalid',
+    });
+
+    const t0 = new Date();
+    expect(
+      await reportPosition(db, me, s.id, { lat: 13.0, lng: 77.59, accuracyM: 12.4 }, t0),
+    ).toEqual({ saved: true });
+    // A second report within a few seconds is ignored.
+    const soon = new Date(t0.getTime() + 2_000);
+    expect(await reportPosition(db, me, s.id, { lat: 13.01, lng: 77.59 }, soon)).toEqual({
+      saved: false,
+    });
+    const live = await liveTracking(db, o.userId, s.id, soon);
+    expect(live).toMatchObject({
+      active: true,
+      position: { lat: 13.0, lng: 77.59, accuracyM: 12 },
+      destination: { lat: 13.04, lng: 77.59 },
+    });
+    expect(live.distanceKm).toBeCloseTo(4.4, 1);
+    expect(live.etaMinutes).toBe(etaMinutes(live.distanceKm!));
+    // Someone else's order is not found; a stale point is hidden.
+    await expect(liveTracking(db, other.user.userId, s.id)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+    const late = new Date(t0.getTime() + 11 * 60_000);
+    expect((await liveTracking(db, o.userId, s.id, late)).position).toBeNull();
+
+    await completeDelivery(deps, agent, { shipmentId: s.id, otp }, { now: later(60) });
+    const [left] = (await db.execute(
+      sql`select count(*)::int as n from delivery_positions where shipment_id = ${s.id}`,
+    )) as unknown as { n: number }[];
+    expect(left!.n).toBe(0);
+    expect((await liveTracking(db, o.userId, s.id)).active).toBe(false);
+    await expect(reportPosition(db, me, s.id, { lat: 13, lng: 77.6 })).rejects.toMatchObject({
+      code: 'not_tracking',
+    });
+  });
+
+  it('estimates minutes from distance', () => {
+    expect(etaMinutes(0)).toBe(1);
+    expect(etaMinutes(4)).toBe(18);
   });
 });

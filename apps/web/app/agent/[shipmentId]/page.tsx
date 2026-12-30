@@ -16,6 +16,7 @@ import {
 import { AdminForm } from '@/components/admin/admin-form';
 import { Field, Select } from '@/components/admin/fields';
 import { GpsFields } from '@/components/fulfilment/gps-fields';
+import { LiveShare } from '@/components/tracking/live-share';
 import { formatInr } from '@/lib/catalog-format';
 import { shipmentTone } from '@/lib/fulfilment-format';
 import { format, t } from '@/lib/i18n';
@@ -74,6 +75,7 @@ export default async function AgentDropPage({ params }: PageProps<'/agent/[shipm
             mapUrl={drop?.mapUrl ?? null}
             pinned={drop?.pinned ?? false}
           />
+          {out && v.mode === 'own_delivery' && <LiveShare shipmentId={v.id} />}
           <div className="border-t border-ink-100 pt-3">
             <p className="mb-2 text-xs font-bold tracking-[0.12em] text-ink-500 uppercase">
               {t.agent.items}

@@ -225,6 +225,25 @@ export const shipments = pgTable(
   ],
 );
 
+/**
+ * Live tracking (D-205): the delivery person's latest position for an own-delivery shipment
+ * while it is out for delivery. One row per shipment, overwritten; deleted when the shipment
+ * leaves out_for_delivery. Written and read only by the server.
+ */
+export const deliveryPositions = pgTable('delivery_positions', {
+  shipmentId: uuid('shipment_id')
+    .primaryKey()
+    .references(() => shipments.id, { onDelete: 'cascade' }),
+  agentId: uuid('agent_id')
+    .notNull()
+    .references(() => profiles.id, { onDelete: 'cascade' }),
+  lat: doublePrecision('lat').notNull(),
+  lng: doublePrecision('lng').notNull(),
+  accuracyM: integer('accuracy_m'),
+  recordedAt: tstz('recorded_at').notNull(),
+  updatedAt: tstz('updated_at').notNull().defaultNow(),
+});
+
 export const shipmentItems = pgTable(
   'shipment_items',
   {

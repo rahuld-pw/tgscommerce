@@ -330,6 +330,13 @@
       "when": 1798642789622,
       "tag": "0046_kit_only",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798646062842,
+      "tag": "0047_delivery_positions",
+      "breakpoints": true
     }
   ]
 }

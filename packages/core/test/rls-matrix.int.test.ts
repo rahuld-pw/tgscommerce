@@ -129,6 +129,7 @@ const CLASSES = {
   ],
   /** Server-only tables with RLS on and no policy at all. */
   internal: [
+    'delivery_positions',
     'dev_credentials',
     'dev_otps',
     'integration_settings',

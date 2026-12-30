@@ -719,6 +719,18 @@ const paths: Record<string, Record<string, Op>> = {
       response: z.object({ shipment: v.shipmentDetailSchema }),
     },
   },
+  '/shipments/{shipmentId}/position': {
+    post: {
+      // Only the assigned agent of an own-delivery drop that is out; otherwise 409 not_tracking
+      // (the client stops sharing). Reports closer than 8 s apart are ignored (saved: false).
+      summary: 'Share the delivery person’s position while out for delivery (D-205)',
+      tags: ['agent'],
+      auth: true,
+      path: ['shipmentId'],
+      body: v.positionInputSchema,
+      response: v.positionResultSchema,
+    },
+  },
   '/home': {
     get: {
       summary: 'Home-page hero slides and promoted products (same as the web home page)',
@@ -1089,6 +1101,15 @@ const paths: Record<string, Record<string, Op>> = {
       body: v.redeemInputSchema,
       response: z.object({ coupon: v.redeemResultSchema }),
       status: 201,
+    },
+  },
+  '/me/shipments/{shipmentId}/live': {
+    get: {
+      summary: 'Live position of my delivery while it is out for delivery (D-205)',
+      tags: ['orders'],
+      auth: true,
+      path: ['shipmentId'],
+      response: v.liveTrackingSchema,
     },
   },
   '/me/shipments/{shipmentId}/queue-token': {

@@ -63,6 +63,10 @@ const TARGETS = {
       select ctid from search_queries where day < (${cut('searchQueries')})::date limit ${BATCH})`,
   funnelEvents: (cut: Cutoff) => sql`delete from funnel_events where ctid in (
       select ctid from funnel_events where day < (${cut('funnelEvents')})::date limit ${BATCH})`,
+  // Live tracking (D-205): normally removed when the drop ends; this sweeps any left behind.
+  deliveryPositions: (cut: Cutoff) => sql`delete from delivery_positions where shipment_id in (
+      select p.shipment_id from delivery_positions p join shipments s on s.id = p.shipment_id
+       where p.updated_at < ${cut('shortLived')} or s.status <> 'out_for_delivery' limit ${BATCH})`,
   rateLimits: (cut: Cutoff) => sql`delete from rate_limits where ctid in (
       select ctid from rate_limits where window_start < ${cut('shortLived')} limit ${BATCH})`,
 } satisfies Record<string, (cut: Cutoff) => SQL>;

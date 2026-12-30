@@ -65,6 +65,7 @@ export const RESET_TABLES: Record<Exclude<ResetGroup, 'customers'>, readonly str
     'bulk_quote_items',
     'institution_accounts',
     'funnel_events',
+    'delivery_positions',
     'search_queries',
     'campaigns',
     'campaign_recipients',
