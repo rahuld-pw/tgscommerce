@@ -10,6 +10,7 @@ import {
   saveAddressAction,
   startCheckoutAction,
 } from '@/app/actions/cart';
+import { AddressPinField } from '@/components/address/pin-field';
 import { WalletIcon } from '@/components/icons';
 import { formatInr } from '@/lib/catalog-format';
 import { format, t } from '@/lib/i18n';
@@ -216,6 +217,7 @@ export function AddressForm({
         pattern: '[1-9][0-9]{5}',
         autoComplete: 'postal-code',
       })}
+      <AddressPinField />
       <div className="sm:col-span-2">
         {state && !state.ok && <p className="mb-2 text-sm text-danger">{state.message}</p>}
         <Button type="submit" variant="secondary" disabled={pending}>

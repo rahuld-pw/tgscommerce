@@ -11,18 +11,26 @@ const optionalText = (max: number) =>
     .nullable()
     .transform((v) => (v ? v : null));
 
-export const addressInputSchema = z.object({
-  label: optionalText(40),
-  name: text(100),
-  phone: phoneSchema,
-  line1: text(200),
-  line2: optionalText(200),
-  landmark: optionalText(120),
-  city: text(80),
-  state: text(80),
-  pincode: pincodeSchema,
-  isDefault: z.boolean().optional(),
-});
+export const addressInputSchema = z
+  .object({
+    label: optionalText(40),
+    name: text(100),
+    phone: phoneSchema,
+    line1: text(200),
+    line2: optionalText(200),
+    landmark: optionalText(120),
+    city: text(80),
+    state: text(80),
+    pincode: pincodeSchema,
+    isDefault: z.boolean().optional(),
+    /** Map pin from the customer's device (D-203); both or neither. null clears a saved pin. */
+    lat: z.number().min(-90).max(90).nullable().optional(),
+    lng: z.number().min(-180).max(180).nullable().optional(),
+  })
+  .refine((a) => (a.lat == null) === (a.lng == null), {
+    message: 'send both lat and lng, or neither',
+    path: ['lat'],
+  });
 export type AddressInput = z.input<typeof addressInputSchema>;
 
 const fulfilment = z.enum(['pickup', 'delivery']);

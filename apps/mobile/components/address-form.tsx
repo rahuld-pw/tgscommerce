@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Linking, Switch, Text, View } from 'react-native';
+import { currentFix } from '../lib/gps';
 import { api, call, errorText, type Schemas } from '../lib/api';
 import { t } from '../lib/i18n';
 import { tenDigitPhone } from '../lib/logic';
@@ -26,6 +27,22 @@ export function AddressForm({
     pincode: address?.pincode ?? defaultPincode ?? '',
   });
   const [isDefault, setIsDefault] = useState(address ? address.isDefault : true);
+  // Map pin from the phone's location (D-203), so the delivery person can navigate to it.
+  const [pin, setPin] = useState<{ lat: number; lng: number } | null>(
+    address && address.lat != null && address.lng != null
+      ? { lat: address.lat, lng: address.lng }
+      : null,
+  );
+  const [locating, setLocating] = useState(false);
+  const [pinError, setPinError] = useState(false);
+  const locate = async () => {
+    setLocating(true);
+    setPinError(false);
+    const fix = await currentFix();
+    setLocating(false);
+    if (fix) setPin({ lat: Number(fix.lat.toFixed(6)), lng: Number(fix.lng.toFixed(6)) });
+    else setPinError(true);
+  };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
@@ -47,6 +64,8 @@ export function AddressForm({
         state: f.state,
         pincode: f.pincode,
         isDefault: isDefault || undefined,
+        lat: pin?.lat ?? null,
+        lng: pin?.lng ?? null,
       };
       const a = address
         ? await call(api.PUT('/addresses/{id}', { params: { path: { id: address.id } }, body }))
@@ -85,6 +104,45 @@ export function AddressForm({
         onChangeText={(v) => set('pincode')(v.replace(/\D/g, '').slice(0, 6))}
         keyboardType="number-pad"
       />
+      <View className="gap-2 rounded-xl bg-ink-50 p-3" testID="address-pin">
+        <Text className="text-sm font-semibold text-ink-900">{t.addresses.pin.title}</Text>
+        {pin ? (
+          <>
+            <Text className="text-sm text-success">{t.addresses.pin.set}</Text>
+            <View className="flex-row flex-wrap gap-2">
+              <Button
+                title={t.addresses.pin.view}
+                variant="secondary"
+                onPress={() =>
+                  Linking.openURL(
+                    `https://www.google.com/maps/search/?api=1&query=${pin.lat},${pin.lng}`,
+                  )
+                }
+              />
+              <Button
+                title={t.addresses.pin.again}
+                variant="secondary"
+                busy={locating}
+                onPress={locate}
+              />
+              <Button title={t.addresses.pin.remove} variant="ghost" onPress={() => setPin(null)} />
+            </View>
+          </>
+        ) : (
+          <>
+            <Text className="text-sm text-ink-500">{t.addresses.pin.hint}</Text>
+            <Button
+              title={t.addresses.pin.use}
+              variant="secondary"
+              busy={locating}
+              onPress={locate}
+            />
+            {pinError ? (
+              <Text className="text-sm text-danger">{t.addresses.pin.deniedApp}</Text>
+            ) : null}
+          </>
+        )}
+      </View>
       <View className="flex-row items-center justify-between">
         <Text className="text-sm text-ink-700">{t.addresses.useAsDefault}</Text>
         <Switch value={isDefault} onValueChange={setIsDefault} />

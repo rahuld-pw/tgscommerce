@@ -1,7 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 import { schema, sql } from '@gk/db';
-import { deleteAddress, listAddresses, saveAddress, setDefaultAddress } from '../src';
+import {
+  deleteAddress,
+  listAddresses,
+  navigationUrl,
+  saveAddress,
+  setDefaultAddress,
+} from '../src';
 import { db, handle } from './helpers';
 
 const me = randomUUID();
@@ -57,5 +63,32 @@ describe('address book', () => {
       sql`select default_address_id::text as d from profiles where id = ${me}`,
     )) as unknown as { d: string | null }[];
     expect(q!.d).toBeNull();
+  });
+
+  it('keeps, replaces and clears a map pin (D-203)', async () => {
+    const a = await saveAddress(db, me, { ...addr('9 Pin Street'), lat: 12.9716, lng: 77.5946 });
+    expect([a.lat, a.lng]).toEqual([12.9716, 77.5946]);
+    // An edit that does not mention the pin keeps it.
+    const kept = await saveAddress(db, me, addr('9 Pin Street, 2nd floor'), a.id);
+    expect([kept.lat, kept.lng]).toEqual([12.9716, 77.5946]);
+    const cleared = await saveAddress(
+      db,
+      me,
+      { ...addr('9 Pin Street'), lat: null, lng: null },
+      a.id,
+    );
+    expect([cleared.lat, cleared.lng]).toEqual([null, null]);
+    await expect(saveAddress(db, me, { ...addr('x'), lat: 12.9 })).rejects.toThrow();
+    await deleteAddress(db, me, a.id);
+  });
+
+  it('sends the agent to the pin when there is one, else searches the address', () => {
+    expect(navigationUrl({ lat: 12.9716, lng: 77.5946 }, '1 Road')).toBe(
+      'https://www.google.com/maps/dir/?api=1&destination=12.971600,77.594600',
+    );
+    expect(navigationUrl({ lat: null, lng: null }, '1 Road, Bengaluru')).toBe(
+      'https://www.google.com/maps/search/?api=1&query=1%20Road%2C%20Bengaluru',
+    );
+    expect(navigationUrl(null, '')).toBeNull();
   });
 });

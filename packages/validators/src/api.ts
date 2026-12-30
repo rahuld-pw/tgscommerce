@@ -834,6 +834,9 @@ export const addressSchema = z
     state: z.string(),
     pincode: z.string(),
     isDefault: z.boolean(),
+    /** Saved map pin (D-203), if the customer shared their location. */
+    lat: z.number().nullable(),
+    lng: z.number().nullable(),
   })
   .meta({ id: 'Address' });
 

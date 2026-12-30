@@ -1,5 +1,6 @@
 'use server';
 
+import { pinFromForm } from '@/lib/map-pin';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { DomainError, deleteAddress, saveAddress, setDefaultAddress } from '@gk/core';
@@ -48,6 +49,7 @@ export async function saveMyAddressAction(_: GrowthState, fd: FormData): Promise
         state: s(fd, 'state'),
         pincode: s(fd, 'pincode'),
         isDefault: fd.get('isDefault') === 'on' ? true : undefined,
+        ...pinFromForm(fd),
       },
       id,
     );

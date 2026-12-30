@@ -33,6 +33,10 @@ type Fix = { lat: number; lng: number } | null;
 
 function mapsUrl(s: Detail, mapUrl: string | null | undefined) {
   if (mapUrl) return mapUrl;
+  // The customer's map pin, when they saved one (D-203).
+  const a = s.address;
+  if (a && typeof a.lat === 'number' && typeof a.lng === 'number')
+    return `https://www.google.com/maps/dir/?api=1&destination=${a.lat},${a.lng}`;
   const q = s.address ? addressText(s.address) : '';
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 }
@@ -269,7 +273,7 @@ export default function Drop() {
           ) : null}
           <View className="flex-1">
             <Button
-              title={t.agent.navigate}
+              title={drop.data?.pinned ? t.agent.navigatePin : t.agent.navigate}
               variant="secondary"
               onPress={() => Linking.openURL(mapsUrl(s, drop.data?.mapUrl))}
             />

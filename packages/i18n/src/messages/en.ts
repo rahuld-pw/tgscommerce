@@ -1274,6 +1274,7 @@ export const en = {
     call: 'Call',
     map: 'Map',
     navigate: 'Open in Maps',
+    navigatePin: 'Navigate to pin',
     collect: 'Collect {amount} in cash',
     start: 'Start delivery',
     openBox: 'Open-box check',
@@ -3533,6 +3534,23 @@ export const en = {
   },
   /** Instant search, gallery, recently viewed, compare, kit finder, deals and prizes (D-187). */
   addresses: {
+    pin: {
+      title: 'Map location (optional)',
+      hint: 'Stand at this address and share your location, so our delivery person can come straight to your door.',
+      use: 'Use my current location',
+      asking: 'Finding your location…',
+      set: 'Map location saved with this address',
+      setAccuracy: 'Location found (within about {m} m). It is saved when you save the address.',
+      view: 'Check on the map',
+      again: 'Use my location again',
+      remove: 'Remove map location',
+      denied:
+        'We could not get your location. Allow location for this site in your browser and try again.',
+      deniedApp:
+        'We could not get your location. Allow location for this app in your phone settings and try again.',
+      unsupported: 'This browser cannot share its location.',
+      pinned: 'Map location saved',
+    },
     title: 'My addresses',
     intro: 'Addresses you deliver to. The default one is picked first at checkout.',
     empty: 'No saved addresses yet. Add one here or at checkout.',

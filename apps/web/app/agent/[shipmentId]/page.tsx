@@ -69,7 +69,11 @@ export default async function AgentDropPage({ params }: PageProps<'/agent/[shipm
               {format(t.agent.collect, { amount: formatInr(drop.collectPaise) })}
             </p>
           )}
-          <ContactButtons phone={v.customerPhone} mapUrl={drop?.mapUrl ?? null} />
+          <ContactButtons
+            phone={v.customerPhone}
+            mapUrl={drop?.mapUrl ?? null}
+            pinned={drop?.pinned ?? false}
+          />
           <div className="border-t border-ink-100 pt-3">
             <p className="mb-2 text-xs font-bold tracking-[0.12em] text-ink-500 uppercase">
               {t.agent.items}

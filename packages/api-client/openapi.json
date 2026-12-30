@@ -1758,7 +1758,19 @@
                     "maxLength": 80
                   },
                   "pincode": { "type": "string", "pattern": "^[1-9]\\d{5}$" },
-                  "isDefault": { "type": "boolean" }
+                  "isDefault": { "type": "boolean" },
+                  "lat": {
+                    "nullable": true,
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "lng": {
+                    "nullable": true,
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  }
                 },
                 "required": [
                   "name",
@@ -1845,7 +1857,19 @@
                     "maxLength": 80
                   },
                   "pincode": { "type": "string", "pattern": "^[1-9]\\d{5}$" },
-                  "isDefault": { "type": "boolean" }
+                  "isDefault": { "type": "boolean" },
+                  "lat": {
+                    "nullable": true,
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "lng": {
+                    "nullable": true,
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  }
                 },
                 "required": [
                   "name",
@@ -7667,7 +7691,9 @@
           "city": { "type": "string" },
           "state": { "type": "string" },
           "pincode": { "type": "string" },
-          "isDefault": { "type": "boolean" }
+          "isDefault": { "type": "boolean" },
+          "lat": { "nullable": true, "type": "number" },
+          "lng": { "nullable": true, "type": "number" }
         },
         "required": [
           "id",
@@ -7680,7 +7706,9 @@
           "city",
           "state",
           "pincode",
-          "isDefault"
+          "isDefault",
+          "lat",
+          "lng"
         ],
         "additionalProperties": false
       },
@@ -8009,7 +8037,9 @@
               "landmark": { "nullable": true, "type": "string" },
               "city": { "type": "string" },
               "state": { "type": "string" },
-              "pincode": { "type": "string" }
+              "pincode": { "type": "string" },
+              "lat": { "nullable": true, "type": "number" },
+              "lng": { "nullable": true, "type": "number" }
             },
             "required": [
               "name",
@@ -8025,6 +8055,7 @@
           },
           "addressText": { "type": "string" },
           "mapUrl": { "nullable": true, "type": "string" },
+          "pinned": { "type": "boolean" },
           "collectPaise": { "type": "integer" }
         },
         "required": [
@@ -8054,6 +8085,7 @@
           "address",
           "addressText",
           "mapUrl",
+          "pinned",
           "collectPaise"
         ],
         "additionalProperties": false
@@ -8125,7 +8157,9 @@
               "landmark": { "nullable": true, "type": "string" },
               "city": { "type": "string" },
               "state": { "type": "string" },
-              "pincode": { "type": "string" }
+              "pincode": { "type": "string" },
+              "lat": { "nullable": true, "type": "number" },
+              "lng": { "nullable": true, "type": "number" }
             },
             "required": [
               "name",

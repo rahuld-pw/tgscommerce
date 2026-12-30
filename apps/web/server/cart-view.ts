@@ -75,5 +75,7 @@ export function addressDto(a: Address): z.infer<typeof addressSchema> {
     state: a.state,
     pincode: a.pincode,
     isDefault: a.isDefault,
+    lat: a.lat,
+    lng: a.lng,
   };
 }

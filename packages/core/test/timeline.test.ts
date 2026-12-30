@@ -3,18 +3,20 @@ import { customerEvents, customerScans } from '../src/orders/timeline';
 
 describe('customer timelines (D-202)', () => {
   it('shows a courier booking after "ready to ship" once', () => {
-    const rows = customerEvents([
-      { status: 'confirmed' as const, at: '1' },
-      { status: 'packing' as const, at: '2' },
-      { status: 'ready_to_ship' as const, at: '3' },
-      { status: 'awb_assigned' as const, at: '4' },
-      { status: 'handed_to_courier' as const, at: '5' },
-    ]);
+    type Row = { status: Parameters<typeof customerEvents>[0][number]['status']; at: string };
+    const input: Row[] = [
+      { status: 'confirmed', at: '1' },
+      { status: 'packing', at: '2' },
+      { status: 'ready_to_ship', at: '3' },
+      { status: 'awb_assigned', at: '4' },
+      { status: 'picked_up_by_courier', at: '5' },
+    ];
+    const rows = customerEvents(input);
     expect(rows.map((r) => r.status)).toEqual([
       'confirmed',
       'packing',
       'ready_to_ship',
-      'handed_to_courier',
+      'picked_up_by_courier',
     ]);
   });
 

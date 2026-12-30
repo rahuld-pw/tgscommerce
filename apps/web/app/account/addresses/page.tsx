@@ -7,6 +7,7 @@ import {
   saveMyAddressAction,
 } from '@/app/actions/addresses';
 import { InlineForm } from '@/components/account/inline-form';
+import { AddressPinField } from '@/components/address/pin-field';
 import { EmptyState, PageHead } from '@/components/account/page-head';
 import { PinIcon, PlusIcon } from '@/components/icons';
 import { t } from '@/lib/i18n';
@@ -72,6 +73,7 @@ function AddressFields({ a, defaults }: { a?: Address; defaults: Defaults }) {
         pattern: '[1-9][0-9]{5}',
         autoComplete: 'postal-code',
       })}
+      <AddressPinField lat={a?.lat} lng={a?.lng} />
       {!a?.isDefault && (
         <label className="flex items-center gap-2 self-end text-sm">
           <input type="checkbox" name="isDefault" className="size-4" />
@@ -108,6 +110,15 @@ export default async function AddressesPage() {
                   {a.city}, {a.state} {a.pincode}
                 </p>
                 <p className="text-ink-500">{a.phone}</p>
+                {a.lat != null && a.lng != null && (
+                  <p
+                    className="mt-1 flex items-center gap-1 text-xs font-medium text-success"
+                    data-testid="address-pinned"
+                  >
+                    <PinIcon className="size-3.5" />
+                    {A.pin.pinned}
+                  </p>
+                )}
               </div>
               {!a.isDefault && (
                 <InlineForm

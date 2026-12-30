@@ -41,6 +41,9 @@ export interface AddressSnapshot {
   city: string;
   state: string;
   pincode: string;
+  /** Map pin (D-203); absent on orders placed before pins existed. */
+  lat?: number | null;
+  lng?: number | null;
 }
 
 type Session = typeof schema.checkoutSessions.$inferSelect;

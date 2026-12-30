@@ -1859,6 +1859,8 @@ export type paths = {
             state: string;
             pincode: string;
             isDefault?: boolean;
+            lat?: number | null;
+            lng?: number | null;
           };
         };
       };
@@ -1920,6 +1922,8 @@ export type paths = {
             state: string;
             pincode: string;
             isDefault?: boolean;
+            lat?: number | null;
+            lng?: number | null;
           };
         };
       };
@@ -6901,6 +6905,8 @@ export type components = {
       state: string;
       pincode: string;
       isDefault: boolean;
+      lat: number | null;
+      lng: number | null;
     };
     AddressList: {
       addresses: components['schemas']['Address'][];
@@ -7066,9 +7072,12 @@ export type components = {
         city: string;
         state: string;
         pincode: string;
+        lat?: number | null;
+        lng?: number | null;
       } | null;
       addressText: string;
       mapUrl: string | null;
+      pinned: boolean;
       collectPaise: number;
     };
     ShipmentDetail: {
@@ -7127,6 +7136,8 @@ export type components = {
         city: string;
         state: string;
         pincode: string;
+        lat?: number | null;
+        lng?: number | null;
       } | null;
       items: {
         id: string;

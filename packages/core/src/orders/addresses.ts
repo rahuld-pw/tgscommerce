@@ -47,6 +47,8 @@ export async function saveAddress(
       city: input.city,
       state: input.state,
       pincode: input.pincode,
+      // Left out = keep the saved pin; null = remove it (D-203).
+      ...(input.lat !== undefined ? { lat: input.lat, lng: input.lng ?? null } : {}),
       ...(makeDefault ? { isDefault: true } : {}),
     };
     let row: Address | undefined;

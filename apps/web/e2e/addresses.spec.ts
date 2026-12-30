@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { customerLogin, freshPhone, panelLink } from './helpers';
 
+// The browser's location, for the map pin (D-203).
+test.use({ geolocation: { latitude: 12.9716, longitude: 77.5946 }, permissions: ['geolocation'] });
+
 // Customers manage their saved addresses from My account (D-201).
 test('add, change, make default and remove addresses', async ({ page, isMobile }) => {
   await customerLogin(page, freshPhone(), '/account');
@@ -17,11 +20,22 @@ test('add, change, make default and remove addresses', async ({ page, isMobile }
     await add.getByLabel('Pincode').fill('560094');
     await add.getByRole('button', { name: 'Save address' }).click();
   };
+  // The first one gets a map pin from the current location (D-203).
+  await add.getByRole('button', { name: 'Use my current location' }).click();
+  await expect(add.getByTestId('pin-saved')).toBeVisible();
+  await expect(add.getByRole('link', { name: 'Check on the map' })).toHaveAttribute(
+    'href',
+    /query=12\.9716,77\.5946/,
+  );
   await fill('12 Temple Road');
   await expect(page.getByTestId('address-card')).toHaveCount(1);
+  await expect(page.getByTestId('address-pinned')).toHaveCount(1);
+  // The add form starts again without a pin.
+  await expect(add.getByRole('button', { name: 'Use my current location' })).toBeVisible();
   await fill('7 Lake View');
   const cards = page.getByTestId('address-card');
   await expect(cards).toHaveCount(2);
+  await expect(page.getByTestId('address-pinned')).toHaveCount(1);
   await expect(cards.first()).toContainText('Default');
   await expect(cards.first()).toContainText('12 Temple Road');
 

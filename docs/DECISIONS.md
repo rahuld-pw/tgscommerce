@@ -519,3 +519,9 @@ Format: each entry says what was decided, why, and whether it is **Confirmed** (
 - Agent picker (`locationAgents`) labels each agent "name · email · phone" (whatever is set), never the user id; agent names elsewhere fall back to email.
 - Pickup desk match (`PickupMatch.customerPhone` / `customerEmail`, REST `PickupMatch` too): the order's phone (address snapshot) else the account's, and the account email; shown on web and in the app.
 - Customer timelines: `customerEvents` drops a status that reads the same as the one before (`awb_assigned` after `ready_to_ship`); `customerScans` merges a courier scan repeated within 10 minutes (keeps the one with a place). Applied in `orderDetail`, so old duplicates are hidden too. `parseShiprocketWebhook` no longer adds the "current status" event when a scan already says the same at the same time.
+
+## D-203: map pin on addresses, agents navigate to it (2026-12-30)
+
+- Customers can add a map pin to an address with "Use my current location" (web: `AddressPinField`, browser geolocation; app: `expo-location` via `currentFix`). Optional; they can check it on the map, take it again or remove it. Stored in the existing `addresses.lat/lng` (no migration). Input `lat`/`lng` (both or neither; null clears, left out keeps); forms always send both (`pinFromForm`).
+- The pin is copied into the order's address snapshot at checkout, so later edits don't move a placed order. `navigationUrl()` (`core/src/orders/maps.ts`) gives agents Google Maps directions to the exact pin, else a search for the address text; `AgentDrop.pinned` switches the button to "Navigate to pin". Older orders keep the text search.
+- We use the device's position only when the customer taps the button, and only for that address. It is shown to the delivery agent of that order, like the address itself.

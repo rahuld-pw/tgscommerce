@@ -1,5 +1,6 @@
 'use server';
 
+import { pinFromForm } from '@/lib/map-pin';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { Route } from 'next';
@@ -364,6 +365,7 @@ export async function saveAddressAction(
       city: s(fd, 'city'),
       state: s(fd, 'state'),
       pincode: s(fd, 'pincode'),
+      ...pinFromForm(fd),
     });
     id = a.id;
   } catch (e) {

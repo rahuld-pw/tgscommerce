@@ -169,6 +169,8 @@ export async function startCheckout(
       city: a.city,
       state: a.state,
       pincode: a.pincode,
+      lat: a.lat,
+      lng: a.lng,
     };
   }
   const pincode = address?.pincode ?? cart.pincode;

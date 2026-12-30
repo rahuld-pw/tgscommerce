@@ -5,6 +5,7 @@ import type { AddressSnapshot } from '../checkout/order';
 import { forbidden, notFound } from '../errors';
 import { assertAtLocation } from '../inventory/ledger';
 import { textArray, uuidArray } from '../sql';
+import { navigationUrl } from '../orders/maps';
 import { rolesFor } from './context';
 import { type FulfilmentMode, nextStatuses, type ShipmentStatus, TRANSITIONS } from './machine';
 import { OTP_MAX_SENDS } from './delivery';
@@ -199,9 +200,8 @@ export async function agentDrops(db: Database, actor: Actor): Promise<AgentDrop[
         ...b,
         address: a,
         addressText: text,
-        mapUrl: text
-          ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(text)}`
-          : null,
+        mapUrl: navigationUrl(a, text),
+        pinned: typeof a?.lat === 'number' && typeof a?.lng === 'number',
         // COD: what the agent collects if everything is accepted (rejections reduce it).
         collectPaise: e?.payment_mode === 'cod' ? Number(e.value_paise) : 0,
       };
@@ -221,6 +221,8 @@ export interface AgentDrop extends FulfilmentRow {
   address: AddressSnapshot | null;
   addressText: string;
   mapUrl: string | null;
+  /** The customer saved a map pin, so the link goes to the exact spot (D-203). */
+  pinned: boolean;
   collectPaise: number;
 }
 

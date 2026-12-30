@@ -20,6 +20,9 @@ const address = z.object({
   city: z.string(),
   state: z.string(),
   pincode: z.string(),
+  /** Customer's map pin (D-203), when they shared one. */
+  lat: z.number().nullable().optional(),
+  lng: z.number().nullable().optional(),
 });
 
 export const staffLocationSchema = z
@@ -66,6 +69,7 @@ export const agentDropSchema = fulfilmentRowSchema
     address: address.nullable(),
     addressText: z.string(),
     mapUrl: z.string().nullable(),
+    pinned: z.boolean(),
     collectPaise: int,
   })
   .meta({ id: 'AgentDrop' });

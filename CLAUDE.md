@@ -279,3 +279,4 @@ Turborepo + pnpm · Next.js 16 App Router (`output: 'standalone'`) · Expo SDK 5
 - D-200: `clearRadius` (admin/locations.ts) and Remove on radius rows; courier accounts note on `/admin/couriers` and test-courier note on `CourierCard`. E2E `e2e/service-areas.spec.ts`.
 - D-201: address book `/account/addresses` (`app/actions/addresses.ts`, `setDefaultAddress` / `deleteAddress`), REST `PUT|DELETE /addresses/{id}`, app `app/addresses.tsx`. E2E `e2e/addresses.spec.ts`.
 - D-202: agent picker shows name/email/phone; `PickupMatch.customerPhone/customerEmail`; `customerEvents` / `customerScans` (`core/src/orders/timeline.ts`) dedupe customer timelines.
+- D-203: address map pin (`AddressPinField`, `pinFromForm`, `addresses.lat/lng`, snapshot `lat/lng`); `navigationUrl()` / `AgentDrop.pinned` for agent directions; app `address-form.tsx`.

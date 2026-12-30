@@ -133,7 +133,7 @@ export default async function AgentHome() {
                       {format(t.agent.collect, { amount: formatInr(d.collectPaise) })}
                     </p>
                   )}
-                  <ContactButtons phone={d.customerPhone} mapUrl={d.mapUrl} />
+                  <ContactButtons phone={d.customerPhone} mapUrl={d.mapUrl} pinned={d.pinned} />
                 </div>
               </li>
             ))}
