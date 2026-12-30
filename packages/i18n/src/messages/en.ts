@@ -387,6 +387,8 @@ export const en = {
           gst_rate_percent: 'GST in percent: 0, 5, 12, 18 or 28.',
           grades: 'Classes, separated by ; (e.g. 5;6 or LKG;UKG).',
           school_slugs: 'School slugs, separated by ;',
+          kit_only:
+            'yes = sold only inside kits (hidden from the shop on its own); no = sold on its own too. Blank keeps the current setting.',
           sku_code: 'Unique SKU code, e.g. BK-MATH-6.',
           sku_title: 'Variant name, e.g. Paperback or Size 24.',
           options: 'Variant options, e.g. size=24;colour=navy.',

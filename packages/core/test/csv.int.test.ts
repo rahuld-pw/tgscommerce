@@ -85,6 +85,22 @@ describe('products CSV', () => {
     expect(p.optionAxes).toEqual({ colour: ['white', 'yellow'] });
   });
 
+  it('kit_only: true sets it, blank keeps it, false clears it (D-204)', async () => {
+    const head =
+      'product_slug,product_name,category_slug,hsn_code,gst_rate_percent,kit_only,sku_code,sku_title,mrp_inr,price_inr';
+    const row = (k: string) =>
+      `csv-kit-only,Kit-only compass,stationery,9017,12,${k},CSV-KO-1,One,90,80`;
+    const run = async (k: string) => {
+      const r = await importProductsCsv(admin, [head, row(k)].join('\n'), { dryRun: false });
+      expect(r.errors).toEqual([]);
+      return (await getProductDetail(db, 'csv-kit-only')).kitOnly;
+    };
+    expect(await run('yes')).toBe(true);
+    expect(await run('')).toBe(true);
+    expect(await exportProductsCsv(db)).toMatch(/csv-kit-only,[^\n]*,yes,CSV-KO-1/);
+    expect(await run('no')).toBe(false);
+  });
+
   it('row errors are reported with line numbers and nothing is applied', async () => {
     const before = await price('CHART-10-W');
     const csv = [

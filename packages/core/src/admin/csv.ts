@@ -50,6 +50,7 @@ export const PRODUCT_COLUMNS = [
   'gst_rate_percent',
   'grades',
   'school_slugs',
+  'kit_only',
   'sku_code',
   'sku_title',
   'options',
@@ -393,6 +394,7 @@ export async function exportProductsCsv(db: Executor): Promise<string> {
       (select string_agg(case g.grade when -2 then 'Nursery' when -1 then 'LKG' when 0 then 'UKG' else g.grade::text end, ';' order by g.grade)
         from product_grades g where g.product_id = p.id) as grades,
       (select string_agg(sc.slug, ';' order by sc.slug) from product_schools ps join schools sc on sc.id = ps.school_id where ps.product_id = p.id) as school_slugs,
+      p.kit_only,
       s.sku_code, s.title as sku_title, s.options, s.mrp_paise, s.price_paise, s.weight_g, s.barcode, s.active as sku_active
     from products p join categories c on c.id = p.category_id join skus s on s.product_id = p.id
     where p.type = 'standard'
@@ -408,6 +410,7 @@ export async function exportProductsCsv(db: Executor): Promise<string> {
       mrp_inr: formatRupees(Number(r.mrp_paise)),
       price_inr: formatRupees(Number(r.price_paise)),
       weight_g: Number(r.weight_g),
+      kit_only: Boolean(r.kit_only),
       sku_active: Boolean(r.sku_active),
     })),
   );
@@ -437,6 +440,10 @@ export async function importProductsCsv(
     const mrp = cell(errors, line, 'mrp_inr', () => parseRupees(c.mrp_inr!));
     const price = cell(errors, line, 'price_inr', () => parseRupees(c.price_inr!));
     const active = cell(errors, line, 'sku_active', () => parseBool(c.sku_active!, true));
+    // D-204: blank (or an older file without the column) leaves the setting as it is.
+    const kitOnly = c.kit_only
+      ? cell(errors, line, 'kit_only', () => parseBool(c.kit_only!, false))
+      : undefined;
     const weight = c.weight_g
       ? cell(errors, line, 'weight_g', () => {
           const n = Number(c.weight_g);
@@ -459,12 +466,13 @@ export async function importProductsCsv(
       hsnCode: c.hsn_code,
       gstRateBp: gst,
       grades,
+      kitOnly,
     };
     const slug = (c.product_slug ?? '').toLowerCase();
     const existing = groups.get(slug);
     if (existing) {
       // Product-level columns must agree across a product's SKU rows.
-      for (const k of ['name', 'status', 'hsnCode', 'gstRateBp'] as const) {
+      for (const k of ['name', 'status', 'hsnCode', 'gstRateBp', 'kitOnly'] as const) {
         if (JSON.stringify(existing.product[k]) !== JSON.stringify(product[k]))
           errors.push({
             row: line,

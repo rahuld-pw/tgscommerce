@@ -532,4 +532,4 @@ Format: each entry says what was decided, why, and whether it is **Confirmed** (
 - In the shop it is hidden wherever products list on their own: `listProducts` (listings, search, sponsored products, add-ons, recently viewed, compare, recommendations), filter counts, list/brand counts, featured reviews, the sitemap, booklists, wishlist offers and back-in-stock alerts. "Buy it again" skips it.
 - Its page stays reachable (kit pages link to their items) but shows "Sold only as part of a kit" with links to the active kits holding it (`ProductDetail.kitOnly` / `inKits`), no buy box, no product JSON-LD, and `noindex`.
 - The cart refuses it on its own (`kit_only`, 422) in `addToCart`/`updateCartItem` and again in `startCheckout`; a line added before the switch shows as unavailable (`inactive`). Kits are unaffected: kit-only is ignored for kit products and for component checks.
-- Not in the product CSV yet; set it on the product form. _Assumed._
+- Product CSV column `kit_only` (yes/no; blank or a file without the column keeps the current setting; must agree across a product's SKU rows). _Assumed._
