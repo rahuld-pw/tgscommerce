@@ -185,6 +185,24 @@ export function quoteShipments(
 }
 
 /**
+ * Most units a line can hold (D-207): a pickup line is held to its store's shelf, unless the
+ * item can be back-ordered; delivery may draw on every store that delivers here.
+ */
+function lineMax(
+  i: { fulfilment: 'pickup' | 'delivery'; pickupLocationId: string | null },
+  a: ItemAvailability | null,
+): number | null {
+  if (!a) return null;
+  if (a.backorderDays !== null) return a.maxQuantity;
+  if (i.fulfilment === 'delivery') {
+    const total = a.deliveryOptions.reduce((n, d) => n + d.available, 0);
+    return total || a.maxQuantity;
+  }
+  const store = a.pickupLocations.find((x) => x.locationId === i.pickupLocationId);
+  return store ? store.available : a.maxQuantity;
+}
+
+/**
  * The cart as the customer should see it now: current prices (with a "price updated" note),
  * availability at the pincode, problems per line, the shipment split and a full quote.
  * Revalidates on every call (fresh stock) and stores the result on the lines
@@ -277,7 +295,7 @@ export async function viewCart(
           : null,
       availability: a,
       problem,
-      maxQuantity: p ? p.maxQuantity : (a?.maxQuantity ?? null),
+      maxQuantity: p ? p.maxQuantity : lineMax(i, a),
     };
   });
 

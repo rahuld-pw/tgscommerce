@@ -82,14 +82,26 @@ export async function reorderToCart(
     }
     const pickup = a.pickupLocations.find((p) => p.available >= l.quantity);
     const usePickup = !!pickup && (input.prefer === 'pickup' || a.deliveryOptions.length === 0);
-    await addToCart(db, owner, {
-      skuId: l.skuId,
-      quantity: l.quantity,
-      deselectedComponentIds: l.deselectedComponentIds,
-      fulfilment: usePickup ? 'pickup' : 'delivery',
-      pickupLocationId: usePickup ? pickup!.locationId : null,
-      personalisation: l.personalisation,
-    });
+    try {
+      await addToCart(db, owner, {
+        skuId: l.skuId,
+        quantity: l.quantity,
+        deselectedComponentIds: l.deselectedComponentIds,
+        fulfilment: usePickup ? 'pickup' : 'delivery',
+        pickupLocationId: usePickup ? pickup!.locationId : null,
+        personalisation: l.personalisation,
+      });
+    } catch (e) {
+      // Already holding all there is (D-207): report it like any missing item.
+      if (
+        e instanceof DomainError &&
+        (e.code === 'out_of_stock' || e.code === 'not_enough_stock')
+      ) {
+        missing.push(l.name);
+        continue;
+      }
+      throw e;
+    }
     added += 1;
   }
   for (const l of lines) if (!l.sellable) missing.push(l.name);

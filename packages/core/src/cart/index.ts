@@ -1,5 +1,6 @@
 import { type Database, type Executor, schema, sql, type Tx } from '@gk/db';
 import { DomainError, invalid, notFound } from '../errors';
+import { planCart } from '../checkout/plan';
 import { loadSkus } from '../inventory/ledger';
 import { uuidArray } from '../sql';
 
@@ -64,6 +65,8 @@ export interface AddToCartInput {
   seenPricePaise?: number | null;
   /** Text for a personalised product (name labels), at most 60 characters. */
   personalisation?: string | null;
+  /** Where the shopper is; defaults to the cart's pincode. Used for the stock limit (D-207). */
+  pincode?: string | null;
 }
 
 /** Trim personalisation text; empty means none. Control characters are dropped. */
@@ -177,16 +180,77 @@ async function lineCount(tx: Executor, cartId: string): Promise<number> {
   return r?.n ?? 0;
 }
 
+/**
+ * Keep a line within what can be ordered at the cart's pincode (D-207). Runs the same planner
+ * as the cart view over the whole cart, so other lines of the same item count too. Over the
+ * limit, the line drops to the most that can be ordered; when that is no more than the line
+ * held before (`before`), nothing could be added and the change is refused. Without a pincode
+ * nothing is checked here (the cart view asks for one before checkout).
+ */
+async function capToStock(
+  tx: Executor,
+  cartId: string,
+  itemId: string,
+  before: number,
+  pincode: string | null | undefined,
+  now = new Date(),
+): Promise<number | null> {
+  const [cart] = await tx
+    .select({ pincode: schema.carts.pincode, shipTogether: schema.carts.shipTogether })
+    .from(schema.carts)
+    .where(sql`${schema.carts.id} = ${cartId}`);
+  const pin = pincode ?? cart?.pincode ?? null;
+  if (!pin) return null;
+  const items = await cartItems(tx, cartId);
+  const line = items.find((i) => i.id === itemId);
+  if (!line) return null;
+  const { plan } = await planCart(tx, items, {
+    pincode: pin,
+    shipTogether: cart?.shipTogether ?? false,
+    now,
+    unitValue: () => 0,
+  });
+  const p = plan.problems.find(
+    (x) => x.lineId === itemId && (x.code === 'out_of_stock' || x.code === 'pickup_unavailable'),
+  );
+  if (!p || p.maxQuantity >= line.quantity) return null;
+  const max = Math.max(0, p.maxQuantity);
+  if (max <= 0)
+    throw new DomainError('out_of_stock', 'Sorry, this is out of stock right now.', 409, {
+      available: 0,
+    });
+  if (max <= before && line.quantity > before)
+    throw new DomainError(
+      'not_enough_stock',
+      'You already have all the units we have in stock.',
+      409,
+      {
+        available: max,
+      },
+    );
+  await tx
+    .update(schema.cartItems)
+    .set({ quantity: max, updatedAt: sql`now()` })
+    .where(sql`${schema.cartItems.id} = ${itemId}`);
+  return max;
+}
+
 export async function addToCart(
   db: Database,
   owner: CartOwner,
   input: AddToCartInput,
-): Promise<{ cartId: string; itemId: string }> {
+): Promise<{ cartId: string; itemId: string; limitedTo: number | null }> {
   assertQty(input.quantity);
   const v = await validateLine(db, input);
   const cart = await ensureCart(db, owner);
   return db.transaction(async (tx) => {
     await tx.execute(sql`select id from ${schema.carts} where id = ${cart.id} for update`);
+    const prior = await sameLineQuantity(tx, cart.id, {
+      skuId: input.skuId,
+      fulfilment: input.fulfilment ?? 'delivery',
+      pickupLocationId: v.pickupLocationId,
+      deselected: v.deselected,
+    });
     const itemId = await upsertLine(tx, cart.id, {
       skuId: input.skuId,
       quantity: input.quantity,
@@ -199,9 +263,32 @@ export async function addToCart(
     });
     if ((await lineCount(tx, cart.id)) > CART_MAX_LINES)
       throw invalid(`a cart holds at most ${CART_MAX_LINES} lines`);
+    const limitedTo = await capToStock(tx, cart.id, itemId, prior, input.pincode);
     await touch(tx, cart.id);
-    return { cartId: cart.id, itemId };
+    return { cartId: cart.id, itemId, limitedTo };
   });
+}
+
+/** Quantity of the identical line already in the cart (0 when there is none). */
+async function sameLineQuantity(
+  tx: Executor,
+  cartId: string,
+  line: {
+    skuId: string;
+    fulfilment: 'pickup' | 'delivery';
+    pickupLocationId: string | null;
+    deselected: readonly string[];
+  },
+): Promise<number> {
+  const [r] = (await tx.execute(sql`
+    select quantity from ${schema.cartItems}
+    where cart_id = ${cartId} and sku_id = ${line.skuId} and fulfilment = ${line.fulfilment}
+      and coalesce(pickup_location_id, '00000000-0000-0000-0000-000000000000'::uuid)
+        = coalesce(${line.pickupLocationId}::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
+      and deselected_component_ids = ${uuidArray([...line.deselected])}`)) as unknown as {
+    quantity: number;
+  }[];
+  return r?.quantity ?? 0;
 }
 
 async function ownedItem(tx: Executor, owner: CartOwner, itemId: string) {
@@ -225,6 +312,8 @@ export interface UpdateCartItemInput {
   openBox?: boolean | null;
   /** Name for labels on a personalised line (D-130); null clears it. */
   personalisation?: string | null;
+  /** Where the shopper is; defaults to the cart's pincode (D-207). */
+  pincode?: string | null;
 }
 
 /**
@@ -236,15 +325,16 @@ export async function updateCartItem(
   owner: CartOwner,
   itemId: string,
   input: UpdateCartItemInput,
-): Promise<void> {
+): Promise<{ limitedTo: number | null }> {
   if (input.quantity !== undefined) assertQty(input.quantity);
-  await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     const item = await ownedItem(tx, owner, itemId);
     const fulfilment = input.fulfilment ?? item.fulfilment;
     const pickupLocationId =
       fulfilment === 'delivery' ? null : (input.pickupLocationId ?? item.pickupLocationId);
     const changedPlace =
       fulfilment !== item.fulfilment || pickupLocationId !== item.pickupLocationId;
+    let lineId = item.id;
     if (changedPlace) {
       const v = await validateLine(tx, {
         skuId: item.skuId,
@@ -253,7 +343,7 @@ export async function updateCartItem(
         deselectedComponentIds: item.deselectedComponentIds,
       });
       await tx.delete(schema.cartItems).where(sql`${schema.cartItems.id} = ${item.id}`);
-      await upsertLine(tx, item.cartId, {
+      lineId = await upsertLine(tx, item.cartId, {
         skuId: item.skuId,
         quantity: input.quantity ?? item.quantity,
         fulfilment,
@@ -279,7 +369,14 @@ export async function updateCartItem(
         })
         .where(sql`${schema.cartItems.id} = ${item.id}`);
     }
+    // Only a change that asks for more (or moves the line) can go over the stock limit.
+    const asked = input.quantity ?? item.quantity;
+    const limitedTo =
+      changedPlace || asked > item.quantity
+        ? await capToStock(tx, item.cartId, lineId, changedPlace ? 0 : item.quantity, input.pincode)
+        : null;
     await touch(tx, item.cartId);
+    return { limitedTo };
   });
 }
 

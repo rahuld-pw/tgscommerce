@@ -96,6 +96,8 @@ describe('cart', () => {
   });
 
   it('adds up identical lines, caps at 99, switches fulfilment by merging', async () => {
+    // Enough stock for 99: the cart is also held to the stock (D-207).
+    await setStock('eraser', { 'store-blr-north': 20, 'cwh-blr': 120 });
     const { userId } = await newCustomer();
     const owner = { userId };
     await addToCart(db, owner, { skuId: sku('eraser'), quantity: 2 });

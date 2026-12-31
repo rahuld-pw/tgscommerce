@@ -914,8 +914,11 @@ export const en = {
       invalid_configuration: 'This kit selection is not valid',
     },
     onlyLeft: 'Only {n} available',
+    limitedTo: 'Only {n} available, so your cart now has {n}.',
     errors: {
       sku_unavailable: 'This item is not available any more.',
+      out_of_stock: 'Sorry, this is out of stock right now.',
+      not_enough_stock: 'You already have all the units we have in stock.',
       kit_only: 'This item is sold only as part of a kit.',
       invalid: 'Please check the quantity.',
       not_found: 'That item is no longer in your cart.',

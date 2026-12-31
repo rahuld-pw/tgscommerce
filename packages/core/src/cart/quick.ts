@@ -78,9 +78,17 @@ export async function quickAddToCart(
   if (line) {
     if (line.quantity >= CART_MAX_QTY)
       throw new DomainError('invalid', `at most ${CART_MAX_QTY} of an item`, 422);
-    await updateCartItem(db, owner, line.id, { quantity: line.quantity + 1 });
+    await updateCartItem(db, owner, line.id, {
+      quantity: line.quantity + 1,
+      pincode: input.pincode,
+    });
   } else {
-    await addToCart(db, owner, { skuId: input.skuId, quantity: 1, ...choice });
+    await addToCart(db, owner, {
+      skuId: input.skuId,
+      quantity: 1,
+      ...choice,
+      pincode: input.pincode,
+    });
   }
   return cartQuantities(db, owner);
 }

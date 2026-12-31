@@ -91,7 +91,10 @@ export async function cartDrawerAction(): Promise<DrawerData> {
 export async function drawerQuantityAction(itemId: string, quantity: number): Promise<DrawerData> {
   const owner = await cartOwner();
   if (owner && Number.isInteger(quantity) && quantity >= 1 && quantity <= 99)
-    await updateCartItem(db(), owner, itemId, { quantity }).catch(() => undefined);
+    await updateCartItem(db(), owner, itemId, {
+      quantity,
+      pincode: (await currentLocation())?.pincode ?? null,
+    }).catch(() => undefined);
   revalidatePath('/', 'layout');
   return cartDrawerAction();
 }

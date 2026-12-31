@@ -30,7 +30,7 @@ import { env } from '@/server/env';
 import { trackStep } from '@/server/funnel';
 import { payments, sendSoon } from '@/server/services';
 import { currentLocation, setShopModeCookie, shopMode } from '@/server/location';
-import { t } from '@/lib/i18n';
+import { format, t } from '@/lib/i18n';
 
 export type CartActionState = { ok: boolean; message: string; at: number } | null;
 
@@ -52,6 +52,11 @@ function cartError(e: unknown): CartActionState {
   return { ok: false, message: t.cart.errors.generic, at: Date.now() };
 }
 
+/** "Only n available" when the server lowered the quantity to the stock (D-207). */
+function limitedMessage(n: number | null): string | null {
+  return n ? format(t.cart.limitedTo, { n }) : null;
+}
+
 /** "delivery" or "pickup:<locationId>". */
 function fulfilment(v: string): {
   fulfilment: 'pickup' | 'delivery';
@@ -65,7 +70,8 @@ export async function addToCartAction(_: CartActionState, fd: FormData): Promise
   try {
     const owner = (await cartOwner({ create: true }))!;
     const seen = int(fd, 'seenPricePaise');
-    await addToCart(db(), owner, {
+    const r = await addToCart(db(), owner, {
+      pincode: (await currentLocation())?.pincode ?? null,
       skuId: s(fd, 'skuId'),
       quantity: int(fd, 'quantity') || 1,
       ...fulfilment(s(fd, 'fulfilment')),
@@ -74,7 +80,7 @@ export async function addToCartAction(_: CartActionState, fd: FormData): Promise
     });
     await trackStep('cart');
     revalidatePath('/', 'layout');
-    return { ok: true, message: t.cart.added, at: Date.now() };
+    return { ok: true, message: limitedMessage(r.limitedTo) ?? t.cart.added, at: Date.now() };
   } catch (e) {
     return cartError(e);
   }
@@ -130,14 +136,15 @@ export async function updateCartItemAction(
     if (!owner) return cartError(new DomainError('not_found'));
     const how = s(fd, 'fulfilment');
     const openBox = fd.get('openBox');
-    await updateCartItem(db(), owner, s(fd, 'itemId'), {
+    const r = await updateCartItem(db(), owner, s(fd, 'itemId'), {
+      pincode: (await currentLocation())?.pincode ?? null,
       ...(s(fd, 'quantity') ? { quantity: int(fd, 'quantity') } : {}),
       ...(how ? fulfilment(how) : {}),
       ...(openBox !== null ? { openBox: openBox === 'on' || openBox === 'true' } : {}),
     });
     revalidatePath('/cart');
     revalidatePath('/checkout');
-    return { ok: true, message: '', at: Date.now() };
+    return { ok: true, message: limitedMessage(r.limitedTo) ?? '', at: Date.now() };
   } catch (e) {
     return cartError(e);
   }

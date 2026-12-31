@@ -4,6 +4,7 @@ import { apiError, handleApiError, parseJson } from '@/server/api';
 import { cartOwner } from '@/server/cart';
 import { cartResponse } from '@/server/cart-api';
 import { db } from '@/server/db';
+import { currentLocation } from '@/server/location';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +22,10 @@ export async function PATCH(req: Request, ctx: RouteContext<'/api/v1/cart/items/
     if (o instanceof Response) return o;
     const body = await parseJson(req, cartItemPatchSchema);
     if (body instanceof Response) return body;
-    await updateCartItem(db(), o.owner, o.itemId, body);
+    await updateCartItem(db(), o.owner, o.itemId, {
+      ...body,
+      pincode: (await currentLocation())?.pincode ?? null,
+    });
     return await cartResponse(o.owner);
   } catch (e) {
     return handleApiError(e);

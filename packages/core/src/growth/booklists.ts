@@ -601,13 +601,25 @@ export async function addBooklistToCart(
     const pickup = fromPack ?? a.pickupLocations.find((p) => p.available >= l.quantity);
     const usePickup =
       !!pickup && (!!fromPack || input.prefer === 'pickup' || a.deliveryOptions.length === 0);
-    await addToCart(db, owner, {
-      skuId: l.skuId,
-      quantity: l.quantity,
-      fulfilment: usePickup ? 'pickup' : 'delivery',
-      pickupLocationId: usePickup ? pickup!.locationId : null,
-      personalisation: personalised.has(l.skuId) ? (input.personalisation ?? null) : null,
-    });
+    try {
+      await addToCart(db, owner, {
+        skuId: l.skuId,
+        quantity: l.quantity,
+        fulfilment: usePickup ? 'pickup' : 'delivery',
+        pickupLocationId: usePickup ? pickup!.locationId : null,
+        personalisation: personalised.has(l.skuId) ? (input.personalisation ?? null) : null,
+      });
+    } catch (e) {
+      // Already holding all there is (D-207): report it like any missing item.
+      if (
+        e instanceof DomainError &&
+        (e.code === 'out_of_stock' || e.code === 'not_enough_stock')
+      ) {
+        missing.push(l.skuId);
+        continue;
+      }
+      throw e;
+    }
     added += 1;
   }
   if (input.preorderId && input.userId && added > 0)
