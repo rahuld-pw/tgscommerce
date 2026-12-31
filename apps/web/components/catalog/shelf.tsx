@@ -75,7 +75,7 @@ export function CompareTray() {
       className="fixed bottom-20 left-1/2 z-30 w-[calc(100%-1.5rem)] max-w-xl -translate-x-1/2 animate-rise md:bottom-6"
       data-testid="compare-tray"
     >
-      <div className="flex items-center gap-2 rounded-2xl bg-ink-900 p-2 pl-3 text-white shadow-[0_20px_50px_-15px_rgb(28_25_23/0.6)]">
+      <div className="flex items-center gap-2 gk-glass-dark rounded-2xl p-2 pl-3 text-white">
         <CompareIcon className="size-5 shrink-0 text-accent-100" />
         <ul className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none]">
           {list.map((x) => (

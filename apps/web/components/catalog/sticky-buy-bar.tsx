@@ -66,7 +66,7 @@ export function StickyBuyBar({
       }`}
       data-testid="sticky-buy-bar"
     >
-      <div className="mx-auto flex max-w-3xl items-center gap-3 rounded-2xl border border-ink-300/60 bg-white/95 p-2 pl-3 shadow-[0_20px_50px_-20px_rgb(28_25_23/0.45)] backdrop-blur">
+      <div className="mx-auto flex max-w-3xl items-center gap-3 gk-glass rounded-2xl border border-white/70 p-2 pl-3 shadow-[0_20px_50px_-20px_rgb(28_25_23/0.45)]">
         <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-accent-50 to-brand-100 text-2xl">
           {imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- tiny thumbnail

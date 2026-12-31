@@ -250,7 +250,7 @@ export default async function CartPage() {
       </div>
       {view.quote && (
         <div
-          className="fixed inset-x-3 bottom-20 z-30 flex items-center justify-between gap-3 rounded-2xl bg-ink-900 p-2 pl-4 text-white shadow-lg lg:hidden"
+          className="fixed inset-x-3 bottom-20 z-30 flex items-center justify-between gap-3 gk-glass-dark rounded-2xl p-2 pl-4 text-white lg:hidden"
           data-testid="cart-bar"
         >
           <span>

@@ -67,7 +67,7 @@ export function BottomNav({ signedIn }: { signedIn: boolean }) {
       <div aria-hidden className="h-16 md:hidden" />
       <nav
         aria-label={t.nav.tabs}
-        className="fixed inset-x-0 bottom-0 z-40 flex border-t border-ink-300/60 bg-white/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_-12px_rgba(28,25,23,0.25)] backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex gk-glass border-t border-white/60 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_-12px_rgba(28,25,23,0.25)] md:hidden"
         data-testid="bottom-nav"
       >
         {tab('/', t.nav.home, HomeIcon, pathname === '/')}

@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import type { Metadata, Viewport } from 'next';
+import { AmbientLight } from '@/components/fx/ambient-light';
 import { RevealOnScroll } from '@/components/fx/reveal';
 import { CompareTray } from '@/components/catalog/shelf';
 import { SpinHost } from '@/components/discover/spin-host';
@@ -113,6 +114,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <SpinHost />
         <ActivityTracker />
         <RevealOnScroll />
+        <AmbientLight />
         <PwaRegister enabled={process.env.NODE_ENV === 'production'} />
       </body>
     </html>

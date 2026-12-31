@@ -52,7 +52,7 @@ export function PanelTopBar({
 
   return (
     <header
-      className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-ink-300/60 bg-white/85 px-3 backdrop-blur-md sm:px-6 lg:px-8"
+      className="sticky top-0 z-30 flex h-16 items-center gap-3 gk-glass border-b border-ink-300/60 px-3 sm:px-6 lg:px-8"
       data-panel-top-bar
     >
       <button
