@@ -2,6 +2,11 @@ import { expect, test } from '@playwright/test';
 import { createDb, sql } from '@gk/db';
 import { staffLogin } from './helpers';
 
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+
 // Catalogue lists, book details and packed kits (D-123, D-124).
 
 test('shoppers filter by stream and see book details', async ({ page, isMobile }) => {
@@ -90,8 +95,22 @@ test.describe('admin', () => {
     await expect(page).toHaveURL(/\/admin\/kits\/[0-9a-f-]{36}$/);
     await expect(page.locator('#f-contents')).toHaveValue('12 sketch pens\nA4 drawing book');
     await expect(page.locator('#f-mrp')).toHaveValue('500');
+    // Kits take photos like products do.
+    const images = page.getByTestId('image-manager');
+    await expect(images).toContainText('No images yet');
+    await images.locator('#f-file').setInputFiles({
+      name: 'kit.png',
+      mimeType: 'image/png',
+      buffer: PNG,
+    });
+    await images.getByLabel('Alt text').fill('Packed art kit');
+    await images.getByRole('button', { name: 'Upload' }).click();
+    await expect(images.getByTestId('admin-image')).toHaveCount(1);
     await page.goto(`/kits/${kitSlug}`);
     await expect(page.getByTestId('kit-packed')).toContainText('A4 drawing book');
+    await expect(
+      page.getByTestId('product-gallery').getByRole('img', { name: 'Packed art kit' }).first(),
+    ).toBeVisible();
     await expect(page.getByTestId('product-facts')).toContainText(name);
 
     await page.goto('/admin/lists');

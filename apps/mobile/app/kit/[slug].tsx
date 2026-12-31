@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { FulfilmentPicker, defaultChoice, type Choice } from '../../components/fulfilment-picker';
 import { LocationChip } from '../../components/location-chip';
+import { ImageStrip } from '../../components/image-strip';
 import { Recommendations } from '../../components/recommendations';
 import {
   Button,
@@ -112,6 +113,7 @@ export default function Kit() {
   return (
     <Screen refreshing={r.refreshing} onRefresh={r.refresh}>
       <Stack.Screen options={{ title: t.catalog.schoolKits }} />
+      <ImageStrip images={kit.images} />
       <H1>{kit.name}</H1>
       {kit.kit.school ? (
         <Muted>{format(t.catalog.forSchool, { school: kit.kit.school.name })}</Muted>

@@ -583,6 +583,12 @@ export const en = {
     },
     addSku: 'Add SKU',
     images: 'Images',
+    imageFile: 'Image (JPEG, PNG, WebP, AVIF · max 5 MB)',
+    imageAlt: 'Alt text',
+    imageAltHint: 'A few words describing the picture, read out by screen readers.',
+    imagesNone: 'No images yet. The first one is used on cards and in search.',
+    kitImagesHint:
+      'Photos of the whole kit. The first one shows on kit cards and in search; the kit page shows them all.',
     upload: 'Upload',
     remove: 'Remove',
     serviceAreas: 'Service areas',

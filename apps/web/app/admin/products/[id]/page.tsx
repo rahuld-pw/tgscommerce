@@ -14,19 +14,17 @@ import { Card, CardTitle } from '@gk/ui';
 import {
   addRelationAction,
   archiveProductAction,
-  deleteImage,
   removeRelationAction,
   saveProduct,
   saveSku,
   toggleSku,
-  uploadImage,
 } from '@/app/admin/actions';
 import { AdminForm } from '@/components/admin/admin-form';
-import { Check, Field, Grid, rupees, Select } from '@/components/admin/fields';
+import { ImageManager } from '@/components/admin/image-manager';
+import { Check, Field, rupees, Select } from '@/components/admin/fields';
 import { ProductForm } from '@/components/admin/product-form';
 import { t } from '@/lib/i18n';
 import { pageAdmin } from '@/server/admin-page';
-import { storage, uploadsWillVanish } from '@/server/services';
 import { classesReady } from '@/server/classes';
 
 export default async function EditProductPage({ params }: PageProps<'/admin/products/[id]'>) {
@@ -46,7 +44,6 @@ export default async function EditProductPage({ params }: PageProps<'/admin/prod
   ]);
   const r = t.admin.relations;
   const { product: p, skus, images } = data;
-  const s = storage();
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
@@ -159,60 +156,7 @@ export default async function EditProductPage({ params }: PageProps<'/admin/prod
         )}
       </Card>
 
-      <Card>
-        <CardTitle className="mb-3">{t.admin.images}</CardTitle>
-        <ul className="mb-4 flex flex-wrap gap-3">
-          {images.map((img) => (
-            <li key={img.id} className="w-28 space-y-1 text-xs">
-              {/* eslint-disable-next-line @next/next/no-img-element -- storage URLs vary by adapter */}
-              <img
-                src={s.publicUrl(img.storageKey)}
-                alt={img.alt}
-                className="h-28 w-28 rounded-md object-cover"
-              />
-              <AdminForm
-                action={deleteImage.bind(null, img.id)}
-                submitLabel={t.admin.remove}
-                variant="secondary"
-                className="space-y-1"
-              >
-                {null}
-              </AdminForm>
-            </li>
-          ))}
-        </ul>
-        {uploadsWillVanish() ? (
-          <p
-            data-testid="storage-warning"
-            className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-danger ring-1 ring-red-600/20"
-          >
-            {t.admin.uploadsVanish}
-          </p>
-        ) : null}
-        <AdminForm
-          action={uploadImage.bind(null, p.id)}
-          submitLabel={t.admin.upload}
-          encType="multipart/form-data"
-          resetOnSuccess
-        >
-          <Grid>
-            <div className="space-y-1">
-              <label htmlFor="f-file" className="text-sm font-medium">
-                Image (JPEG, PNG, WebP, AVIF · max 5 MB)
-              </label>
-              <input
-                id="f-file"
-                name="file"
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/avif"
-                required
-                className="block text-sm"
-              />
-            </div>
-            <Field name="alt" label="Alt text" />
-          </Grid>
-        </AdminForm>
-      </Card>
+      <ImageManager productId={p.id} images={images} />
 
       <Card data-testid="product-relations">
         <CardTitle className="mb-1">{r.title}</CardTitle>

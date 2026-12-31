@@ -541,3 +541,8 @@ Format: each entry says what was decided, why, and whether it is **Confirmed** (
 - The customer sees it on the order page (`LiveMap`, polling `GET /api/v1/me/shipments/{id}/live` every 15 s): agent first name, "updated" time, straight-line distance to the address pin and a rough ETA (`etaMinutes`: ×1.35 road factor at 18 km/h, at least 1 min). A position older than 10 min is hidden. Without an address pin there is no distance. The app shows the same as a card with a button that opens the web map signed in, so no native map module is needed.
 - Map: MapLibre GL with OpenFreeMap's `liberty` style (free, no key, OSM attribution shown). `NEXT_PUBLIC_MAP_STYLE_URL` swaps it (e.g. a self-hosted style); its origin is added to CSP `connect-src`, plus `worker-src 'self' blob:` for MapLibre. If WebGL or the tiles fail, the text still shows. OpenFreeMap's terms and limits were not checked from here (site not reachable); review them before launch. _Assumed._
 - Background polling sends `X-Gk-Background` (`backgroundFetch`), so the activity bar and click guard ignore it.
+
+## D-206: kit photos (2026-12-31)
+
+- Kits are products, so their photos are ordinary `product_images` rows. The kit admin page now has the same image panel as products (`ImageManager`, `components/admin/image-manager.tsx`, shared by both pages). The first photo is the card and search picture.
+- The shop kit page shows them in `ProductGallery` above the kit name, only when there are photos (kits without photos look as before); the app kit screen shows them in `ImageStrip`. _Assumed._

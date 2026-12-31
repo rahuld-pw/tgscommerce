@@ -6,6 +6,7 @@ import { Card } from '@gk/ui';
 import { archiveProductAction, saveKit } from '@/app/admin/actions';
 import { AdminForm } from '@/components/admin/admin-form';
 import { KitForm } from '@/components/admin/kit-form';
+import { ImageManager } from '@/components/admin/image-manager';
 import { formatInr } from '@/lib/catalog-format';
 import { t } from '@/lib/i18n';
 import { pageAdmin } from '@/server/admin-page';
@@ -65,6 +66,13 @@ export default async function EditKitPage({ params }: PageProps<'/admin/kits/[id
           />
         </AdminForm>
       </Card>
+      <div className="max-w-3xl">
+        <ImageManager
+          productId={data.product.id}
+          images={data.images}
+          hint={t.admin.kitImagesHint}
+        />
+      </div>
       {data.product.status !== 'archived' && (
         <AdminForm
           action={archiveProductAction.bind(null, data.product.id)}

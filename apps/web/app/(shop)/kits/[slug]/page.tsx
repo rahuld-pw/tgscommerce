@@ -8,6 +8,7 @@ import { gradeLabel } from '@gk/validators';
 import { ProductRecommendations } from '@/components/catalog/recommendations';
 import { KitConfigurator } from '@/components/catalog/kit-configurator';
 import { ProductFacts } from '@/components/catalog/product-facts';
+import { ProductGallery } from '@/components/catalog/product-gallery';
 import { format, t } from '@/lib/i18n';
 import { db } from '@/server/db';
 import { currentLocation, shopMode } from '@/server/location';
@@ -108,8 +109,21 @@ export default async function KitPage({ params }: PageProps<'/kits/[slug]'>) {
           </>
         )}
       </nav>
-      <div className="grid gap-8 md:grid-cols-[1fr_1.2fr]">
+      <div className="grid gap-8 md:grid-cols-[1fr_1.2fr]" data-fly-source>
         <div className="space-y-2">
+          {kit.images.length > 0 && (
+            <div className="mb-4">
+              <ProductGallery
+                productId={kit.id}
+                images={kit.images.map((img) => ({
+                  src: storage().publicUrl(img.key),
+                  alt: img.alt,
+                }))}
+                emoji="🎒"
+                name={kit.name}
+              />
+            </div>
+          )}
           <h1 className="text-2xl font-bold">{kit.name}</h1>
           {kit.kit.school && (
             <p className="text-ink-700">
