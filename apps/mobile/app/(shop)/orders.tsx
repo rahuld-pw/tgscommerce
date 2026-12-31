@@ -7,11 +7,11 @@ import {
   Button,
   Empty,
   ErrorBox,
+  glass,
   Icon,
   Loading,
   Muted,
   Screen,
-  shadow,
 } from '../../components/ui';
 import { api, call } from '../../lib/api';
 import { format, t } from '../../lib/i18n';
@@ -48,8 +48,8 @@ export default function Orders() {
         <Link key={o.id} href={`/orders/${o.orderNo}`} asChild>
           <Pressable
             testID="order-row"
-            style={shadow}
-            className="flex-row items-center gap-3 rounded-2xl bg-surface p-4 active:bg-ink-100"
+            style={glass}
+            className="flex-row items-center gap-3 rounded-2xl p-4 active:opacity-80"
           >
             <View
               className={`h-11 w-11 items-center justify-center rounded-xl ${

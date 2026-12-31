@@ -16,16 +16,16 @@ import {
   Card,
   Chips,
   ErrorBox,
+  glass,
   H1,
   H2,
+  Icon,
   Loading,
   Muted,
   Notice,
   Price,
   Row,
   Screen,
-  Icon,
-  shadow,
 } from '../../components/ui';
 import { api, call, errorText } from '../../lib/api';
 import { mediaUrl } from '../../lib/config';
@@ -113,7 +113,7 @@ export default function Product() {
     <Screen refreshing={r.refreshing} onRefresh={r.refresh}>
       <Stack.Screen options={{ title: product.category.name }} />
       {product.images.length ? (
-        <View className="overflow-hidden rounded-3xl bg-surface" style={shadow}>
+        <View className="overflow-hidden rounded-3xl" style={glass}>
           <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
             {product.images.map((im) => (
               <Image

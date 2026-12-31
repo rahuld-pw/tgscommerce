@@ -6,7 +6,7 @@ import { format, t } from '../lib/i18n';
 import { istDate } from '../lib/logic';
 import { QuickAdd } from './quick-add';
 import { colors } from '@gk/ui-tokens';
-import { Icon, Price, shadow } from './ui';
+import { glass, Icon, Price } from './ui';
 
 export function badgeText(b: Schemas['AvailabilityBadge'] | null): string | null {
   if (!b) return null;
@@ -38,11 +38,7 @@ export function ProductCard({
   const href = p.type === 'kit' ? `/kit/${p.slug}` : `/product/${p.slug}`;
   const off = p.mrpPaise > price ? Math.round(((p.mrpPaise - price) / p.mrpPaise) * 100) : 0;
   return (
-    <View
-      testID="product-card"
-      style={shadow}
-      className={`${width} gap-2 rounded-2xl bg-surface p-2.5`}
-    >
+    <View testID="product-card" style={glass} className={`${width} gap-2 rounded-2xl p-2.5`}>
       <Link href={href} asChild>
         <Pressable className="gap-2 active:opacity-80">
           <View className="aspect-square items-center justify-center overflow-hidden rounded-xl bg-brand-50">

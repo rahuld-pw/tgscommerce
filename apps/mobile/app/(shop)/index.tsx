@@ -13,13 +13,14 @@ import {
   ActionTile,
   Empty,
   ErrorBox,
+  glass,
   GridSkeleton,
   Icon,
   Notice,
   Screen,
   SectionHeader,
-  Skeleton,
   shadow,
+  Skeleton,
   type IconName,
 } from '../../components/ui';
 import { api, call } from '../../lib/api';
@@ -124,10 +125,7 @@ export default function Home() {
         <Text className="text-sm text-ink-500">{h.tagline}</Text>
       </View>
 
-      <View
-        style={shadow}
-        className="min-h-12 flex-row items-center gap-2 rounded-2xl bg-surface px-4"
-      >
+      <View style={glass} className="min-h-12 flex-row items-center gap-2 rounded-2xl px-4">
         <Icon name="search" size={18} color={colors.ink[500]} />
         <TextInput
           testID="home-search"
@@ -242,8 +240,8 @@ export default function Home() {
                       key={s.id}
                       accessibilityRole="link"
                       onPress={() => router.push(`/school/${s.slug}`)}
-                      style={shadow}
-                      className="w-56 gap-2 rounded-2xl bg-surface p-4 active:bg-ink-100"
+                      style={glass}
+                      className="w-56 gap-2 rounded-2xl p-4 active:opacity-80"
                     >
                       <View
                         style={{ backgroundColor: tone.bg }}

@@ -6,6 +6,7 @@ import {
   Empty,
   ErrorBox,
   Field,
+  glass,
   GradientPanel,
   H2,
   Icon,
@@ -74,8 +75,8 @@ export default function KitFinder() {
                 <Pressable
                   key={s.id}
                   onPress={() => setSchool(s.slug)}
-                  style={shadow}
-                  className="flex-row items-center gap-3 rounded-2xl bg-surface p-4 active:bg-ink-100"
+                  style={glass}
+                  className="flex-row items-center gap-3 rounded-2xl p-4 active:opacity-80"
                 >
                   <View
                     style={{ backgroundColor: tone.bg }}
@@ -154,8 +155,8 @@ export default function KitFinder() {
             <Pressable
               key={l.id}
               onPress={() => router.push(`/booklists/${l.id}`)}
-              style={shadow}
-              className="gap-1 rounded-2xl bg-surface p-4 active:bg-ink-100"
+              style={glass}
+              className="gap-1 rounded-2xl p-4 active:opacity-80"
             >
               <Text className="text-xs font-semibold uppercase text-brand-700">{F.booklist}</Text>
               <Text className="text-base font-bold text-ink-900">{l.title}</Text>

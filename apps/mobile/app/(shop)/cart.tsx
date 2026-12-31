@@ -12,11 +12,11 @@ import {
   Empty,
   ErrorBox,
   Field,
+  glass,
   Icon,
   Loading,
   Muted,
   Screen,
-  shadow,
 } from '../../components/ui';
 import { api, call, errorText, type Schemas } from '../../lib/api';
 import { tap } from '../../lib/haptics';
@@ -387,8 +387,8 @@ export default function CartScreen() {
       </Screen>
       {cart && cart.lines.length ? (
         <View
-          style={shadow}
-          className="flex-row items-center gap-3 border-t border-ink-100 bg-surface px-4 pb-6 pt-3"
+          style={glass}
+          className="flex-row items-center gap-3 border-t border-ink-100 px-4 pb-6 pt-3"
         >
           <View>
             <Text className="text-xs text-ink-500">{t.cart.total}</Text>

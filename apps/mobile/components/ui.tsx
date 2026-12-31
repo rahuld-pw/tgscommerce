@@ -2,10 +2,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { formatInr } from '@gk/api-client';
 import { colors } from '@gk/ui-tokens';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -15,6 +16,7 @@ import {
   type TextInputProps,
 } from 'react-native';
 import { tap } from '../lib/haptics';
+import { Ambient } from './ambient';
 import { t } from '../lib/i18n';
 import { GRADIENTS, type Theme } from '../lib/themes';
 
@@ -46,6 +48,34 @@ export const shadow = {
   elevation: 2,
 } as const;
 
+/**
+ * Frosted glass for white cards (D-208): see-through white with a bright top edge over the
+ * ambient glow. No blur, so long lists stay cheap. Android draws elevation shadows through
+ * see-through views, so it gets a hairline edge instead.
+ */
+export const glass = Platform.select({
+  ios: {
+    ...shadow,
+    shadowOpacity: 0.08,
+    backgroundColor: 'rgba(255,255,255,0.62)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.75)',
+    borderTopColor: 'rgba(255,255,255,0.98)',
+    borderBottomColor: 'rgba(28,25,23,0.06)',
+  },
+  default: {
+    backgroundColor: 'rgba(255,255,255,0.72)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.8)',
+    borderTopColor: '#ffffff',
+    borderBottomColor: 'rgba(28,25,23,0.08)',
+    elevation: 0,
+  },
+});
+
+/** Space a screen keeps free under its content: the floating glass tab bar (shop tabs only). */
+export const TabBarSpace = createContext(0);
+
 export function Screen({
   children,
   refreshing,
@@ -57,35 +87,45 @@ export function Screen({
   onRefresh?: () => void;
   scroll?: boolean;
 }) {
-  if (!scroll) return <View className="flex-1 bg-canvas p-4">{children}</View>;
+  const space = useContext(TabBarSpace);
+  if (!scroll)
+    return (
+      <View className="flex-1 bg-canvas">
+        <Ambient />
+        <View className="flex-1 p-4" style={{ paddingBottom: 16 + space }}>
+          {children}
+        </View>
+      </View>
+    );
   return (
-    <ScrollView
-      className="flex-1 bg-canvas"
-      contentContainerClassName="gap-4 p-4 pb-16"
-      keyboardShouldPersistTaps="handled"
-      refreshControl={
-        onRefresh ? (
-          <RefreshControl
-            refreshing={!!refreshing}
-            onRefresh={onRefresh}
-            tintColor={colors.brand[600]}
-            colors={[colors.brand[600]]}
-          />
-        ) : undefined
-      }
-    >
-      {children}
-    </ScrollView>
+    <View className="flex-1 bg-canvas">
+      <Ambient />
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="gap-4 p-4"
+        contentContainerStyle={{ paddingBottom: 64 + space }}
+        scrollIndicatorInsets={{ bottom: space }}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl
+              refreshing={!!refreshing}
+              onRefresh={onRefresh}
+              tintColor={colors.brand[600]}
+              colors={[colors.brand[600]]}
+            />
+          ) : undefined
+        }
+      >
+        {children}
+      </ScrollView>
+    </View>
   );
 }
 
 export function Card({ children, testID }: { children: React.ReactNode; testID?: string }) {
   return (
-    <View
-      testID={testID}
-      style={shadow}
-      className="gap-3 rounded-2xl border border-ink-300/50 bg-surface p-4"
-    >
+    <View testID={testID} style={glass} className="gap-3 rounded-2xl p-4">
       {children}
     </View>
   );
@@ -495,8 +535,8 @@ export function ActionTile({
         tap();
         onPress();
       }}
-      style={shadow}
-      className="flex-row items-center gap-3 rounded-2xl bg-surface p-4 active:bg-ink-100"
+      style={glass}
+      className="flex-row items-center gap-3 rounded-2xl p-4 active:opacity-80"
     >
       <View
         style={{ backgroundColor: tone.bg }}

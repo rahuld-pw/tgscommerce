@@ -5,7 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import { api, call, type Schemas } from '../lib/api';
 import { format, t } from '../lib/i18n';
 import { useLocation } from '../lib/location';
-import { Icon, shadow } from './ui';
+import { glass, Icon } from './ui';
 
 const S = t.discover.search;
 
@@ -41,7 +41,7 @@ export function SearchSuggest({ q, onPick }: { q: string; onPick: () => void }) 
   };
   const empty = query.length >= 2 && !data.products.length && !data.categories.length;
   return (
-    <View style={shadow} className="gap-1 rounded-2xl bg-surface p-2" testID="search-suggestions">
+    <View style={glass} className="gap-1 rounded-2xl p-2" testID="search-suggestions">
       {query.length < 2 && data.popular.length ? (
         <>
           <Text className="px-2 pt-1 text-xs font-semibold uppercase text-ink-500">

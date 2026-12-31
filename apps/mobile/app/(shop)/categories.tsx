@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
-import { ErrorBox, Icon, Loading, Screen, shadow, type IconName } from '../../components/ui';
+import { ErrorBox, glass, Icon, Loading, Screen, type IconName } from '../../components/ui';
 import { api, call, type Schemas } from '../../lib/api';
 import { tap } from '../../lib/haptics';
 import { categoryIcon } from '../../lib/logic';
@@ -16,7 +16,7 @@ function TopCategory({ c, i }: { c: Node; i: number }) {
     router.push(`/category/${slug}`);
   };
   return (
-    <View style={shadow} className="gap-3 rounded-2xl bg-surface p-3">
+    <View style={glass} className="gap-3 rounded-2xl p-3">
       <Pressable
         accessibilityRole="link"
         onPress={() => go(c.slug)}

@@ -5,10 +5,10 @@ import {
   Button,
   Empty,
   ErrorBox,
+  glass,
   GradientPanel,
   Loading,
   Screen,
-  shadow,
 } from '../../components/ui';
 import { api, call } from '../../lib/api';
 import { t } from '../../lib/i18n';
@@ -34,8 +34,8 @@ export default function Stores() {
         <Pressable
           key={s.slug}
           onPress={() => router.push(`/stores/${s.slug}`)}
-          style={shadow}
-          className="gap-2 rounded-2xl bg-surface p-4 active:bg-ink-100"
+          style={glass}
+          className="gap-2 rounded-2xl p-4 active:opacity-80"
           testID="store-row"
         >
           <Text className="text-lg font-bold text-ink-900">{s.name}</Text>
