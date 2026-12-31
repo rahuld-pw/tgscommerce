@@ -18,7 +18,7 @@
     "@gk/db": "workspace:*",
     "@gk/logger": "workspace:*",
     "@gk/validators": "workspace:*",
-    "@supabase/supabase-js": "2.120.0",
+    "@supabase/supabase-js": "2.121.0",
     "jose": "6.3.1"
   },
   "devDependencies": {

@@ -16,7 +16,7 @@
     "@gk/core": "workspace:*",
     "@gk/db": "workspace:*",
     "@gk/logger": "workspace:*",
-    "pg-boss": "12.42.0"
+    "pg-boss": "12.43.0"
   },
   "devDependencies": {
     "@gk/config": "workspace:*",
