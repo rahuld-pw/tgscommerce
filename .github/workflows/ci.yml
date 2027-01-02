@@ -37,7 +37,7 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U gk" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: pnpm/action-setup@v4
